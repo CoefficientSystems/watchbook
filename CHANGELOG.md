@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.1.0a2] - 2026-12-01
+
+### Fixed
+
+- `pip install --pre watchbook` installed a pre-release of httpx 1.0, which removed names Watchbook uses, so the `watchbook` command failed to start. httpx is now capped below 1.0.
+
 ## [0.1.0a1] - 2026-12-01, developer preview
 
 The first public release, for trying the loop from a terminal. Install it with `pip install --pre watchbook`.

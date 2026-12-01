@@ -1,6 +1,6 @@
 [project]
 name = "watchbook"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Living research registers: typed, linked tables kept current by agents, with every change cited, quote-checked and accepted by a person."
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "httpx>=0.25.0",
+    "httpx>=0.25.0,<1",
     "markdown-it-py>=3.0.0",
     "openpyxl>=3.1.5",
     "pydantic>=2.11.0",
