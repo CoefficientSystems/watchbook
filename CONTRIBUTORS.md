@@ -4,3 +4,4 @@ The people who have built Watchbook. Work before the first public release (0.1.0
 
 - John Sandall ([@john-sandall](https://github.com/john-sandall))
 - Emmanuel Okedele ([@Ok3ks](https://github.com/Ok3ks))
+- Preethi ([@preethi-prak](https://github.com/preethi-prak))
