@@ -4,7 +4,7 @@ Watchbook keeps a research register true over time. A register is a set of typed
 
 > **Developer preview (0.1.0a1).** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. Not there yet: the MCP server, the review UI (`watchbook serve`) and the bundled agent skills, all due in v0.1. Formats and commands may still change.
 
-See also the [changelog](CHANGELOG.md) and the [security policy](SECURITY.md).
+See also the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) and the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md).
 
 ## Install
 
@@ -42,7 +42,7 @@ uv run watchbook --version
 uv run pytest
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md#development) has the full set of checks CI runs.
+[CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md#development) has the full set of checks CI runs.
 
 ### Try the schema commands
 
@@ -70,11 +70,11 @@ uv run watchbook init my-register    # then edit my-register/schema/register.yam
 uv run watchbook schema check -p my-register
 ```
 
-[docs/cli.md](docs/cli.md) lists every error code and exit code.
+[docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) lists every error code and exit code.
 
 ### Try the loop
 
-The whole cycle works from a terminal: an agent proposes changes with a source and a quote, Watchbook fetches each page and checks the quote, a person reviews, and the spreadsheet is exported. [examples/frameworks/DEMO.md](examples/frameworks/DEMO.md) runs it on a copy of the example register in five commands (the quote check needs a network connection):
+The whole cycle works from a terminal: an agent proposes changes with a source and a quote, Watchbook fetches each page and checks the quote, a person reviews, and the spreadsheet is exported. [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) runs it on a copy of the example register in five commands (the quote check needs a network connection):
 
 ```sh
 DEMO="$(mktemp -d)/frameworks" && cp -R examples/frameworks "$DEMO" && rm -rf "$DEMO/data"
@@ -85,21 +85,21 @@ uv run watchbook review -p "$DEMO"                                          # a 
 uv run watchbook export "$DEMO/reviewed.xlsx" -p "$DEMO"
 ```
 
-Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--json`. Deciding is for people: `review`, `accept` and `reject` refuse to run without an interactive terminal. [docs/cli.md](docs/cli.md#commands) describes every command and its JSON output.
+Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--json`. Deciding is for people: `review`, `accept` and `reject` refuse to run without an interactive terminal. [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md#commands) describes every command and its JSON output.
 
 ## Documentation
 
 | Read | For |
 |------|-----|
-| [CONTEXT.md](CONTEXT.md) | The domain words: register, record, proposal, claim, quote check |
-| [docs/adr/](docs/adr/README.md) | The architecture decisions and the reasons behind them |
-| [docs/formats.md](docs/formats.md) | The project config and schema formats (version 1) |
-| [docs/cli.md](docs/cli.md) | The command line: every command, `--json` output, the quote check, exit codes and error codes |
-| [docs/store.md](docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
-| [examples/frameworks/](examples/frameworks/README.md) | A worked example register, also the shared test fixture |
-| [examples/frameworks/DEMO.md](examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on Watchbook, and the rules on client content and code provenance |
-| [CLAUDE.md](CLAUDE.md) | Notes for coding agents working in this repository |
+| [CONTEXT.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTEXT.md) | The domain words: register, record, proposal, claim, quote check |
+| [docs/adr/](https://github.com/CoefficientSystems/watchbook/blob/main/docs/adr/README.md) | The architecture decisions and the reasons behind them |
+| [docs/formats.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/formats.md) | The project config and schema formats (version 1) |
+| [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) | The command line: every command, `--json` output, the quote check, exit codes and error codes |
+| [docs/store.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
+| [examples/frameworks/](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/README.md) | A worked example register, also the shared test fixture |
+| [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
+| [CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md) | How to work on Watchbook, and the rules on client content and code provenance |
+| [CLAUDE.md](https://github.com/CoefficientSystems/watchbook/blob/main/CLAUDE.md) | Notes for coding agents working in this repository |
 
 ## Repository layout
 
@@ -112,4 +112,4 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 ## Licence
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause. See [LICENSE](https://github.com/CoefficientSystems/watchbook/blob/main/LICENSE).
