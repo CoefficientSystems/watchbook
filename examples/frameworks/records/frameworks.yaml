@@ -1,0 +1,82 @@
+# stars_band and status checked on 2026-11-17.
+- id: F001
+  name: Django
+  summary: A high-level Python web framework that encourages rapid development and clean, pragmatic design.
+  licence: L001
+  first_pypi_release: 2010-05-17
+  repo_url: https://github.com/django/django
+  stars_band: 50k+
+  async_support: optional
+  tags: [full-stack]
+  status: active
+- id: F002
+  name: Flask
+  summary: A lightweight WSGI web application framework.
+  licence: L001
+  first_pypi_release: 2010-04-16
+  repo_url: https://github.com/pallets/flask
+  stars_band: 50k+
+  async_support: optional
+  tags: [micro]
+  status: active
+- id: F003
+  name: FastAPI
+  summary: A high-performance framework for building APIs from standard Python type hints.
+  licence: L002
+  first_pypi_release: 2018-12-08
+  repo_url: https://github.com/fastapi/fastapi
+  stars_band: 50k+
+  async_support: native
+  built_on: [F004]
+  tags: [api, async]
+  status: active
+- id: F004
+  name: Starlette
+  summary: A lightweight ASGI framework and toolkit for building async web services.
+  licence: L001
+  first_pypi_release: 2018-06-25
+  repo_url: https://github.com/Kludex/starlette
+  stars_band: 10k-50k
+  async_support: native
+  tags: [micro, async]
+  status: active
+- id: F005
+  name: Litestar
+  summary: A flexible, opinionated ASGI framework focused on building APIs.
+  licence: L002
+  first_pypi_release: 2023-04-01
+  repo_url: https://github.com/litestar-org/litestar
+  stars_band: 1k-10k
+  async_support: native
+  tags: [api, async]
+  status: active
+- id: F006
+  name: Falcon
+  summary: A minimalist ASGI/WSGI framework for building REST APIs and microservices.
+  licence: L003
+  first_pypi_release: 2013-01-22
+  repo_url: https://github.com/falconry/falcon
+  stars_band: 1k-10k
+  async_support: optional
+  tags: [micro, api]
+  status: active
+- id: F007
+  name: Bottle
+  summary: A fast, simple and lightweight WSGI micro web framework, distributed as a single file.
+  licence: L002
+  first_pypi_release: 2009-07-07
+  repo_url: https://github.com/bottlepy/bottle
+  stars_band: 1k-10k
+  async_support: none
+  tags: [micro]
+  status: active
+- id: F008
+  name: Tornado
+  summary: A Python web framework and asynchronous networking library.
+  licence: L003
+  first_pypi_release: 2010-05-18
+  repo_url: https://github.com/tornadoweb/tornado
+  stars_band: 10k-50k
+  async_support: native
+  tags: [async]
+  status: active

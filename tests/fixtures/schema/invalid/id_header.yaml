@@ -1,0 +1,14 @@
+# expect: 14 schema.headers tables.things.fields.code.headers: field 'code' accepts the header 'id', which is the ID column
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      code:
+        type: text
+        description: A short code.
+        headers: [id]

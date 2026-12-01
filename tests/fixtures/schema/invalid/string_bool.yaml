@@ -1,0 +1,10 @@
+# expect: 10 schema.wrong_type tables.things.fields.name.required: expected true or false, got 'yes'
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: "yes", description: The thing's name.}

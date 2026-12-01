@@ -1,0 +1,72 @@
+"""``watchbook init``: write a project's config and placeholder schema, then create its store.
+
+Like ``uv init`` with ``pyproject.toml``, it refuses a folder that already has a
+``watchbook.yaml`` and never overwrites a file. If a step fails, it removes
+everything it made, so it can simply be run again.
+"""
+
+import json
+from contextlib import ExitStack, suppress
+from importlib.resources import files
+from pathlib import Path
+
+from watchbook.schema import Project, load_project
+from watchbook.schema.loader import CONFIG_FILE
+from watchbook.store import open_store
+from watchbook.store.sql import parse_store_url
+
+SCHEMA_FILE = Path("schema", "register.yaml")
+
+
+class ProjectExistsError(Exception):
+    """The folder already has a ``watchbook.yaml``."""
+
+
+def init_project(folder: Path, name: str) -> tuple[Project, list[Path]]:
+    """Write a project named ``name`` into ``folder``, made if missing, and create its store.
+
+    Returns the project and the files made. A ``schema/register.yaml`` already
+    there is kept. Raises ProjectExistsError, OSError if a file can't be
+    written, SchemaError if a kept schema is invalid, and StoreError.
+    """
+    config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
+    if config.exists(follow_symlinks=False):
+        raise ProjectExistsError(f"{config} already exists: the project is already initialised")
+
+    with ExitStack() as undo:
+        made = [_write(config, _template(CONFIG_FILE).replace("$name", json.dumps(name)), undo)]
+        if not schema.exists(follow_symlinks=False):
+            made.append(_write(schema, _template(SCHEMA_FILE.name), undo))
+        project = load_project(folder)
+        store = Path(str(parse_store_url(project.store_url).database))
+        if not store.exists():
+            _mkdir(store.parent, undo)
+            for suffix in ("", "-wal", "-shm"):
+                undo.callback(Path(f"{store}{suffix}").unlink, missing_ok=True)
+            made.append(store)
+        open_store(project, create=True).close()
+        undo.pop_all()
+    return project, made
+
+
+def _template(name: str) -> str:
+    return (files(__name__) / "templates" / name).read_text(encoding="utf-8")
+
+
+def _write(path: Path, text: str, undo: ExitStack) -> Path:
+    _mkdir(path.parent, undo)
+    with path.open("x", encoding="utf-8") as file:
+        undo.callback(path.unlink)
+        file.write(text)
+    return path
+
+
+def _mkdir(folder: Path, undo: ExitStack) -> None:
+    for missing in reversed([p for p in (folder, *folder.parents) if not p.exists()]):
+        missing.mkdir()
+        undo.callback(_rmdir, missing)
+
+
+def _rmdir(folder: Path) -> None:
+    with suppress(OSError):  # not empty: something else is in it now
+        folder.rmdir()

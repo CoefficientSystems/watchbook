@@ -1,0 +1,14 @@
+# expect: 14 schema.headers tables.things.fields.title.headers: field 'title' accepts the header 'name', as field 'name' does
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      title:
+        type: text
+        description: A longer title.
+        headers: [name]

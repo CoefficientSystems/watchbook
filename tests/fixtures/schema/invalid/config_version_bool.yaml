@@ -1,0 +1,5 @@
+# expect: 2 schema.not_allowed watchbook: must be 1
+watchbook: true
+name: things
+schema:
+  - schema/*.yaml

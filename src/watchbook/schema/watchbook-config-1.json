@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "EvidenceConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "timeout_seconds": {
+          "default": 20,
+          "description": "The longest one page may take to fetch, start to finish.",
+          "exclusiveMinimum": 0,
+          "title": "Timeout Seconds",
+          "type": "number"
+        },
+        "max_bytes": {
+          "default": 5000000,
+          "exclusiveMinimum": 0,
+          "title": "Max Bytes",
+          "type": "integer"
+        },
+        "batch_seconds": {
+          "default": 60,
+          "description": "The longest one propose or recheck call spends fetching pages; pages not fetched by then are left pending.",
+          "exclusiveMinimum": 0,
+          "title": "Batch Seconds",
+          "type": "number"
+        },
+        "allow_hosts": {
+          "description": "Internal hosts, domains (.example.org) or networks (10.0.0.0/8) the quote check may fetch.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Allow Hosts",
+          "type": "array"
+        }
+      },
+      "title": "EvidenceConfig",
+      "type": "object"
+    },
+    "ExportConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "type": "string",
+          "minLength": 1,
+          "default": "xlsx",
+          "description": "xlsx or the name of a registered exporter.",
+          "title": "Default"
+        },
+        "snapshot_after_export": {
+          "default": true,
+          "title": "Snapshot After Export",
+          "type": "boolean"
+        }
+      },
+      "title": "ExportConfig",
+      "type": "object"
+    },
+    "ReviewConfig": {
+      "additionalProperties": false,
+      "properties": {
+        "reviewer": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default: the OS user name.",
+          "title": "Reviewer"
+        },
+        "spot_check_rate": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Spot Check Rate",
+          "type": "number"
+        }
+      },
+      "title": "ReviewConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The project config file, ``watchbook.yaml``.",
+  "properties": {
+    "watchbook": {
+      "const": 1,
+      "description": "Config format version.",
+      "title": "Watchbook",
+      "type": "integer"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "store": {
+      "default": "sqlite:///data/watchbook.db",
+      "minLength": 1,
+      "title": "Store",
+      "type": "string"
+    },
+    "schema": {
+      "description": "Glob patterns for schema files, relative to the project root.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Schema",
+      "type": "array"
+    },
+    "rules": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "A Python module importable from the project root.",
+      "title": "Rules"
+    },
+    "style": {
+      "anyOf": [
+        {
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Shown to agents by the skills.",
+      "title": "Style"
+    },
+    "evidence": {
+      "$ref": "#/$defs/EvidenceConfig",
+      "default": {
+        "timeout_seconds": 20.0,
+        "max_bytes": 5000000,
+        "batch_seconds": 60.0,
+        "allow_hosts": []
+      }
+    },
+    "review": {
+      "$ref": "#/$defs/ReviewConfig",
+      "default": {
+        "reviewer": null,
+        "spot_check_rate": 0.1
+      }
+    },
+    "export": {
+      "$ref": "#/$defs/ExportConfig",
+      "default": {
+        "default": "xlsx",
+        "snapshot_after_export": true
+      }
+    }
+  },
+  "required": [
+    "watchbook",
+    "name",
+    "schema"
+  ],
+  "title": "Watchbook project config v1",
+  "type": "object"
+}

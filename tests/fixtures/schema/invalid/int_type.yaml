@@ -1,0 +1,13 @@
+# expect: 12 schema.not_allowed tables.things.fields.size.type: must be one of 'text', 'longtext'
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      size:
+        type: int
+        description: How big it is.

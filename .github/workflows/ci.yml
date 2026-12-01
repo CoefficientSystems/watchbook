@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A PR's new push cancels its older run. Each push to main gets a group of its
+  # own (the run ID), so no main run is ever cancelled or dropped from the queue.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check
+      - name: Format
+        run: uv run ruff format --check
+      - name: Type check
+        run: uv run pyright
+      - name: Test
+        run: uv run pytest
+      - name: CLI smoke test
+        run: uv run watchbook --version
+      - name: Build
+        run: uv build
+      - name: Check the sdist carries the tests, example and docs
+        run: |
+          tar tzf dist/*.tar.gz > sdist.txt
+          grep -q '/tests/test_cli.py$' sdist.txt
+          grep -q '/examples/frameworks/watchbook.yaml$' sdist.txt
+          grep -q '/docs/cli.md$' sdist.txt
+          ! grep -q '/docs/reviews/' sdist.txt
+      - name: Install the wheel in a clean environment
+        run: |
+          uv venv --python ${{ matrix.python-version }} /tmp/wheel-env
+          uv pip install --python /tmp/wheel-env/bin/python dist/*.whl
+          /tmp/wheel-env/bin/watchbook --version
+          /tmp/wheel-env/bin/python -m watchbook --version
+
+  lowest:
+    name: Oldest allowed dependencies
+    # The dependency floors in pyproject.toml are promises to projects that install
+    # Watchbook next to their own pins, so test them, not just the lockfile.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install the lowest versions the floors allow
+        run: |
+          uv venv --python 3.12 /tmp/lowest-env
+          uv pip install --python /tmp/lowest-env/bin/python --resolution lowest-direct \
+            -e . "pytest>=9.2.0" "openpyxl>=3.1.5"
+      - name: Test
+        run: /tmp/lowest-env/bin/python -m pytest

@@ -1,0 +1,10 @@
+# expect: 8 schema.name_field tables.things.name_field: name_field 'title' is not a field
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: title
+    fields:
+      name: {type: text, required: true, description: The thing's name.}

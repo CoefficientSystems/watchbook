@@ -1,0 +1,17 @@
+# expect: 14 schema.id_pattern tables.tools.id_pattern: ID prefix 'T' is already used by table 'things'
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+  tools:
+    label: Tools
+    description: Tools to test the loader with.
+    id_pattern: "T{n:04}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The tool's name.}

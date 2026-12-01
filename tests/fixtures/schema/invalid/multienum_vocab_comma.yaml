@@ -1,0 +1,14 @@
+# expect: 14 schema.vocab tables.things.fields.tags.vocab: multienum vocab values can't contain a comma
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      tags:
+        type: multienum
+        description: Tags.
+        vocab: [small, "big, heavy"]

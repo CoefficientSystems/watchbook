@@ -1,0 +1,7 @@
+# expect: 7 schema.out_of_range review.spot_check_rate: must be at most 1
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+review:
+  spot_check_rate: 10

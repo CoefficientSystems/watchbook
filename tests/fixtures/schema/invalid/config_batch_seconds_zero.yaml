@@ -1,0 +1,7 @@
+# expect: 7 schema.out_of_range evidence.batch_seconds: must be greater than 0
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+evidence:
+  batch_seconds: 0

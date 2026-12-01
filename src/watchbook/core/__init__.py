@@ -1,0 +1,70 @@
+"""Core services: validation, lint, proposals, the quote check, history and the bulk-accept plan.
+
+Everything exported here is safe for agent surfaces: it reads, or adds
+proposals. Deciding on proposals (accept, reject, bulk accept) is a person's
+job and lives in ``watchbook.core.decide``, which this package doesn't import,
+and ``apply_change``, the one record write, in ``watchbook.core.apply`` (ADR 5).
+"""
+
+from watchbook.core.history import Entry, history
+from watchbook.core.links import Link, linking_to
+from watchbook.core.lint import lint_register
+from watchbook.core.policy import Plan, SpotCheckReport, plan, spot_check_report, why_not_eligible
+from watchbook.core.proposals import (
+    Draft,
+    Evidence,
+    Recheck,
+    draft_from_json,
+    next_id,
+    parse_value,
+    propose,
+    propose_many,
+    recheck,
+    shown_confidence,
+)
+from watchbook.core.refused import Problem, Refused
+from watchbook.core.register import Register
+from watchbook.core.undo import propose_undo
+from watchbook.core.validate import (
+    RecordReader,
+    Violation,
+    check_value,
+    errors,
+    has_value,
+    validate_record,
+    validate_records,
+)
+
+__all__ = [
+    "Draft",
+    "Entry",
+    "Evidence",
+    "Link",
+    "Plan",
+    "Problem",
+    "Recheck",
+    "RecordReader",
+    "Refused",
+    "Register",
+    "SpotCheckReport",
+    "Violation",
+    "check_value",
+    "draft_from_json",
+    "errors",
+    "has_value",
+    "history",
+    "linking_to",
+    "lint_register",
+    "next_id",
+    "parse_value",
+    "plan",
+    "propose",
+    "propose_many",
+    "propose_undo",
+    "recheck",
+    "shown_confidence",
+    "spot_check_report",
+    "validate_record",
+    "validate_records",
+    "why_not_eligible",
+]

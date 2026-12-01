@@ -1,0 +1,46 @@
+# Watchbook: notes for agents
+
+Watchbook is a BSD-3 Python engine for living research registers. Read [CONTEXT.md](CONTEXT.md) for the domain words, [docs/adr/](docs/adr/) for design decisions, [docs/formats.md](docs/formats.md) for the config and schema formats, [docs/cli.md](docs/cli.md) for the CLI's `--json` output, exit codes and error codes, and [docs/store.md](docs/store.md) for reading and writing a register through the store. Don't reopen an ADR in code; propose a superseding ADR instead.
+
+## Quality gates (all must pass before a change is done)
+
+```sh
+uv run ruff check
+uv run ruff format --check
+uv run pyright
+uv run pytest
+```
+
+## Layout
+
+`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; and `io` has the YAML snapshot and the XLSX import and export. `mcp`, `web` and `skills` are empty placeholders until the v0.1 stories fill them.
+
+```
+src/watchbook/
+  cli/       Typer app; every command gets --json (contract in docs/cli.md)
+  schema/    YAML schema loader and pydantic models
+  store/     narrow store interface and the SQLAlchemy Core store
+  core/      propose, review, apply_change, links, rules, lint
+  evidence/  fetch, text extraction, quote matching
+  mcp/       FastMCP server: read and propose tools only
+  web/       FastAPI + Jinja + htmx review UI
+  io/        XLSX import/export, snapshots, exporter plug-ins
+  init/      `watchbook init` scaffold
+  skills/    bundled Agent Skills
+examples/frameworks/   synthetic example register; the shared test fixture
+docs/adr/              architecture decision records
+docs/formats.md        config and schema format spec
+docs/cli.md            CLI contract: --json envelope, exit codes, error codes
+docs/store.md          the store: opening, records, transactions, history, errors
+```
+
+## Rules
+
+- **No client content.** No client or project names, real register data or confidential material anywhere: code, fixtures, docs, skills or commit messages. Use `examples/frameworks/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Provenance.** Never copy code from copyleft or third-party-owned sources; reimplement ideas. Note ported code in the commit message.
+- **Agents propose; people accept.** The MCP server and the bundled skills never offer accept; the CLI's accept commands refuse to run without a terminal. `apply_change` is the only write path, apart from the logged seed import. See [ADR 5](docs/adr/0005-agents-propose-people-accept.md).
+- **No LLM calls in the engine.** Derived values come from project Python rules, computed on read and never stored; never from a model.
+- **Tests never touch the network.** Use recorded fixtures. Never edit a page in `examples/frameworks/fixtures/pages/`; re-record it with `fixtures/record.py` (see the [example's README](examples/frameworks/README.md)).
+- **The CLI contract is public too**, specified in [docs/cli.md](docs/cli.md): the `--json` envelope, exit codes and a closed list of error codes. Never rename a code; add new ones to `src/watchbook/schema/codes.py` and `docs/cli.md` together. [CONTRIBUTING.md](CONTRIBUTING.md#changing-the-formats-or-the-cli-contract) has the checklist for format and CLI changes.
+- **The schema format is a public contract** (`watchbook_schema: 1`), specified in [docs/formats.md](docs/formats.md). Keep it small; add fields only when a real need exists. A format change updates `docs/formats.md`, the example and its tests in the same change.
+- **Writing:** British English, plain prose, no em dashes, dates as YYYY-MM-DD.

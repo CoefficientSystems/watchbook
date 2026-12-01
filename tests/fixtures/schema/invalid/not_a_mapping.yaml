@@ -1,0 +1,2 @@
+# expect: 2 schema.not_a_mapping expected a mapping
+- watchbook_schema: 1

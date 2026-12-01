@@ -1,0 +1,9 @@
+# expect: 4 schema.missing tables.things.description: required key is missing
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}

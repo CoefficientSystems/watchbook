@@ -1,0 +1,16 @@
+# A placeholder schema, format 1: rename the table and its fields to fit your register.
+# Every key is described in Watchbook's docs/formats.md.
+watchbook_schema: 1
+
+tables:
+  items:
+    label: Items
+    description: The things this register tracks.
+    id_pattern: "I{n:03}"
+    name_field: name
+    fields:
+      name:
+        type: text
+        required: true
+        unique: true
+        description: The item's name.

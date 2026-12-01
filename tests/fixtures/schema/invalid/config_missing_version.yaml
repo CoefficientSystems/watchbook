@@ -1,0 +1,4 @@
+# expect: 2 schema.missing watchbook: required key is missing
+name: things
+schema:
+  - schema/*.yaml

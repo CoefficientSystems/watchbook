@@ -1,0 +1,91 @@
+# The source and verbatim quote behind every checkable value in records/.
+# Each URL is recorded under fixtures/pages/ (see fixtures/manifest.json), so
+# quote-check tests never touch the network. Prefer immutable sources: files at
+# a git tag, PyPI's per-version JSON and versioned docs.
+#
+# Quotes are what a reader of the rendered page sees: Markdown and reST markup
+# is stripped before matching (ADR 6), and every quote is at least 16
+# characters long. One quote deliberately uses straight quotation marks where
+# the page has curly ones (F001 async_support): it must verify after quote
+# normalisation.
+
+- {record: F001, field: summary, url: "https://raw.githubusercontent.com/django/django/6.0/README.rst",
+   quote: "Django is a high-level Python web framework that encourages rapid development and clean, pragmatic design."}
+- {record: F001, field: licence, url: "https://raw.githubusercontent.com/django/django/6.0/LICENSE",
+   quote: "Neither the name of Django nor the names of its contributors may be used to endorse or promote products derived from this software"}
+- {record: F001, field: first_pypi_release, url: "https://pypi.org/pypi/django/1.2/json", quote: "2010-05-17T20:04:28"}
+- {record: F001, field: async_support, url: "https://docs.djangoproject.com/en/6.0/topics/async/",
+   quote: 'Django has support for writing asynchronous ("async") views'}
+
+- {record: F002, field: summary, url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/README.md",
+   quote: "Flask is a lightweight WSGI web application framework."}
+- {record: F002, field: licence, url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/LICENSE.txt",
+   quote: "Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software"}
+- {record: F002, field: first_pypi_release, url: "https://pypi.org/pypi/flask/0.1/json", quote: "2010-04-16T14:29:37"}
+- {record: F002, field: async_support, url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/async-await.rst",
+   quote: "Routes, error handlers, before request, after request, and teardown functions can all be coroutine functions"}
+
+- {record: F003, field: summary, url: "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/README.md",
+   quote: "FastAPI is a modern, fast (high-performance), web framework for building APIs with Python 3.7+ based on standard Python type hints."}
+- {record: F003, field: licence, url: "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/LICENSE", quote: "The MIT License (MIT)"}
+- {record: F003, field: first_pypi_release, url: "https://pypi.org/pypi/fastapi/0.1.0/json", quote: "2018-12-08T08:14:13"}
+- {record: F003, field: async_support, url: "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/README.md",
+   quote: "If your code uses async / await, use async def"}
+- {record: F003, field: built_on, url: "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/README.md",
+   quote: "(thanks to Starlette and Pydantic)"}
+
+- {record: F004, field: summary, url: "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/README.md",
+   quote: "framework/toolkit, which is ideal for building async web services in Python"}
+- {record: F004, field: licence, url: "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/LICENSE.md",
+   quote: "Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software"}
+- {record: F004, field: first_pypi_release, url: "https://pypi.org/pypi/starlette/0.1.0/json", quote: "2018-06-25T13:13:07"}
+- {record: F004, field: async_support, url: "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/README.md", quote: "The little ASGI framework that shines."}
+
+- {record: F005, field: summary, url: "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/README.md",
+   quote: "Litestar is a powerful, flexible yet opinionated ASGI framework, focused building on building APIs"}
+- {record: F005, field: licence, url: "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/LICENSE", quote: "The MIT License (MIT)"}
+- {record: F005, field: first_pypi_release, url: "https://pypi.org/pypi/litestar/1.0.0a0/json", quote: "2023-04-01T10:24:34"}
+- {record: F005, field: async_support, url: "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/README.md",
+   quote: "Litestar is a powerful, flexible yet opinionated ASGI framework"}
+
+- {record: F006, field: summary, url: "https://raw.githubusercontent.com/falconry/falcon/4.0.0/README.rst",
+   quote: "is a minimalist ASGI/WSGI framework for building mission-critical REST APIs and microservices"}
+- {record: F006, field: licence, url: "https://raw.githubusercontent.com/falconry/falcon/4.0.0/LICENSE", quote: "Apache License Version 2.0, January 2004"}
+- {record: F006, field: first_pypi_release, url: "https://pypi.org/pypi/falcon/0.0.1/json", quote: "2013-01-22T22:50:01"}
+- {record: F006, field: async_support, url: "https://raw.githubusercontent.com/falconry/falcon/4.0.0/README.rst",
+   quote: "is a minimalist ASGI/WSGI framework"}
+
+- {record: F007, field: summary, url: "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/README.rst",
+   quote: "Bottle is a fast, simple and lightweight WSGI micro web-framework for Python. It is distributed as a single file module"}
+- {record: F007, field: licence, url: "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/LICENSE",
+   quote: "Permission is hereby granted, free of charge, to any person obtaining a copy"}
+- {record: F007, field: first_pypi_release, url: "https://pypi.org/pypi/bottle/0.4.3/json", quote: "2009-07-07T02:55:02"}
+- {record: F007, field: async_support, url: "https://bottlepy.org/docs/0.13/async.html",
+   quote: "Simple enough, but there is a snag: All this happens synchronously."}
+
+- {record: F008, field: summary, url: "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst",
+   quote: "is a Python web framework and asynchronous networking library"}
+- {record: F008, field: licence, url: "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/LICENSE", quote: "Apache License Version 2.0, January 2004"}
+- {record: F008, field: first_pypi_release, url: "https://pypi.org/pypi/tornado/0.2/json", quote: "2010-05-18T11:03:55"}
+- {record: F008, field: async_support, url: "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst",
+   quote: "By using non-blocking network I/O, Tornado can scale to tens of thousands of open connections"}
+
+- {record: L001, field: name, url: "https://spdx.org/licenses/BSD-3-Clause.html", quote: 'Full name BSD 3-Clause "New" or "Revised" License'}
+- {record: L001, field: spdx_id, url: "https://spdx.org/licenses/BSD-3-Clause.html", quote: "Short identifier BSD-3-Clause"}
+- {record: L002, field: name, url: "https://spdx.org/licenses/MIT.html", quote: "Full name MIT License"}
+- {record: L002, field: spdx_id, url: "https://spdx.org/licenses/MIT.html", quote: "Short identifier MIT"}
+- {record: L003, field: name, url: "https://spdx.org/licenses/Apache-2.0.html", quote: "Full name Apache License 2.0"}
+- {record: L003, field: spdx_id, url: "https://spdx.org/licenses/Apache-2.0.html", quote: "Short identifier Apache-2.0"}
+- {record: L004, field: name, url: "https://spdx.org/licenses/LGPL-3.0-only.html", quote: "Full name GNU Lesser General Public License v3.0 only"}
+- {record: L004, field: spdx_id, url: "https://spdx.org/licenses/LGPL-3.0-only.html", quote: "Short identifier LGPL-3.0-only"}
+
+- {record: R0001, field: date, url: "https://docs.djangoproject.com/en/6.0/releases/6.0/", quote: "December 3, 2025 Welcome to Django 6.0!"}
+- {record: R0002, field: date, url: "https://docs.djangoproject.com/en/5.2/releases/5.2/", quote: "April 2, 2025 Welcome to Django 5.2!"}
+- {record: R0003, field: date, url: "https://pypi.org/pypi/flask/3.1.0/json", quote: "2024-11-13T18:24:36"}
+- {record: R0004, field: date, url: "https://pypi.org/pypi/flask/3.0.0/json", quote: "2023-09-30T14:36:10"}
+- {record: R0005, field: date, url: "https://pypi.org/pypi/fastapi/0.100.0/json", quote: "2023-07-07T17:33:17"}
+- {record: R0006, field: date, url: "https://pypi.org/pypi/starlette/1.0.0/json", quote: "2026-03-22T18:29:45"}
+- {record: R0007, field: date, url: "https://pypi.org/pypi/litestar/2.0.0/json", quote: "2023-08-21T14:12:17"}
+- {record: R0008, field: date, url: "https://pypi.org/pypi/falcon/4.0.0/json", quote: "2024-10-18T17:59:25"}
+- {record: R0009, field: date, url: "https://pypi.org/pypi/bottle/0.13.0/json", quote: "2024-09-05T11:41:15"}
+- {record: R0010, field: date, url: "https://pypi.org/pypi/tornado/6.5/json", quote: "2025-05-15T20:37:22"}

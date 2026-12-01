@@ -1,0 +1,14 @@
+# expect: 14 schema.unknown_key tables.things.fields.made.precision: unknown key
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      made:
+        type: date
+        description: When it was made.
+        precision: [year]

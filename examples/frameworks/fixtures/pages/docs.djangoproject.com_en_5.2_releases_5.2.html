@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="ROBOTS" content="ALL" />
+    <meta name="MSSmartTagsPreventParsing" content="true" />
+    <meta name="Copyright" content="Django Software Foundation" />
+    <meta name="keywords" content="Python, Django, framework, open-source" />
+    <meta name="description" content="" />
+    <meta name="fediverse:creator" content="@django@fosstodon.org" />
+    
+  
+    
+      
+    
+  
+  <link rel="canonical" href="https://docs.djangoproject.com/en/6.1/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="el"
+          href="https://docs.djangoproject.com/el/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="en"
+          href="https://docs.djangoproject.com/en/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="es"
+          href="https://docs.djangoproject.com/es/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="fr"
+          href="https://docs.djangoproject.com/fr/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="id"
+          href="https://docs.djangoproject.com/id/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="it"
+          href="https://docs.djangoproject.com/it/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="ja"
+          href="https://docs.djangoproject.com/ja/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="ko"
+          href="https://docs.djangoproject.com/ko/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="pl"
+          href="https://docs.djangoproject.com/pl/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="pt-br"
+          href="https://docs.djangoproject.com/pt-br/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="sv"
+          href="https://docs.djangoproject.com/sv/5.2/releases/5.2/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="zh-hans"
+          href="https://docs.djangoproject.com/zh-hans/5.2/releases/5.2/">
+  
+
+  <link rel="search"
+        type="application/opensearchdescription+xml"
+        href="https://docs.djangoproject.com/en/5.2/search/description/"
+        title="Django documentation">
+
+    <!-- Favicons -->
+    <link rel="apple-touch-icon" href="https://static.djangoproject.com/img/icon-touch.e4872c4da341.png">
+    <link rel="icon" sizes="192x192" href="https://static.djangoproject.com/img/icon-touch.e4872c4da341.png">
+    <link rel="shortcut icon" href="https://static.djangoproject.com/img/favicon.6dbf28c0650e.ico">
+    <meta name="msapplication-TileColor" content="#113228">
+    <meta name="msapplication-TileImage" content="https://static.djangoproject.com/img/icon-tile.b01ac0ef9f67.png">
+    <meta name="theme-color" content="#0C4B33">
+
+    
+      <meta property="og:title" content="Django 5.2 release notes | Django documentation" />
+      <meta property="og:description" content="The web framework for perfectionists with deadlines." />
+      <meta property="og:image" content="https://static.djangoproject.com/img/logos/django-logo-negative.1d528e2cb5fb.png" />
+      <meta property="og:image:alt" content="Django logo" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="546" />
+      <meta property="og:image:type" content="image/png"/>
+      <meta property="og:url" content="https://docs.djangoproject.com/en/5.2/releases/5.2/" />
+      <meta property="og:site_name" content="Django Project" />
+
+      <meta property="twitter:creator" content="djangoproject" />
+      <meta property="twitter:site" content="djangoproject" />
+      <meta property="twitter:card" content="summary">
+    
+
+    
+  <!-- Privacy-friendly analytics by Plausible -->
+  <script async src="https://analytics.python.org/js/pa-Hlio-wYnj7S1NOKQZk60g.js"></script>
+  <script>
+    window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+    plausible.init()
+  </script>
+
+
+    <title>Django 5.2 release notes | Django documentation | Django</title>
+
+    <link rel="stylesheet" href="https://static.djangoproject.com/css/output.3bc08a372066.css" >
+
+    <script src="https://static.djangoproject.com/js/mod/switch-dark-mode.139625c684db.js"></script>
+    
+  </head>
+
+  <body id="generic" class="">
+    
+  
+
+
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+
+<header id="top">
+  <div class="container container--flex--wrap--mobile">
+    <a class="logo" href="https://www.djangoproject.com/">Django</a>
+    <p class="meta">The web framework for perfectionists with deadlines.</p>
+    <button class="menu-button">
+      <i class="icon icon-reorder" aria-hidden="true"></i>
+      <span class="visuallyhidden">Menu</span>
+    </button>
+    <nav aria-labelledby="navigation-header">
+      <span id="navigation-header" class="visuallyhidden">Main navigation</span>
+      <ul>
+        <li>
+          <a href="https://www.djangoproject.com/start/overview/">Overview</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/download/">Download</a>
+        </li>
+        <li class="active">
+          <a href="https://docs.djangoproject.com/">Documentation</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/weblog/">News</a>
+        </li>
+        <li>
+          <a href="https://github.com/django/django" target="_blank" rel="noopener">Code</a>
+        </li>
+        <li>
+          <a href="https://code.djangoproject.com/">Issues</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/community/">Community</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/foundation/">Foundation</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/fundraising/">&#9829; Donate</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/sponsor/">Sponsor</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="header-tools">
+      
+<search class="search form-input" aria-labelledby="docs-search-label">
+  <form action="https://docs.djangoproject.com/en/5.2/search/">
+    <label id="docs-search-label" class="visuallyhidden" for="id_q">Search</label>
+    <input type="search" name="q" placeholder="Search" id="id_q">
+    <input type="hidden" name="category" value="">
+
+    <button type="submit">
+      <i class="icon icon-search" aria-hidden="true"></i>
+      <span class="visuallyhidden">Search</span>
+    </button>
+  </form>
+</search>
+
+      
+
+<button class="theme-toggle">
+  <div class="visually-hidden theme-label-when-auto">Toggle theme (current theme: auto)</div>
+  <div class="visually-hidden theme-label-when-light">Toggle theme (current theme: light)</div>
+  <div class="visually-hidden theme-label-when-dark">Toggle theme (current theme: dark)</div>
+
+  <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+  <i aria-hidden="true" class="theme-icon-when-auto icon icon-adjust"></i>
+  <i aria-hidden="true" class="theme-icon-when-dark icon icon-moon-o"></i>
+  <i aria-hidden="true" class="theme-icon-when-light icon icon-sun-o"></i>
+</button>
+
+    </div>
+  </div>
+</header>
+
+    
+
+    <div id="billboard">
+      
+
+  <div class="banner">
+    <h2>Read the Docs supports Django</h2>
+    
+    <div class="banner-body">Built with Django, and hosting documentation for open and closed source projects for 15 years.</div>
+    
+      <a id="banner-cta" class="cta" href="https://about.readthedocs.com/tools/django/">Get live previews for every docs PR →</a>
+    
+    <a class="link-readmore" href="https://www.djangoproject.com/sponsor/banner/">Sponsor the Django Software Foundation</a>
+  </div>
+
+
+    </div>
+
+    <section class="copy-banner">
+      <div class="container 
+  container--flex container--flex--wrap--mobile
+">
+        
+  <p><a href="https://docs.djangoproject.com/en/5.2/">Documentation</a></p>
+
+      </div>
+    </section>
+
+    <div class="container sidebar-right">
+      <main id="main-content">
+
+        
+          
+        
+
+        
+  <div id="version-switcher">
+    <ul id="faq-link">
+      <li class="current-link">
+        <a href="https://docs.djangoproject.com/en/5.2/faq/help/">
+          <span>Getting Help</span>
+        </a>
+      </li>
+    </ul>
+    <ul id="doc-languages" class="language-switcher doc-switcher">
+      <li class="current">
+        <button>Language: <strong>en</strong></button>
+      </li>
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/zh-hans/5.2/releases/5.2/">zh-hans</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/sv/5.2/releases/5.2/">sv</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/pt-br/5.2/releases/5.2/">pt-br</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/pl/5.2/releases/5.2/">pl</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/ko/5.2/releases/5.2/">ko</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/ja/5.2/releases/5.2/">ja</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/it/5.2/releases/5.2/">it</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/id/5.2/releases/5.2/">id</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/fr/5.2/releases/5.2/">fr</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/es/5.2/releases/5.2/">es</a>
+          </li>
+        
+      
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/el/5.2/releases/5.2/">el</a>
+          </li>
+        
+      
+    </ul>
+
+    
+    <ul id="doc-versions" class="version-switcher doc-switcher">
+      <li class="current ">
+        <button>Documentation version:
+          <strong>5.2</strong>
+        </button>
+      </li>
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/dev/releases/5.2/">dev</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/6.1/releases/5.2/">6.1</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/6.0/releases/5.2/">6.0</a>
+          </li>
+        
+      
+        
+      
+    </ul>
+    <ul id="backtotop-link">
+      <li class="current-link">
+        <a href="#top" aria-label="Back to top" class="icon-chevron-up-align"><i class="icon icon-chevron-up"></i></a>
+      </li>
+    </ul>
+  </div>
+
+  
+    <article id="docs-content">
+      <section id="s-django-5-2-release-notes">
+<span id="django-5-2-release-notes"></span><h1>Django 5.2 release notes<a class="headerlink" href="#django-5-2-release-notes" title="Link to this heading">¶</a></h1>
+<p><em>April 2, 2025</em></p>
+<p>Welcome to Django 5.2!</p>
+<p>These release notes cover the <a class="reference internal" href="#whats-new-5-2"><span class="std std-ref">new features</span></a>, as well as
+some <a class="reference internal" href="#backwards-incompatible-5-2"><span class="std std-ref">backwards incompatible changes</span></a> you
+should be aware of when upgrading from Django 5.1 or earlier. We’ve
+<a class="reference internal" href="#deprecated-features-5-2"><span class="std std-ref">begun the deprecation process for some features</span></a>.</p>
+<p>See the <a class="reference internal" href="../../howto/upgrade-version/"><span class="doc">How to upgrade Django to a newer version</span></a> guide if you’re updating an existing
+project.</p>
+<p>Django 5.2 is designated as a <a class="reference internal" href="../../internals/release-process/#term-Long-term-support-release"><span class="xref std std-term">long-term support release</span></a>. It will receive security updates for at least
+three years after its release. Support for the previous LTS, Django 4.2, will
+end in April 2026.</p>
+<section id="s-python-compatibility">
+<span id="python-compatibility"></span><h2>Python compatibility<a class="headerlink" href="#python-compatibility" title="Link to this heading">¶</a></h2>
+<p>Django 5.2 supports Python 3.10, 3.11, 3.12, 3.13, and 3.14 (as of 5.2.8). We
+<strong>highly recommend</strong> and only officially support the latest release of each
+series.</p>
+</section>
+<section id="s-what-s-new-in-django-5-2">
+<span id="s-whats-new-5-2"></span><span id="what-s-new-in-django-5-2"></span><span id="whats-new-5-2"></span><h2>What’s new in Django 5.2<a class="headerlink" href="#what-s-new-in-django-5-2" title="Link to this heading">¶</a></h2>
+<section id="s-automatic-models-import-in-the-shell">
+<span id="automatic-models-import-in-the-shell"></span><h3>Automatic models import in the <code class="docutils literal notranslate"><span class="pre">shell</span></code><a class="headerlink" href="#automatic-models-import-in-the-shell" title="Link to this heading">¶</a></h3>
+<p>The <a class="reference internal" href="../../ref/django-admin/#django-admin-shell"><code class="xref std std-djadmin docutils literal notranslate"><span class="pre">shell</span></code></a> management command now automatically imports models from
+all installed apps. You can view further details of the imported objects by
+setting the <code class="docutils literal notranslate"><span class="pre">--verbosity</span></code> flag to 2 or more:</p>
+<div class="console-block" id="console-block-0">
+<input class="c-tab-unix" id="c-tab-0-unix" type="radio" name="console-0" checked>
+<label for="c-tab-0-unix" title="Linux/macOS">&#xf17c/&#xf179</label>
+<input class="c-tab-win" id="c-tab-0-win" type="radio" name="console-0">
+<label for="c-tab-0-win" title="Windows">&#xf17a</label>
+<section class="c-content-unix" id="c-content-0-unix">
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>python<span class="w"> </span>-Wall<span class="w"> </span>manage.py<span class="w"> </span>shell<span class="w"> </span>--verbosity<span class="o">=</span><span class="m">2</span>
+<span class="go">6 objects imported automatically, including:</span>
+
+<span class="go">  from django.contrib.admin.models import LogEntry</span>
+<span class="go">  from django.contrib.auth.models import Group, Permission, User</span>
+<span class="go">  from django.contrib.contenttypes.models import ContentType</span>
+<span class="go">  from django.contrib.sessions.models import Session</span>
+</pre></div>
+</div>
+</section>
+<section class="c-content-win" id="c-content-0-win">
+<div class="highlight"><pre><span></span><span class="gp">...\&gt;</span> py -Wall manage.py shell --verbosity=2
+<span class="go">6 objects imported automatically, including:</span>
+
+<span class="go">  from django.contrib.admin.models import LogEntry</span>
+<span class="go">  from django.contrib.auth.models import Group, Permission, User</span>
+<span class="go">  from django.contrib.contenttypes.models import ContentType</span>
+<span class="go">  from django.contrib.sessions.models import Session</span>
+</pre></div>
+</section>
+</div>
+<p>This <a class="reference internal" href="../../howto/custom-shell/#customizing-shell-auto-imports"><span class="std std-ref">behavior can be customized</span></a> to add
+or remove automatic imports.</p>
+</section>
+<section id="s-composite-primary-keys">
+<span id="composite-primary-keys"></span><h3>Composite Primary Keys<a class="headerlink" href="#composite-primary-keys" title="Link to this heading">¶</a></h3>
+<p>The new <a class="reference internal" href="../../ref/models/fields/#django.db.models.CompositePrimaryKey" title="django.db.models.CompositePrimaryKey"><code class="xref py py-class docutils literal notranslate"><span class="pre">django.db.models.CompositePrimaryKey</span></code></a> allows tables to be
+created with a primary key consisting of multiple fields.</p>
+<p>To use a composite primary key, when defining a model set the <code class="docutils literal notranslate"><span class="pre">pk</span></code> attribute
+to be a <code class="docutils literal notranslate"><span class="pre">CompositePrimaryKey</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">models</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Release</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">pk</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">CompositePrimaryKey</span><span class="p">(</span><span class="s2">&quot;version&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">)</span>
+    <span class="n">version</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">IntegerField</span><span class="p">()</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>See <a class="reference internal" href="../../topics/composite-primary-key/"><span class="doc">Composite primary keys</span></a> for more details.</p>
+</section>
+<section id="s-simplified-override-of-boundfield">
+<span id="simplified-override-of-boundfield"></span><h3>Simplified override of <a class="reference internal" href="../../ref/forms/api/#django.forms.BoundField" title="django.forms.BoundField"><code class="xref py py-class docutils literal notranslate"><span class="pre">BoundField</span></code></a><a class="headerlink" href="#simplified-override-of-boundfield" title="Link to this heading">¶</a></h3>
+<p>Prior to version 5.2, overriding <a class="reference internal" href="../../ref/forms/fields/#django.forms.Field.get_bound_field" title="django.forms.Field.get_bound_field"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Field.get_bound_field()</span></code></a> was the only
+option to use a custom <a class="reference internal" href="../../ref/forms/api/#django.forms.BoundField" title="django.forms.BoundField"><code class="xref py py-class docutils literal notranslate"><span class="pre">BoundField</span></code></a>. Django now supports
+specifying the following attributes to customize form rendering:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../ref/forms/renderers/#django.forms.renderers.BaseRenderer.bound_field_class" title="django.forms.renderers.BaseRenderer.bound_field_class"><code class="xref py py-attr docutils literal notranslate"><span class="pre">BaseRenderer.bound_field_class</span></code></a> at the project level,</p></li>
+<li><p><a class="reference internal" href="../../ref/forms/api/#django.forms.Form.bound_field_class" title="django.forms.Form.bound_field_class"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Form.bound_field_class</span></code></a> at the form level, and</p></li>
+<li><p><a class="reference internal" href="../../ref/forms/fields/#django.forms.Field.bound_field_class" title="django.forms.Field.bound_field_class"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Field.bound_field_class</span></code></a> at the field level.</p></li>
+</ul>
+<p>For example, to customize the <code class="docutils literal notranslate"><span class="pre">BoundField</span></code> of a <code class="docutils literal notranslate"><span class="pre">Form</span></code> class:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django</span><span class="w"> </span><span class="kn">import</span> <span class="n">forms</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomBoundField</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">BoundField</span><span class="p">):</span>
+
+    <span class="n">custom_class</span> <span class="o">=</span> <span class="s2">&quot;custom&quot;</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">css_classes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extra_classes</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">css_classes</span><span class="p">(</span><span class="n">extra_classes</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">custom_class</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+            <span class="n">result</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot; </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">custom_class</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="k">return</span> <span class="n">result</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomForm</span><span class="p">(</span><span class="n">forms</span><span class="o">.</span><span class="n">Form</span><span class="p">):</span>
+    <span class="n">bound_field_class</span> <span class="o">=</span> <span class="n">CustomBoundField</span>
+
+    <span class="n">name</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span>
+        <span class="n">label</span><span class="o">=</span><span class="s2">&quot;Your Name&quot;</span><span class="p">,</span>
+        <span class="n">max_length</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span>
+        <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="n">widget</span><span class="o">=</span><span class="n">forms</span><span class="o">.</span><span class="n">TextInput</span><span class="p">(</span><span class="n">attrs</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;class&quot;</span><span class="p">:</span> <span class="s2">&quot;name-input-class&quot;</span><span class="p">}),</span>
+    <span class="p">)</span>
+    <span class="n">email</span> <span class="o">=</span> <span class="n">forms</span><span class="o">.</span><span class="n">EmailField</span><span class="p">(</span><span class="n">label</span><span class="o">=</span><span class="s2">&quot;Your Email&quot;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>When rendering a <code class="docutils literal notranslate"><span class="pre">CustomForm</span></code> instance, the following HTML is included:</p>
+<div class="highlight-html notranslate"><div class="highlight"><pre><span></span><span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;custom&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">&quot;id_name&quot;</span><span class="p">&gt;</span>Your Name:<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">&quot;text&quot;</span> <span class="na">name</span><span class="o">=</span><span class="s">&quot;name&quot;</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;name-input-class&quot;</span> <span class="na">maxlength</span><span class="o">=</span><span class="s">&quot;100&quot;</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;id_name&quot;</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">&quot;custom&quot;</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">&quot;id_email&quot;</span><span class="p">&gt;</span>Your Email:<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">&quot;email&quot;</span> <span class="na">name</span><span class="o">=</span><span class="s">&quot;email&quot;</span> <span class="na">maxlength</span><span class="o">=</span><span class="s">&quot;320&quot;</span> <span class="na">required</span><span class="o">=</span><span class="s">&quot;&quot;</span> <span class="na">id</span><span class="o">=</span><span class="s">&quot;id_email&quot;</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</pre></div>
+</div>
+<p>See <a class="reference internal" href="../../ref/forms/api/#custom-boundfield"><span class="std std-ref">Customizing BoundField</span></a> for more details about this feature.</p>
+</section>
+<section id="s-minor-features">
+<span id="minor-features"></span><h3>Minor features<a class="headerlink" href="#minor-features" title="Link to this heading">¶</a></h3>
+<section id="s-django-contrib-admin">
+<span id="django-contrib-admin"></span><h4><a class="reference internal" href="../../ref/contrib/admin/#module-django.contrib.admin" title="django.contrib.admin: Django's admin site."><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.admin</span></code></a><a class="headerlink" href="#django-contrib-admin" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">admin/base.html</span></code> template now has a new block
+<a class="reference internal" href="../../ref/contrib/admin/#extrabody"><span class="std std-ref">extrabody</span></a> for adding custom code before the closing
+<code class="docutils literal notranslate"><span class="pre">&lt;/body&gt;</span></code> tag.</p></li>
+<li><p>The value of a <a class="reference internal" href="../../ref/models/fields/#django.db.models.URLField" title="django.db.models.URLField"><code class="xref py py-class docutils literal notranslate"><span class="pre">URLField</span></code></a> now renders as a link.</p></li>
+</ul>
+</section>
+<section id="s-django-contrib-admindocs">
+<span id="django-contrib-admindocs"></span><h4><a class="reference internal" href="../../ref/contrib/admin/admindocs/#module-django.contrib.admindocs" title="django.contrib.admindocs: Django's admin documentation generator."><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.admindocs</span></code></a><a class="headerlink" href="#django-contrib-admindocs" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>Links to components in docstrings now supports custom link text, using the
+format <code class="docutils literal notranslate"><span class="pre">:role:`link</span> <span class="pre">text</span> <span class="pre">&lt;link&gt;`</span></code>. See <a class="reference internal" href="../../ref/contrib/admin/admindocs/#admindocs-helpers"><span class="std std-ref">documentation helpers</span></a> for more details.</p></li>
+<li><p>The <a class="reference internal" href="../../ref/contrib/admin/admindocs/#admindocs-model-reference"><span class="std std-ref">model pages</span></a> are now restricted to
+users with the corresponding view or change permissions.</p></li>
+</ul>
+</section>
+<section id="s-django-contrib-auth">
+<span id="django-contrib-auth"></span><h4><a class="reference internal" href="../../topics/auth/#module-django.contrib.auth" title="django.contrib.auth: Django's authentication framework."><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.auth</span></code></a><a class="headerlink" href="#django-contrib-auth" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The default iteration count for the PBKDF2 password hasher is increased from
+870,000 to 1,000,000.</p></li>
+<li><p>The following new asynchronous methods are now provided, using an <code class="docutils literal notranslate"><span class="pre">a</span></code>
+prefix:</p>
+<ul>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.acreate_user" title="django.contrib.auth.models.UserManager.acreate_user"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.acreate_user()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.acreate_superuser" title="django.contrib.auth.models.UserManager.acreate_superuser"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.acreate_superuser()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../topics/auth/customizing/#django.contrib.auth.models.BaseUserManager.aget_by_natural_key" title="django.contrib.auth.models.BaseUserManager.aget_by_natural_key"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BaseUserManager.aget_by_natural_key()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.aget_user_permissions" title="django.contrib.auth.models.User.aget_user_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.aget_user_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.aget_all_permissions" title="django.contrib.auth.models.User.aget_all_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.aget_all_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.aget_group_permissions" title="django.contrib.auth.models.User.aget_group_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.aget_group_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.ahas_perm" title="django.contrib.auth.models.User.ahas_perm"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.ahas_perm()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.ahas_perms" title="django.contrib.auth.models.User.ahas_perms"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.ahas_perms()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.User.ahas_module_perms" title="django.contrib.auth.models.User.ahas_module_perms"><code class="xref py py-meth docutils literal notranslate"><span class="pre">User.ahas_module_perms()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.aauthenticate" title="django.contrib.auth.backends.ModelBackend.aauthenticate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.aauthenticate()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.aget_user_permissions" title="django.contrib.auth.backends.ModelBackend.aget_user_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.aget_user_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.aget_group_permissions" title="django.contrib.auth.backends.ModelBackend.aget_group_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.aget_group_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.aget_all_permissions" title="django.contrib.auth.backends.ModelBackend.aget_all_permissions"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.aget_all_permissions()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.ahas_perm" title="django.contrib.auth.backends.ModelBackend.ahas_perm"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.ahas_perm()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.ModelBackend.ahas_module_perms" title="django.contrib.auth.backends.ModelBackend.ahas_module_perms"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ModelBackend.ahas_module_perms()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.RemoteUserBackend.aauthenticate" title="django.contrib.auth.backends.RemoteUserBackend.aauthenticate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RemoteUserBackend.aauthenticate()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.backends.RemoteUserBackend.aconfigure_user" title="django.contrib.auth.backends.RemoteUserBackend.aconfigure_user"><code class="xref py py-meth docutils literal notranslate"><span class="pre">RemoteUserBackend.aconfigure_user()</span></code></a></p></li>
+</ul>
+</li>
+<li><p>Auth backends can now provide async implementations which are used when
+calling async auth functions (e.g.
+<a class="reference internal" href="../../topics/auth/default/#django.contrib.auth.aauthenticate" title="django.contrib.auth.aauthenticate"><code class="xref py py-func docutils literal notranslate"><span class="pre">aauthenticate()</span></code></a>) to reduce context-switching
+which improves performance. See <a class="reference internal" href="../../topics/auth/customizing/#writing-authentication-backends-async-interface"><span class="std std-ref">adding an async interface</span></a> for more details.</p></li>
+<li><p>The <a class="reference internal" href="../../topics/auth/passwords/#included-password-validators"><span class="std std-ref">password validator classes</span></a>
+now have a new method <code class="docutils literal notranslate"><span class="pre">get_error_message()</span></code>, which can be overridden in
+subclasses to customize the error messages.</p></li>
+</ul>
+</section>
+<section id="s-django-contrib-gis">
+<span id="django-contrib-gis"></span><h4><a class="reference internal" href="../../ref/contrib/gis/#module-django.contrib.gis" title="django.contrib.gis: Geographic Information System (GIS) extensions for Django"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.gis</span></code></a><a class="headerlink" href="#django-contrib-gis" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>GDAL now supports curved geometries <code class="docutils literal notranslate"><span class="pre">CurvePolygon</span></code>, <code class="docutils literal notranslate"><span class="pre">CompoundCurve</span></code>,
+<code class="docutils literal notranslate"><span class="pre">CircularString</span></code>, <code class="docutils literal notranslate"><span class="pre">MultiSurface</span></code>, and <code class="docutils literal notranslate"><span class="pre">MultiCurve</span></code> via the new
+<a class="reference internal" href="../../ref/contrib/gis/gdal/#django.contrib.gis.gdal.OGRGeometry.has_curve" title="django.contrib.gis.gdal.OGRGeometry.has_curve"><code class="xref py py-attr docutils literal notranslate"><span class="pre">OGRGeometry.has_curve</span></code></a> property, and the
+<a class="reference internal" href="../../ref/contrib/gis/gdal/#django.contrib.gis.gdal.OGRGeometry.get_linear_geometry" title="django.contrib.gis.gdal.OGRGeometry.get_linear_geometry"><code class="xref py py-meth docutils literal notranslate"><span class="pre">OGRGeometry.get_linear_geometry()</span></code></a> and
+<a class="reference internal" href="../../ref/contrib/gis/gdal/#django.contrib.gis.gdal.OGRGeometry.get_curve_geometry" title="django.contrib.gis.gdal.OGRGeometry.get_curve_geometry"><code class="xref py py-meth docutils literal notranslate"><span class="pre">OGRGeometry.get_curve_geometry()</span></code></a> methods.</p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/gis/geoquerysets/#std-fieldlookup-coveredby"><code class="xref std std-lookup docutils literal notranslate"><span class="pre">coveredby</span></code></a> and <a class="reference internal" href="../../ref/contrib/gis/geoquerysets/#std-fieldlookup-covers"><code class="xref std std-lookup docutils literal notranslate"><span class="pre">covers</span></code></a> lookup are now supported on MySQL.</p></li>
+</ul>
+</section>
+<section id="s-django-contrib-syndication">
+<span id="django-contrib-syndication"></span><h4><a class="reference internal" href="../../ref/contrib/syndication/#module-django.contrib.syndication" title="django.contrib.syndication: A framework for generating syndication feeds, in RSS and Atom, quite easily."><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.syndication</span></code></a><a class="headerlink" href="#django-contrib-syndication" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>All <a class="reference internal" href="../../ref/utils/#django.utils.feedgenerator.SyndicationFeed" title="django.utils.feedgenerator.SyndicationFeed"><code class="xref py py-class docutils literal notranslate"><span class="pre">SyndicationFeed</span></code></a> classes now support
+a <code class="docutils literal notranslate"><span class="pre">stylesheets</span></code> attribute. If specified, an <code class="docutils literal notranslate"><span class="pre">&lt;?</span> <span class="pre">xml-stylesheet</span> <span class="pre">?&gt;</span></code>
+processing instruction will be added to the top of the document for each
+stylesheet in the given list. See <a class="reference internal" href="../../ref/contrib/syndication/#feed-stylesheets"><span class="std std-ref">Feed stylesheets</span></a> for more details.</p></li>
+</ul>
+</section>
+<section id="s-database-backends">
+<span id="database-backends"></span><h4>Database backends<a class="headerlink" href="#database-backends" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>MySQL connections now default to using the <code class="docutils literal notranslate"><span class="pre">utf8mb4</span></code> character set,
+instead of <code class="docutils literal notranslate"><span class="pre">utf8</span></code>, which is an alias for the deprecated character set
+<code class="docutils literal notranslate"><span class="pre">utf8mb3</span></code>.</p></li>
+<li><p>Oracle backends now support <a class="reference internal" href="../../ref/databases/#oracle-pool"><span class="std std-ref">connection pools</span></a>, by setting
+<code class="docutils literal notranslate"><span class="pre">&quot;pool&quot;</span></code> in the <a class="reference internal" href="../../ref/settings/#std-setting-OPTIONS"><code class="xref std std-setting docutils literal notranslate"><span class="pre">OPTIONS</span></code></a> part of your database configuration.</p></li>
+</ul>
+</section>
+<section id="s-decorators">
+<span id="decorators"></span><h4>Decorators<a class="headerlink" href="#decorators" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../ref/utils/#django.utils.decorators.method_decorator" title="django.utils.decorators.method_decorator"><code class="xref py py-func docutils literal notranslate"><span class="pre">method_decorator()</span></code></a> now supports wrapping
+asynchronous view methods.</p></li>
+</ul>
+</section>
+<section id="s-email">
+<span id="email"></span><h4>Email<a class="headerlink" href="#email" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>Tuple items of <a class="reference internal" href="../../topics/email/#django.core.mail.EmailMessage" title="django.core.mail.EmailMessage"><code class="xref py py-class docutils literal notranslate"><span class="pre">EmailMessage.attachments</span></code></a> and
+<a class="reference internal" href="../../topics/email/#django.core.mail.EmailMultiAlternatives" title="django.core.mail.EmailMultiAlternatives"><code class="xref py py-class docutils literal notranslate"><span class="pre">EmailMultiAlternatives.attachments</span></code></a> are now named tuples, as opposed
+to regular tuples.</p></li>
+<li><p><a class="reference internal" href="../../topics/email/#django.core.mail.EmailMultiAlternatives.alternatives" title="django.core.mail.EmailMultiAlternatives.alternatives"><code class="xref py py-attr docutils literal notranslate"><span class="pre">EmailMultiAlternatives.alternatives</span></code></a> is now a list of
+named tuples, as opposed to regular tuples.</p></li>
+<li><p>The new <a class="reference internal" href="../../topics/email/#django.core.mail.EmailMultiAlternatives.body_contains" title="django.core.mail.EmailMultiAlternatives.body_contains"><code class="xref py py-meth docutils literal notranslate"><span class="pre">body_contains()</span></code></a> method
+returns a boolean indicating whether a provided text is contained in the
+email <code class="docutils literal notranslate"><span class="pre">body</span></code> and in all attached MIME type <code class="docutils literal notranslate"><span class="pre">text/*</span></code> alternatives.</p></li>
+</ul>
+</section>
+<section id="s-error-reporting">
+<span id="error-reporting"></span><h4>Error Reporting<a class="headerlink" href="#error-reporting" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The attribute <a class="reference internal" href="../../howto/error-reporting/#django.views.debug.SafeExceptionReporterFilter.hidden_settings" title="django.views.debug.SafeExceptionReporterFilter.hidden_settings"><code class="xref py py-attr docutils literal notranslate"><span class="pre">SafeExceptionReporterFilter.hidden_settings</span></code></a> now
+treats values as sensitive if their name includes <code class="docutils literal notranslate"><span class="pre">AUTH</span></code>.</p></li>
+</ul>
+</section>
+<section id="s-forms">
+<span id="forms"></span><h4>Forms<a class="headerlink" href="#forms" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The new <a class="reference internal" href="../../ref/forms/widgets/#django.forms.ColorInput" title="django.forms.ColorInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">ColorInput</span></code></a> form widget is for entering a color
+in <code class="docutils literal notranslate"><span class="pre">rrggbb</span></code> hexadecimal format and renders as <code class="docutils literal notranslate"><span class="pre">&lt;input</span> <span class="pre">type=&quot;color&quot;</span> <span class="pre">...&gt;</span></code>.
+Some browsers support a visual color picker interface for this input type.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/forms/widgets/#django.forms.SearchInput" title="django.forms.SearchInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">SearchInput</span></code></a> form widget is for entering search
+queries and renders as <code class="docutils literal notranslate"><span class="pre">&lt;input</span> <span class="pre">type=&quot;search&quot;</span> <span class="pre">...&gt;</span></code>.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/forms/widgets/#django.forms.TelInput" title="django.forms.TelInput"><code class="xref py py-class docutils literal notranslate"><span class="pre">TelInput</span></code></a> form widget is for entering telephone
+numbers and renders as <code class="docutils literal notranslate"><span class="pre">&lt;input</span> <span class="pre">type=&quot;tel&quot;</span> <span class="pre">...&gt;</span></code>.</p></li>
+<li><p>The new <code class="docutils literal notranslate"><span class="pre">field_id</span></code> argument for <a class="reference internal" href="../../ref/forms/api/#django.forms.ErrorList" title="django.forms.ErrorList"><code class="xref py py-class docutils literal notranslate"><span class="pre">ErrorList</span></code></a> allows an
+HTML <code class="docutils literal notranslate"><span class="pre">id</span></code> attribute to be added in the error template. See
+<a class="reference internal" href="../../ref/forms/api/#django.forms.ErrorList.field_id" title="django.forms.ErrorList.field_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">ErrorList.field_id</span></code></a> for details.</p></li>
+<li><p>An <a class="reference internal" href="../../ref/forms/api/#django.forms.BoundField.aria_describedby" title="django.forms.BoundField.aria_describedby"><code class="xref py py-attr docutils literal notranslate"><span class="pre">aria_describedby</span></code></a> property is added to
+<code class="docutils literal notranslate"><span class="pre">BoundField</span></code> to ease use of this HTML attribute in templates.</p></li>
+<li><p>To improve accessibility for screen reader users <code class="docutils literal notranslate"><span class="pre">aria-describedby</span></code> is used
+to associate form fields with their error messages. See
+<a class="reference internal" href="../../ref/forms/api/#form-error-display"><span class="std std-ref">how form errors are displayed</span></a> for details.</p></li>
+<li><p>The new asset object <a class="reference internal" href="../../topics/forms/media/#django.forms.Script" title="django.forms.Script"><code class="xref py py-class docutils literal notranslate"><span class="pre">Script</span></code></a> is available for adding
+custom HTML-attributes to JavaScript in form media. See
+<a class="reference internal" href="../../topics/forms/media/#form-media-asset-objects"><span class="std std-ref">paths as objects</span></a> for more details.</p></li>
+</ul>
+</section>
+<section id="s-management-commands">
+<span id="management-commands"></span><h4>Management Commands<a class="headerlink" href="#management-commands" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>A new warning is displayed when running <a class="reference internal" href="../../ref/django-admin/#django-admin-runserver"><code class="xref std std-djadmin docutils literal notranslate"><span class="pre">runserver</span></code></a>, indicating that
+it is unsuitable for production. This warning can be suppressed by setting
+the <span class="target" id="index-0"></span><a class="reference internal" href="../../ref/django-admin/#envvar-DJANGO_RUNSERVER_HIDE_WARNING"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">DJANGO_RUNSERVER_HIDE_WARNING</span></code></a> environment variable to
+<code class="docutils literal notranslate"><span class="pre">&quot;true&quot;</span></code>.</p></li>
+<li><p>The <a class="reference internal" href="../../ref/django-admin/#django-admin-makemigrations"><code class="xref std std-djadmin docutils literal notranslate"><span class="pre">makemigrations</span></code></a> and <a class="reference internal" href="../../ref/django-admin/#django-admin-migrate"><code class="xref std std-djadmin docutils literal notranslate"><span class="pre">migrate</span></code></a> commands  have a new
+<code class="docutils literal notranslate"><span class="pre">Command.autodetector</span></code> attribute for subclasses to override in order to use
+a custom autodetector class.</p></li>
+<li><p>The new <a class="reference internal" href="../../howto/custom-management-commands/#django.core.management.BaseCommand.get_check_kwargs" title="django.core.management.BaseCommand.get_check_kwargs"><code class="xref py py-meth docutils literal notranslate"><span class="pre">BaseCommand.get_check_kwargs()</span></code></a> method can be overridden in
+custom commands to control the running of system checks, e.g. to opt into
+database-dependent checks.</p></li>
+</ul>
+</section>
+<section id="s-migrations">
+<span id="migrations"></span><h4>Migrations<a class="headerlink" href="#migrations" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The new operation <a class="reference internal" href="../../ref/migration-operations/#django.db.migrations.operations.AlterConstraint" title="django.db.migrations.operations.AlterConstraint"><code class="xref py py-class docutils literal notranslate"><span class="pre">AlterConstraint</span></code></a> is a no-op operation that alters
+constraints without dropping and recreating constraints in the database.</p></li>
+</ul>
+</section>
+<section id="s-models">
+<span id="models"></span><h4>Models<a class="headerlink" href="#models" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">SELECT</span></code> clause generated when using <a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.values" title="django.db.models.query.QuerySet.values"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.values()</span></code></a> and
+<a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.values_list" title="django.db.models.query.QuerySet.values_list"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.values_list()</span></code></a> now matches the specified order of the
+referenced expressions. Previously, the order was based on a set of
+counterintuitive rules which made query combination through methods such as
+<a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.union" title="django.db.models.query.QuerySet.union"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.union()</span></code></a> unpredictable.</p></li>
+<li><p>Added support for validation of model constraints which use a
+<a class="reference internal" href="../../ref/models/fields/#django.db.models.GeneratedField" title="django.db.models.GeneratedField"><code class="xref py py-class docutils literal notranslate"><span class="pre">GeneratedField</span></code></a>.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/models/expressions/#django.db.models.Expression.set_returning" title="django.db.models.Expression.set_returning"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Expression.set_returning</span></code></a> attribute specifies that the
+expression contains a set-returning function, enforcing subquery evaluation.
+This is necessary for many Postgres set-returning functions.</p></li>
+<li><p><a class="reference internal" href="../../ref/models/fields/#django.db.models.CharField.max_length" title="django.db.models.CharField.max_length"><code class="xref py py-attr docutils literal notranslate"><span class="pre">CharField.max_length</span></code></a> is no
+longer required to be set on SQLite, which supports unlimited <code class="docutils literal notranslate"><span class="pre">VARCHAR</span></code>
+columns.</p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.explain" title="django.db.models.query.QuerySet.explain"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.explain()</span></code></a> now supports the <code class="docutils literal notranslate"><span class="pre">memory</span></code> and <code class="docutils literal notranslate"><span class="pre">serialize</span></code>
+options on PostgreSQL 17+.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/models/database-functions/#django.db.models.functions.JSONArray" title="django.db.models.functions.JSONArray"><code class="xref py py-class docutils literal notranslate"><span class="pre">JSONArray</span></code></a> database function
+accepts a list of field names or expressions and returns a JSON array
+containing those values.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/models/expressions/#django.db.models.Expression.allows_composite_expressions" title="django.db.models.Expression.allows_composite_expressions"><code class="xref py py-attr docutils literal notranslate"><span class="pre">Expression.allows_composite_expressions</span></code></a> attribute specifies
+that the expression allows composite expressions, for example, to support
+<a class="reference internal" href="../../topics/composite-primary-key/#cpk-and-database-functions"><span class="std std-ref">composite primary keys</span></a>.</p></li>
+</ul>
+</section>
+<section id="s-requests-and-responses">
+<span id="requests-and-responses"></span><h4>Requests and Responses<a class="headerlink" href="#requests-and-responses" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The new <a class="reference internal" href="../../ref/request-response/#django.http.HttpResponse.text" title="django.http.HttpResponse.text"><code class="xref py py-attr docutils literal notranslate"><span class="pre">HttpResponse.text</span></code></a> property provides the string
+representation of <a class="reference internal" href="../../ref/request-response/#django.http.HttpResponse.content" title="django.http.HttpResponse.content"><code class="xref py py-attr docutils literal notranslate"><span class="pre">HttpResponse.content</span></code></a>.</p></li>
+<li><p>The new <a class="reference internal" href="../../ref/request-response/#django.http.HttpRequest.get_preferred_type" title="django.http.HttpRequest.get_preferred_type"><code class="xref py py-meth docutils literal notranslate"><span class="pre">HttpRequest.get_preferred_type()</span></code></a> method can be used to query
+the preferred media type the client accepts.</p></li>
+<li><p>The new <code class="docutils literal notranslate"><span class="pre">preserve_request</span></code> argument for
+<a class="reference internal" href="../../ref/request-response/#django.http.HttpResponseRedirect" title="django.http.HttpResponseRedirect"><code class="xref py py-class docutils literal notranslate"><span class="pre">HttpResponseRedirect</span></code></a> and
+<a class="reference internal" href="../../ref/request-response/#django.http.HttpResponsePermanentRedirect" title="django.http.HttpResponsePermanentRedirect"><code class="xref py py-class docutils literal notranslate"><span class="pre">HttpResponsePermanentRedirect</span></code></a>
+determines whether the HTTP status codes 302/307 or 301/308 are used,
+respectively.</p></li>
+<li><p>The new <code class="docutils literal notranslate"><span class="pre">preserve_request</span></code> argument for
+<a class="reference internal" href="../../topics/http/shortcuts/#django.shortcuts.redirect" title="django.shortcuts.redirect"><code class="xref py py-func docutils literal notranslate"><span class="pre">redirect()</span></code></a> allows to instruct the user agent to reuse
+the HTTP method and body during redirection using specific status codes.</p></li>
+</ul>
+</section>
+<section id="s-serialization">
+<span id="serialization"></span><h4>Serialization<a class="headerlink" href="#serialization" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>Each serialization format now defines a <code class="docutils literal notranslate"><span class="pre">Deserializer</span></code> class, rather than a
+function, to improve extensibility when defining a
+<a class="reference internal" href="../../topics/serialization/#custom-serialization-formats"><span class="std std-ref">custom serialization format</span></a>.</p></li>
+</ul>
+</section>
+<section id="s-templates">
+<span id="templates"></span><h4>Templates<a class="headerlink" href="#templates" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>The new <a class="reference internal" href="../../howto/custom-template-tags/#django.template.Library.simple_block_tag" title="django.template.Library.simple_block_tag"><code class="xref py py-meth docutils literal notranslate"><span class="pre">simple_block_tag()</span></code></a> decorator enables
+the creation of simple block tags, which can accept and use a section of the
+template.</p></li>
+</ul>
+</section>
+<section id="s-tests">
+<span id="tests"></span><h4>Tests<a class="headerlink" href="#tests" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p>Stack frames from Django’s custom assertions are now hidden. This makes test
+failures easier to read and enables <a class="reference internal" href="../../ref/django-admin/#cmdoption-test-pdb"><code class="xref std std-option docutils literal notranslate"><span class="pre">test</span> <span class="pre">--pdb</span></code></a> to directly enter
+into the failing test method.</p></li>
+<li><p>Data loaded from <a class="reference internal" href="../../topics/testing/tools/#django.test.TransactionTestCase.fixtures" title="django.test.TransactionTestCase.fixtures"><code class="xref py py-attr docutils literal notranslate"><span class="pre">fixtures</span></code></a> and from
+migrations enabled with <a class="reference internal" href="../../topics/testing/overview/#test-case-serialized-rollback"><span class="std std-ref">serialized_rollback=True</span></a> are now available during
+<code class="docutils literal notranslate"><span class="pre">TransactionTestCase.setUpClass()</span></code>.</p></li>
+</ul>
+</section>
+<section id="s-urls">
+<span id="urls"></span><h4>URLs<a class="headerlink" href="#urls" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../ref/urlresolvers/#django.urls.reverse" title="django.urls.reverse"><code class="xref py py-func docutils literal notranslate"><span class="pre">reverse()</span></code></a> and <a class="reference internal" href="../../ref/urlresolvers/#django.urls.reverse_lazy" title="django.urls.reverse_lazy"><code class="xref py py-func docutils literal notranslate"><span class="pre">reverse_lazy()</span></code></a> now accept
+<code class="docutils literal notranslate"><span class="pre">query</span></code> and <code class="docutils literal notranslate"><span class="pre">fragment</span></code> keyword arguments, allowing the addition of a
+query string and/or fragment identifier in the generated URL, respectively.</p></li>
+</ul>
+</section>
+<section id="s-utilities">
+<span id="utilities"></span><h4>Utilities<a class="headerlink" href="#utilities" title="Link to this heading">¶</a></h4>
+<ul class="simple">
+<li><p><a class="reference internal" href="../../ref/utils/#django.utils.safestring.SafeString" title="django.utils.safestring.SafeString"><code class="xref py py-class docutils literal notranslate"><span class="pre">SafeString</span></code></a> now returns
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#NotImplemented" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">NotImplemented</span></code></a> in <code class="docutils literal notranslate"><span class="pre">__add__</span></code> for non-string right-hand side
+values. This aligns with the <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> addition behavior and allows
+<code class="docutils literal notranslate"><span class="pre">__radd__</span></code> to be used if available.</p></li>
+<li><p><a class="reference internal" href="../../ref/utils/#django.utils.html.format_html_join" title="django.utils.html.format_html_join"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_html_join()</span></code></a> now supports taking an iterable
+of mappings, passing their contents as keyword arguments to
+<a class="reference internal" href="../../ref/utils/#django.utils.html.format_html" title="django.utils.html.format_html"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_html()</span></code></a>.</p></li>
+</ul>
+</section>
+</section>
+</section>
+<section id="s-backwards-incompatible-changes-in-5-2">
+<span id="s-backwards-incompatible-5-2"></span><span id="backwards-incompatible-changes-in-5-2"></span><span id="backwards-incompatible-5-2"></span><h2>Backwards incompatible changes in 5.2<a class="headerlink" href="#backwards-incompatible-changes-in-5-2" title="Link to this heading">¶</a></h2>
+<section id="s-database-backend-api">
+<span id="database-backend-api"></span><h3>Database backend API<a class="headerlink" href="#database-backend-api" title="Link to this heading">¶</a></h3>
+<p>This section describes changes that may be needed in third-party database
+backends.</p>
+<ul class="simple">
+<li><p>The new <a class="reference internal" href="../../ref/models/instances/#django.db.models.Model._is_pk_set" title="django.db.models.Model._is_pk_set"><code class="xref py py-meth docutils literal notranslate"><span class="pre">Model._is_pk_set()</span></code></a> method
+allows checking if a Model instance’s primary key is defined.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">BaseDatabaseOperations.adapt_decimalfield_value()</span></code> is now a no-op, simply
+returning the given value.</p></li>
+</ul>
+</section>
+<section id="s-id1">
+<span id="id1"></span><h3><a class="reference internal" href="../../ref/contrib/gis/#module-django.contrib.gis" title="django.contrib.gis: Geographic Information System (GIS) extensions for Django"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.gis</span></code></a><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Support for PostGIS 3.0 is removed.</p></li>
+<li><p>Support for GDAL 3.0 is removed.</p></li>
+</ul>
+</section>
+<section id="s-dropped-support-for-postgresql-13">
+<span id="dropped-support-for-postgresql-13"></span><h3>Dropped support for PostgreSQL 13<a class="headerlink" href="#dropped-support-for-postgresql-13" title="Link to this heading">¶</a></h3>
+<p>Upstream support for PostgreSQL 13 ends in November 2025. Django 5.2 supports
+PostgreSQL 14 and higher.</p>
+</section>
+<section id="s-changed-mysql-connection-character-set-default">
+<span id="changed-mysql-connection-character-set-default"></span><h3>Changed MySQL connection character set default<a class="headerlink" href="#changed-mysql-connection-character-set-default" title="Link to this heading">¶</a></h3>
+<p>MySQL connections now default to using the <code class="docutils literal notranslate"><span class="pre">utf8mb4</span></code> character set, instead
+of <code class="docutils literal notranslate"><span class="pre">utf8</span></code>, which is an alias for the deprecated character set <code class="docutils literal notranslate"><span class="pre">utf8mb3</span></code>.
+<code class="docutils literal notranslate"><span class="pre">utf8mb3</span></code> can be specified in the <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> part of the <code class="docutils literal notranslate"><span class="pre">DATABASES</span></code>
+setting, if needed for legacy databases.</p>
+</section>
+<section id="s-miscellaneous">
+<span id="miscellaneous"></span><h3>Miscellaneous<a class="headerlink" href="#miscellaneous" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>Adding <a class="reference internal" href="../../topics/email/#django.core.mail.EmailMultiAlternatives.alternatives" title="django.core.mail.EmailMultiAlternatives.alternatives"><code class="xref py py-attr docutils literal notranslate"><span class="pre">EmailMultiAlternatives.alternatives</span></code></a> is now only supported via
+the <a class="reference internal" href="../../topics/email/#django.core.mail.EmailMultiAlternatives.attach_alternative" title="django.core.mail.EmailMultiAlternatives.attach_alternative"><code class="xref py py-meth docutils literal notranslate"><span class="pre">attach_alternative()</span></code></a> method.</p></li>
+<li><p>The minimum supported version of <code class="docutils literal notranslate"><span class="pre">gettext</span></code> is increased from 0.15 to 0.19.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">HttpRequest.accepted_types</span></code> is now sorted by the client’s preference,
+based on the request’s <code class="docutils literal notranslate"><span class="pre">Accept</span></code> header.</p></li>
+<li><p>The attributes <a class="reference internal" href="../../ref/models/constraints/#django.db.models.UniqueConstraint.violation_error_code" title="django.db.models.UniqueConstraint.violation_error_code"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UniqueConstraint.violation_error_code</span></code></a> and
+<a class="reference internal" href="../../ref/models/constraints/#django.db.models.UniqueConstraint.violation_error_message" title="django.db.models.UniqueConstraint.violation_error_message"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UniqueConstraint.violation_error_message</span></code></a> are now always used when
+provided. Previously, they were ignored if <a class="reference internal" href="../../ref/models/constraints/#django.db.models.UniqueConstraint.fields" title="django.db.models.UniqueConstraint.fields"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UniqueConstraint.fields</span></code></a>
+was set without a <a class="reference internal" href="../../ref/models/constraints/#django.db.models.UniqueConstraint.condition" title="django.db.models.UniqueConstraint.condition"><code class="xref py py-attr docutils literal notranslate"><span class="pre">UniqueConstraint.condition</span></code></a>.</p></li>
+<li><p>The <a class="reference internal" href="../../ref/templates/api/#django.template.context_processors.debug" title="django.template.context_processors.debug"><code class="xref py py-func docutils literal notranslate"><span class="pre">debug()</span></code></a> context processor is no
+longer included in the default project template.</p></li>
+<li><p>The following methods now have <code class="docutils literal notranslate"><span class="pre">alters_data=True</span></code> set to prevent side
+effects when <a class="reference internal" href="../../ref/templates/api/#alters-data-description"><span class="std std-ref">rendering a template context</span></a>:</p>
+<ul>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.create_user" title="django.contrib.auth.models.UserManager.create_user"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.create_user()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.acreate_user" title="django.contrib.auth.models.UserManager.acreate_user"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.acreate_user()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.create_superuser" title="django.contrib.auth.models.UserManager.create_superuser"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.create_superuser()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/contrib/auth/#django.contrib.auth.models.UserManager.acreate_superuser" title="django.contrib.auth.models.UserManager.acreate_superuser"><code class="xref py py-meth docutils literal notranslate"><span class="pre">UserManager.acreate_superuser()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.create" title="django.db.models.query.QuerySet.create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.acreate" title="django.db.models.query.QuerySet.acreate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.acreate()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.bulk_create" title="django.db.models.query.QuerySet.bulk_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.bulk_create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.abulk_create" title="django.db.models.query.QuerySet.abulk_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.abulk_create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.get_or_create" title="django.db.models.query.QuerySet.get_or_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.get_or_create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.aget_or_create" title="django.db.models.query.QuerySet.aget_or_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.aget_or_create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.update_or_create" title="django.db.models.query.QuerySet.update_or_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.update_or_create()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/models/querysets/#django.db.models.query.QuerySet.aupdate_or_create" title="django.db.models.query.QuerySet.aupdate_or_create"><code class="xref py py-meth docutils literal notranslate"><span class="pre">QuerySet.aupdate_or_create()</span></code></a></p></li>
+</ul>
+</li>
+<li><p>The minimum supported version of <code class="docutils literal notranslate"><span class="pre">oracledb</span></code> is increased from 1.3.2 to
+2.3.0.</p></li>
+<li><p>Built-in aggregate functions accepting only one argument (<code class="docutils literal notranslate"><span class="pre">Avg</span></code>, <code class="docutils literal notranslate"><span class="pre">Count</span></code>,
+<code class="docutils literal notranslate"><span class="pre">Max</span></code>, <code class="docutils literal notranslate"><span class="pre">Min</span></code>, <code class="docutils literal notranslate"><span class="pre">StdDev</span></code>, <code class="docutils literal notranslate"><span class="pre">Sum</span></code>, and <code class="docutils literal notranslate"><span class="pre">Variance</span></code>) now raise
+<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><code class="xref py py-exc docutils literal notranslate"><span class="pre">TypeError</span></code></a> when called with an incorrect number of arguments.</p></li>
+</ul>
+</section>
+</section>
+<section id="s-features-deprecated-in-5-2">
+<span id="s-deprecated-features-5-2"></span><span id="features-deprecated-in-5-2"></span><span id="deprecated-features-5-2"></span><h2>Features deprecated in 5.2<a class="headerlink" href="#features-deprecated-in-5-2" title="Link to this heading">¶</a></h2>
+<section id="s-id2">
+<span id="id2"></span><h3>Miscellaneous<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">all</span></code> argument for the <code class="docutils literal notranslate"><span class="pre">django.contrib.staticfiles.finders.find()</span></code>
+function is deprecated in favor of the <code class="docutils literal notranslate"><span class="pre">find_all</span></code> argument.</p></li>
+<li><p>Fallbacks to <code class="docutils literal notranslate"><span class="pre">request.user</span></code> and <code class="docutils literal notranslate"><span class="pre">request.auser()</span></code> when <code class="docutils literal notranslate"><span class="pre">user</span></code> is
+<code class="docutils literal notranslate"><span class="pre">None</span></code> in <code class="docutils literal notranslate"><span class="pre">django.contrib.auth.login()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">django.contrib.auth.alogin()</span></code>, respectively, are deprecated.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">ordering</span></code> keyword argument of the PostgreSQL specific aggregation
+functions <code class="docutils literal notranslate"><span class="pre">django.contrib.postgres.aggregates.ArrayAgg</span></code>,
+<code class="docutils literal notranslate"><span class="pre">django.contrib.postgres.aggregates.JSONBAgg</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">django.contrib.postgres.aggregates.StringAgg</span></code> is deprecated in favor
+of the <code class="docutils literal notranslate"><span class="pre">order_by</span></code> argument.</p></li>
+<li><p>Support for subclasses of <code class="docutils literal notranslate"><span class="pre">RemoteUserMiddleware</span></code> that override
+<code class="docutils literal notranslate"><span class="pre">process_request()</span></code> without overriding <code class="docutils literal notranslate"><span class="pre">aprocess_request()</span></code> is
+deprecated.</p></li>
+</ul>
+</section>
+</section>
+</section>
+
+    </article>
+  
+
+  
+    <nav class="browse-horizontal" aria-labelledby="browse-horizontal-header">
+      <span id="browse-horizontal-header" class="visuallyhidden">Previous page and next page</span>
+      
+        <div class="left"><a rel="prev" href="../5.2.1/"><i class="icon icon-chevron-left"></i> Django 5.2.1 release notes</a></div>
+      
+      
+        <div class="right"><a rel="next" href="../5.1.15/">Django 5.1.15 release notes <i class="icon icon-chevron-right"></i></a></div>
+      
+    </nav>
+  
+
+
+        <a href="#top" class="backtotop"><i class="icon icon-chevron-up"></i> Back to Top</a>
+      </main>
+
+      
+  <div role="complementary">
+    <h2 class="visuallyhidden" id="aside-header">Additional Information</h2>
+
+    
+
+
+  <div class="fundraising-sidebar">
+    <h3>Support Django!</h3>
+
+    <div class="small-heart">
+      <img src="https://static.djangoproject.com/img/fundraising-heart.cd6bb84ffd33.svg" alt="Support Django!" />
+    </div>
+
+    <div class="small-cta">
+      <ul class="list-links-small">
+        <li><a href="https://www.djangoproject.com/fundraising/">
+          Colton Nunley donated to the Django Software Foundation to support Django development. Donate today!
+        </a></li>
+      </ul>
+    </div>
+  </div>
+
+
+
+    
+      <h3>Contents</h3>
+      
+        <ul>
+<li><a class="reference internal" href="#">Django 5.2 release notes</a><ul>
+<li><a class="reference internal" href="#python-compatibility">Python compatibility</a></li>
+<li><a class="reference internal" href="#what-s-new-in-django-5-2">What’s new in Django 5.2</a><ul>
+<li><a class="reference internal" href="#automatic-models-import-in-the-shell">Automatic models import in the <code class="docutils literal notranslate"><span class="pre">shell</span></code></a></li>
+<li><a class="reference internal" href="#composite-primary-keys">Composite Primary Keys</a></li>
+<li><a class="reference internal" href="#simplified-override-of-boundfield">Simplified override of <code class="xref py py-class docutils literal notranslate"><span class="pre">BoundField</span></code></a></li>
+<li><a class="reference internal" href="#minor-features">Minor features</a><ul>
+<li><a class="reference internal" href="#django-contrib-admin"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.admin</span></code></a></li>
+<li><a class="reference internal" href="#django-contrib-admindocs"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.admindocs</span></code></a></li>
+<li><a class="reference internal" href="#django-contrib-auth"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.auth</span></code></a></li>
+<li><a class="reference internal" href="#django-contrib-gis"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.gis</span></code></a></li>
+<li><a class="reference internal" href="#django-contrib-syndication"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.syndication</span></code></a></li>
+<li><a class="reference internal" href="#database-backends">Database backends</a></li>
+<li><a class="reference internal" href="#decorators">Decorators</a></li>
+<li><a class="reference internal" href="#email">Email</a></li>
+<li><a class="reference internal" href="#error-reporting">Error Reporting</a></li>
+<li><a class="reference internal" href="#forms">Forms</a></li>
+<li><a class="reference internal" href="#management-commands">Management Commands</a></li>
+<li><a class="reference internal" href="#migrations">Migrations</a></li>
+<li><a class="reference internal" href="#models">Models</a></li>
+<li><a class="reference internal" href="#requests-and-responses">Requests and Responses</a></li>
+<li><a class="reference internal" href="#serialization">Serialization</a></li>
+<li><a class="reference internal" href="#templates">Templates</a></li>
+<li><a class="reference internal" href="#tests">Tests</a></li>
+<li><a class="reference internal" href="#urls">URLs</a></li>
+<li><a class="reference internal" href="#utilities">Utilities</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li><a class="reference internal" href="#backwards-incompatible-changes-in-5-2">Backwards incompatible changes in 5.2</a><ul>
+<li><a class="reference internal" href="#database-backend-api">Database backend API</a></li>
+<li><a class="reference internal" href="#id1"><code class="xref py py-mod docutils literal notranslate"><span class="pre">django.contrib.gis</span></code></a></li>
+<li><a class="reference internal" href="#dropped-support-for-postgresql-13">Dropped support for PostgreSQL 13</a></li>
+<li><a class="reference internal" href="#changed-mysql-connection-character-set-default">Changed MySQL connection character set default</a></li>
+<li><a class="reference internal" href="#miscellaneous">Miscellaneous</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#features-deprecated-in-5-2">Features deprecated in 5.2</a><ul>
+<li><a class="reference internal" href="#id2">Miscellaneous</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+      
+    
+
+    
+      <nav aria-labelledby="browse-header">
+        <h3 id="browse-header">Browse</h3>
+        <ul>
+          
+            
+              <li>Prev: <a rel="prev" href="../5.2.1/">Django 5.2.1 release notes</a></li>
+            
+            
+              <li>Next: <a rel="next" href="../5.1.15/">Django 5.1.15 release notes</a></li>
+            
+            <li><a href="https://docs.djangoproject.com/en/5.2/contents/">Table of contents</a></li>
+            
+              <li><a href="https://docs.djangoproject.com/en/5.2/genindex/">General Index</a></li>
+            
+              <li><a href="https://docs.djangoproject.com/en/5.2/py-modindex/">Python Module Index</a></li>
+            
+          
+        </ul>
+      </nav>
+    
+
+    
+      <nav aria-labelledby="breadcrumbs-header">
+        <h3 id="breadcrumbs-header">You are here:</h3>
+        <ul>
+          <li>
+            <a href="https://docs.djangoproject.com/en/5.2/">Django 5.2 documentation</a>
+            
+              <ul><li><a href="../">Release notes</a>
+            
+            <ul><li>Django 5.2 release notes</li></ul>
+            </li></ul>
+          </li>
+        </ul>
+      </nav>
+    
+
+    
+      <section aria-labelledby="getting-help-sidebar">
+        <h3 id="getting-help-sidebar">Getting help</h3>
+        <dl class="list-links">
+          <dt><a href="https://docs.djangoproject.com/en/5.2/faq/">FAQ</a></dt>
+          <dd>Try the FAQ — it's got answers to many common questions.</dd>
+
+          <dt><a href="https://docs.djangoproject.com/en/stable/genindex/">Index</a>, <a href="https://docs.djangoproject.com/en/stable/py-modindex/">Module Index</a>, or <a href="https://docs.djangoproject.com/en/stable/contents/">Table of Contents</a></dt>
+          <dd>Handy when looking for specific information.</dd>
+
+          <dt><a href="https://chat.djangoproject.com">Django Discord Server</a></dt>
+          <dd>Join the Django Discord Community.</dd>
+
+          <dt><a href="https://forum.djangoproject.com/">Official Django Forum</a></dt>
+          <dd>Join the community on the Django Forum.</dd>
+
+          <dt><a href="https://code.djangoproject.com/">Ticket tracker</a></dt>
+          <dd>Report bugs with Django or Django documentation in our ticket tracker.</dd>
+        </dl>
+      </section>
+    
+
+    
+      <section aria-labelledby="links-wrapper-header">
+        <h3 id="links-wrapper-header">Download:</h3>
+        <p>
+          Offline (Django 5.2):
+          <a href="https://media.djangoproject.com/docs/django-docs-5.2-en.zip">HTML</a> |
+          <a href="https://app.readthedocs.org/projects/django/downloads/pdf/5.2.x/">PDF</a> |
+          <a href="https://app.readthedocs.org/projects/django/downloads/epub/5.2.x/">ePub</a>
+          <br>
+          <span class="quiet">
+            Provided by <a href="https://about.readthedocs.com/">Read the Docs</a>.
+          </span>
+        </p>
+      </section>
+    
+
+    
+
+  <div class="corporate-members">
+    <h3>Sponsored Fellow, Diamond and Platinum Members</h3>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://sentry.io/for/django/" title="Sentry">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/7a/f9/7af9c770dc49465739a82c91a0eb3d51.png"
+                
+                alt="Sentry" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>Sentry</strong></li>
+            <li><a href="https://sentry.io/for/django/" title="Sentry">
+              Monitor your Django Code
+Resolve performance bottlenecks and errors using monitoring, replays, logs and Seer an AI agent for debugging.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://jb.gg/ybja10" title="JetBrains">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/c0/ea/c0ea128467983e64aab91cd27e7918c0.png"
+                
+                alt="JetBrains" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>JetBrains</strong></li>
+            <li><a href="https://jb.gg/ybja10" title="JetBrains">
+              JetBrains delivers intelligent software solutions that make developers more productive by simplifying their challenging tasks, automating the routine, and helping them adopt the best development practices. PyCharm is the Python IDE for Professional Developers by JetBrains providing a complete set of tools for productive Python, Web and scientific development.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://kraken.tech" title="Kraken Tech">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/71/4b/714b3473ed0cf3665f6b894d3be9491e.png"
+                
+                alt="Kraken Tech" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>Kraken Tech</strong></li>
+            <li><a href="https://kraken.tech" title="Kraken Tech">
+              Kraken is the most-loved operating system for energy. Powered by our Utility-Grade AI™ and deep industry know-how, we help utilities transform their technology and operations so they can lead the energy transition. Delivering better outcomes from generation through distribution to supply, Kraken powers 70+ million accounts worldwide, and is on a mission to make a big, green dent in the universe.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://posthog.com" title="PostHog">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/c7/e4/c7e40c86262b3d455526e8f94a899303.png"
+                
+                alt="PostHog" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>PostHog</strong></li>
+            <li><a href="https://posthog.com" title="PostHog">
+              PostHog is an all-in-one developer platform for building successful products. We provide product analytics, web analytics, session replay, error tracking, feature flags, experiments, surveys, LLM observability, data warehouse, CDP, workflows, logs, and an AI product assistant to help debug your code, ship features faster, and keep all your usage and customer data in one stack.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+    <ul class="list-links-small">
+      <li><a href="https://www.djangoproject.com/sponsor/">Become a sponsor</a></li>
+    </ul>
+  </div>
+
+
+  </div>
+
+      
+
+    </div>
+
+     
+     
+
+    
+    
+    
+
+    
+      
+
+<footer>
+  <div class="subfooter">
+    <div class="container">
+      <h2 class="visuallyhidden">Django Links</h2>
+      <div class="column-container">
+        <div class="col-learn-more">
+          <h3>Learn More</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/start/overview/">About Django</a></li>
+            
+            <li><a href="https://www.djangoproject.com/start/">Getting Started with Django</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/teams/">Team Organization</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/">Django Software Foundation</a></li>
+            <li><a href="https://www.djangoproject.com/conduct/">Code of Conduct</a></li>
+            <li><a href="https://www.djangoproject.com/diversity/">Diversity Statement</a></li>
+          </ul>
+        </div>
+
+        <div class="col-get-involved">
+          <h3>Get Involved</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/community/">Join a Group</a></li>
+            <li><a href="https://docs.djangoproject.com/en/dev/internals/contributing/">Contribute
+              to Django</a></li>
+            <li><a
+              href="https://docs.djangoproject.com/en/dev/internals/contributing/bugs-and-features/">Submit
+              a Bug</a></li>
+            <li><a
+              href="https://docs.djangoproject.com/en/dev/internals/security/#reporting-security-issues">Report
+              a Security Issue</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/individual-members/">Individual membership</a></li>
+          </ul>
+        </div>
+
+        <div class="col-get-help">
+          <h3>Get Help</h3>
+          <ul>
+            <li><a href="https://docs.djangoproject.com/en/stable/faq/">Getting Help FAQ</a>
+            </li>
+            <li><a href="https://chat.djangoproject.com" target="_blank">Django Discord</a></li>
+            <li><a href="https://forum.djangoproject.com/" target="_blank">Official Django Forum</a></li>
+          </ul>
+        </div>
+
+        <div class="col-follow-us">
+          <h3>Follow Us</h3>
+          <ul>
+            <li><a href="https://github.com/django">GitHub</a></li>
+            <li><a href="https://x.com/djangoproject">X</a></li>
+            <li><a href="https://fosstodon.org/@django" rel="me">Fediverse (Mastodon)</a></li>
+            <li><a href="https://bsky.app/profile/djangoproject.com">Bluesky</a></li>
+            <li><a href="https://www.linkedin.com/company/django-software-foundation">LinkedIn</a></li>
+            <li><a href="https://www.djangoproject.com/rss/weblog/">News RSS</a></li>
+          </ul>
+        </div>
+
+        <div class="col-support-us">
+          <h3>Support Us</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/sponsor/">Sponsor Django</a></li>
+            <li><a href="https://www.djangoproject.com/fundraising/">Donate to Django</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/corporate-members/">Corporate membership</a></li>
+            <li><a href="https://django.threadless.com/" target="_blank">Official merchandise store</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/donate/#benevity-giving">Benevity Workplace Giving Program</a></li>
+            <li><a href="https://github.com/sponsors/django" target="_blank" rel="noopener">GitHub Sponsors</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <div class="container">
+      <div class="footer-logo">
+        <a class="logo" href="https://www.djangoproject.com/">Django</a>
+      </div>
+      <ul class="thanks">
+        <li>
+          <span>Hosting by</span> <a class="in-kind-donors" href="https://www.djangoproject.com/fundraising/#in-kind-donors">In-kind
+            donors</a>
+        </li>
+        <li class="design"><span>Design by</span> <a class="threespot" href="https://www.threespot.com">Threespot</a>
+          <span class="ampersand">&amp;</span> <a class="andrevv" href="http://andrevv.com/">andrevv</a></li>
+      </ul>
+      <p class="copyright">&copy; 2005-2026
+        <a href="https://www.djangoproject.com/foundation/"> Django Software
+          Foundation</a> and individual contributors. Django is a
+        <a href="https://www.djangoproject.com/trademarks/">registered
+          trademark</a> of the Django Software Foundation.
+      </p>
+    </div>
+  </div>
+
+</footer>
+
+    
+
+    
+      
+      <script>
+        function extless(input) {
+          return input.replace(/(.*)\.[^.]+$/, '$1');
+        }
+        var require = {
+          shim: {
+            'jquery': [],
+            'stripe': {
+              exports: 'Stripe'
+            }
+          },
+          paths: {
+            "jquery": extless("https://static.djangoproject.com/js/lib/jquery.min.5790ead7ad3b.js"),
+            "mod/list-collapsing": extless("https://static.djangoproject.com/js/mod/list-collapsing.2d844151b2ec.js"),
+            "mod/stripe-change-card": extless("https://static.djangoproject.com/js/mod/stripe-change-card.fb7229cdd9b0.js"),
+            "mod/switch-dark-mode": extless("https://static.djangoproject.com/js/mod/switch-dark-mode.139625c684db.js"),
+            "stripe-checkout": "https://checkout.stripe.com/checkout",
+            "stripe": "https://js.stripe.com/v3/?" // ? needed due to require.js
+          }
+        };
+      </script>
+      <script data-main="https://static.djangoproject.com/js/main.8677b21133eb.js" src="https://static.djangoproject.com/js/lib/require.177879fbe7dd.js"></script>
+      <script src="https://static.djangoproject.com/js/djangoproject.ae16178f2b1f.js"></script>
+    
+  </body>
+</html>

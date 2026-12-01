@@ -1,0 +1,5 @@
+# expect: 5 schema.no_files schema.0: no schema files match 'nowhere/*.yaml'
+watchbook: 1
+name: things
+schema:
+  - nowhere/*.yaml

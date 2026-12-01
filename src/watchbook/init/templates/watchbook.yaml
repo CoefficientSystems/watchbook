@@ -1,0 +1,6 @@
+# Project config, format 1. Every key is described in Watchbook's docs/formats.md.
+watchbook: 1
+name: $name
+store: sqlite:///data/watchbook.db
+schema:
+  - schema/*.yaml

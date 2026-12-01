@@ -1,0 +1,389 @@
+[
+  {
+    "url": "https://bottlepy.org/docs/0.13/async.html",
+    "final_url": "https://bottlepy.org/docs/0.13/async.html",
+    "file": "pages/bottlepy.org_docs_0.13_async.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "13a7155d5c6ce95f56da3dafcdd8c66036e7bf7650bf0248537fc31d85886d0f",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://docs.djangoproject.com/en/5.2/releases/5.2/",
+    "final_url": "https://docs.djangoproject.com/en/5.2/releases/5.2/",
+    "file": "pages/docs.djangoproject.com_en_5.2_releases_5.2.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "acd7a51a72ac055545e41f8dede09c27ad523c731f0702481ee59035d7ba9a3d",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://docs.djangoproject.com/en/6.0/releases/6.0/",
+    "final_url": "https://docs.djangoproject.com/en/6.0/releases/6.0/",
+    "file": "pages/docs.djangoproject.com_en_6.0_releases_6.0.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "8562bdd88a8126ebc4b9d163e51f3ea4ad81e5aed4d9e619d1201ff7ffd0b74c",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://docs.djangoproject.com/en/6.0/topics/async/",
+    "final_url": "https://docs.djangoproject.com/en/6.0/topics/async/",
+    "file": "pages/docs.djangoproject.com_en_6.0_topics_async.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "924351b1e015389c227e24cfdc2347598f8c51790a8aa0455e38562b5b3dcd17",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/bottle/0.13.0/json",
+    "final_url": "https://pypi.org/pypi/bottle/0.13.0/json",
+    "file": "pages/pypi.org_pypi_bottle_0.13.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "ba062a59216a0c7d55fedd7bad211733f2874a7f2e9b83128366c565fce3e53f",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/bottle/0.4.3/json",
+    "final_url": "https://pypi.org/pypi/bottle/0.4.3/json",
+    "file": "pages/pypi.org_pypi_bottle_0.4.3_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "b701030265b6a15f5d5c1d2cdeba48ee3ffb85900341e9bd520dd521683ba9eb",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/django/1.2/json",
+    "final_url": "https://pypi.org/pypi/django/1.2/json",
+    "file": "pages/pypi.org_pypi_django_1.2_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "74db374a04b954db63305f79f6776d750e387332d03f4ef5fe01f927bc44363b",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/falcon/0.0.1/json",
+    "final_url": "https://pypi.org/pypi/falcon/0.0.1/json",
+    "file": "pages/pypi.org_pypi_falcon_0.0.1_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "e83faefa3fc8d67ca8ee011eaca6313ab980eeac8623ade0d9d24a15f4fd8bbd",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/falcon/4.0.0/json",
+    "final_url": "https://pypi.org/pypi/falcon/4.0.0/json",
+    "file": "pages/pypi.org_pypi_falcon_4.0.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "bfdd72556d09b39787a4ded1f30f18e6a35608054f057cfee5b65c76e3f2791f",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/fastapi/0.1.0/json",
+    "final_url": "https://pypi.org/pypi/fastapi/0.1.0/json",
+    "file": "pages/pypi.org_pypi_fastapi_0.1.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "7d421ef87db1d949b3b1b31742a19cb337496b98937fc0241ecd7072923716e0",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/fastapi/0.100.0/json",
+    "final_url": "https://pypi.org/pypi/fastapi/0.100.0/json",
+    "file": "pages/pypi.org_pypi_fastapi_0.100.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "f7b2367b91be1d27301a89850bc41a32f0cded1ba787bf8fc7ae5490cb592119",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/flask/0.1/json",
+    "final_url": "https://pypi.org/pypi/flask/0.1/json",
+    "file": "pages/pypi.org_pypi_flask_0.1_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "6ef0a1dfcfd2b082ba8872a8857c4375553c16836b0fc63da6e02a345d21f765",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/flask/3.0.0/json",
+    "final_url": "https://pypi.org/pypi/flask/3.0.0/json",
+    "file": "pages/pypi.org_pypi_flask_3.0.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "51bf9a2457524b6a0db7cc5eb0237feb270e08c86fb4b535b4d372046b591f20",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/flask/3.1.0/json",
+    "final_url": "https://pypi.org/pypi/flask/3.1.0/json",
+    "file": "pages/pypi.org_pypi_flask_3.1.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "cdfe69d877104ed87f7d3252968e6004c4613f95b211023433c822fbf05875d7",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/litestar/1.0.0a0/json",
+    "final_url": "https://pypi.org/pypi/litestar/1.0.0a0/json",
+    "file": "pages/pypi.org_pypi_litestar_1.0.0a0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "6fb3020f20d98f065fe98ae2adbb28425417ddf41756d7865806da143b0318d0",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/litestar/2.0.0/json",
+    "final_url": "https://pypi.org/pypi/litestar/2.0.0/json",
+    "file": "pages/pypi.org_pypi_litestar_2.0.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "ecb0c243ce4f6dbab9149fdbe5f9cdd9fec9cffbcef6439ab1ee6d4ac9bf15c4",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/starlette/0.1.0/json",
+    "final_url": "https://pypi.org/pypi/starlette/0.1.0/json",
+    "file": "pages/pypi.org_pypi_starlette_0.1.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "4566fa11614810cb53eeeb033c6b0297c5bbda950c90c7dda172ee154fcc4168",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/starlette/1.0.0/json",
+    "final_url": "https://pypi.org/pypi/starlette/1.0.0/json",
+    "file": "pages/pypi.org_pypi_starlette_1.0.0_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "93f3799b524f33c6c8be0ddd7bcd597053df8972899655453f78dd2cd4491a8e",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/tornado/0.2/json",
+    "final_url": "https://pypi.org/pypi/tornado/0.2/json",
+    "file": "pages/pypi.org_pypi_tornado_0.2_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "d0ccb2f3cd2bc0cc114736acb1547edab7f5bc7f8183d6a53b34d069f8f9da5c",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://pypi.org/pypi/tornado/6.5/json",
+    "final_url": "https://pypi.org/pypi/tornado/6.5/json",
+    "file": "pages/pypi.org_pypi_tornado_6.5_json.json",
+    "status": 200,
+    "content_type": "application/json",
+    "sha256": "f01e35ef670a0e5408f7aefaa1462a32056dd034f195a6fe6c7be974aed5d5fa",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/LICENSE.md",
+    "final_url": "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/LICENSE.md",
+    "file": "pages/raw.githubusercontent.com_Kludex_starlette_1.0.0_LICENSE.md.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "dcb95677a02240243187e964f941847d19b17821cf99e5afae684fab328c19bf",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/README.md",
+    "final_url": "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/README.md",
+    "file": "pages/raw.githubusercontent.com_Kludex_starlette_1.0.0_README.md.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "848ec099db03075944875fb76cee109b32f9c85ed6e5531d403b608ef0e2b247",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_bottlepy_bottle_0.13.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "af150257b1f7cce92b6207854f2e8f90ea9ae52d7cac758d13a47bd12e2a2443",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/README.rst",
+    "final_url": "https://raw.githubusercontent.com/bottlepy/bottle/0.13.0/README.rst",
+    "file": "pages/raw.githubusercontent.com_bottlepy_bottle_0.13.0_README.rst.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "3cda49ada7682323d0cc9a2de73434628c57c78309295bfd67e7d4b54b6cd297",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/django/django/6.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/django/django/6.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_django_django_6.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/django/django/6.0/README.rst",
+    "final_url": "https://raw.githubusercontent.com/django/django/6.0/README.rst",
+    "file": "pages/raw.githubusercontent.com_django_django_6.0_README.rst.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "17c3550b268b902983fd4a4decd9a475bb8725c0941e016d29c6b7bf62273eab",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/falconry/falcon/4.0.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/falconry/falcon/4.0.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_falconry_falcon_4.0.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/falconry/falcon/4.0.0/README.rst",
+    "final_url": "https://raw.githubusercontent.com/falconry/falcon/4.0.0/README.rst",
+    "file": "pages/raw.githubusercontent.com_falconry_falcon_4.0.0_README.rst.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "4ad9af91dfafff5643a57fd646f0b91d639bee48f3628d98a8d5fae38a5157c9",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_fastapi_fastapi_0.100.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/README.md",
+    "final_url": "https://raw.githubusercontent.com/fastapi/fastapi/0.100.0/README.md",
+    "file": "pages/raw.githubusercontent.com_fastapi_fastapi_0.100.0_README.md.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "c858b036306ec7361c785d7b3a561f0e6b3fd8a2f2909c0027b8d34177e36247",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_litestar-org_litestar_v2.0.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "34443055757c82025d9e6f9ae810849823fd664a8fa5a0ac05cd6252c3e164f6",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/README.md",
+    "final_url": "https://raw.githubusercontent.com/litestar-org/litestar/v2.0.0/README.md",
+    "file": "pages/raw.githubusercontent.com_litestar-org_litestar_v2.0.0_README.md.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "fb0fa7cb79529adef40da87b51ff2b27784ef1786525266dd535167adb7f2d6c",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/LICENSE.txt",
+    "final_url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/LICENSE.txt",
+    "file": "pages/raw.githubusercontent.com_pallets_flask_3.1.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "489a8e1108509ed98a37bb983e11e0f7e1d31f0bd8f99a79c8448e7ff37d07ea",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/NO_SUCH_FILE",
+    "final_url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/NO_SUCH_FILE",
+    "file": "pages/raw.githubusercontent.com_pallets_flask_3.1.0_NO_SUCH_FILE.txt",
+    "status": 404,
+    "content_type": "text/plain",
+    "sha256": "d5558cd419c8d46bdc958064cb97f963d1ea793866414c025906ec15033512ed",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/README.md",
+    "final_url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/README.md",
+    "file": "pages/raw.githubusercontent.com_pallets_flask_3.1.0_README.md.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "fb7d8b568546b8a345f588f949e7a55faefcc844c5906b352be887c9d736fedf",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/_static/shortcut-icon.png",
+    "final_url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/_static/shortcut-icon.png",
+    "file": "pages/raw.githubusercontent.com_pallets_flask_3.1.0_docs_static_shortcut-icon.png",
+    "status": 200,
+    "content_type": "image/png",
+    "sha256": "9ab7e9274437056e6a25320db8e5e7b2df136bd0dd015aa4b72ae60fabafa20c",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/async-await.rst",
+    "final_url": "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/async-await.rst",
+    "file": "pages/raw.githubusercontent.com_pallets_flask_3.1.0_docs_async-await.rst.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "d8ccc9c865191b6465eb45e421af4a4c89372fcf9f7251ba5b0b99f54fe55a5e",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/LICENSE",
+    "final_url": "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/LICENSE",
+    "file": "pages/raw.githubusercontent.com_tornadoweb_tornado_v6.5.0_LICENSE.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst",
+    "final_url": "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst",
+    "file": "pages/raw.githubusercontent.com_tornadoweb_tornado_v6.5.0_README.rst.txt",
+    "status": 200,
+    "content_type": "text/plain",
+    "sha256": "c73388725fb5bcee774868ed8b7cc4838e4394d1a6985069c89d079364fecbbb",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://spdx.org/licenses/Apache-2.0.html",
+    "final_url": "https://spdx.org/licenses/Apache-2.0.html",
+    "file": "pages/spdx.org_licenses_Apache-2.0.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "f51e41a64f8561c45a5d9c801aca773f55ad7b9d1246f2c0a5f8c7afac27854c",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://spdx.org/licenses/BSD-3-Clause.html",
+    "final_url": "https://spdx.org/licenses/BSD-3-Clause.html",
+    "file": "pages/spdx.org_licenses_BSD-3-Clause.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "b8cb7222c8bf7f47e9528003bf82755fc64b8221540caab1b8426c453c1b107d",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://spdx.org/licenses/LGPL-3.0-only.html",
+    "final_url": "https://spdx.org/licenses/LGPL-3.0-only.html",
+    "file": "pages/spdx.org_licenses_LGPL-3.0-only.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "d6fd88f28cf084603bc6c459d8fa49cd8b6e2ad1a0d6252c6e5856f74b195b29",
+    "fetched_on": "2026-11-17"
+  },
+  {
+    "url": "https://spdx.org/licenses/MIT.html",
+    "final_url": "https://spdx.org/licenses/MIT.html",
+    "file": "pages/spdx.org_licenses_MIT.html",
+    "status": 200,
+    "content_type": "text/html",
+    "sha256": "b7eaaa2c58e7b36f76e1562cb4070a1e15ad52ee0a7386c724039bb929d3b078",
+    "fetched_on": "2026-11-17"
+  }
+]

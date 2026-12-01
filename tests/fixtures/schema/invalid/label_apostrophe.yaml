@@ -1,0 +1,10 @@
+# expect: 5 schema.label tables.things.label: label "'Things" can't start or end with an apostrophe
+watchbook_schema: 1
+tables:
+  things:
+    label: "'Things"
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}

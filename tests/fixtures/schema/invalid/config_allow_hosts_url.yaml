@@ -1,0 +1,7 @@
+# expect: 7 schema.invalid evidence.allow_hosts.0: 'https://wiki.example.org' isn't a host name
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+evidence:
+  allow_hosts: ["https://wiki.example.org"]

@@ -1,0 +1,30 @@
+# Extra quote-check cases beyond evidence.yaml (where every quote must verify).
+# expect is the result the engine's quote check must return for that page.
+- url: "https://raw.githubusercontent.com/Kludex/starlette/1.0.0/README.md"
+  quote: "Compatible with asyncio and trio backends."
+  expect: verified
+  why: Rendered text of a Markdown bullet whose source has backticks; markup is stripped before matching.
+- url: "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst"
+  quote: "Tornado is a Python web framework and asynchronous networking library"
+  expect: verified
+  why: Rendered text of a reST sentence that opens with an inline link.
+- url: "https://raw.githubusercontent.com/tornadoweb/tornado/v6.5.0/README.rst"
+  quote: "`Tornado <http://www.tornadoweb.org>`_ is a Python web framework"
+  expect: not_found
+  why: Raw reST markup is not what a reader sees, so it doesn't match the stripped text.
+- url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/LICENSE.txt"
+  quote: "Permission is hereby granted, free of charge"
+  expect: not_found
+  why: MIT wording quoted against a BSD-3 licence file.
+- url: "https://raw.githubusercontent.com/django/django/6.0/README.rst"
+  quote: "Django is a high-level web framework for Python that encourages fast development and clean design."
+  expect: not_found
+  why: A paraphrase of the README's first sentence, not a verbatim quote.
+- url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/docs/_static/shortcut-icon.png"
+  quote: "Flask shortcut icon image"
+  expect: fetch_failed
+  why: The URL serves a PNG image, which has no text to check.
+- url: "https://raw.githubusercontent.com/pallets/flask/3.1.0/NO_SUCH_FILE"
+  quote: "anything at all on this page"
+  expect: fetch_failed
+  why: The URL returns 404.

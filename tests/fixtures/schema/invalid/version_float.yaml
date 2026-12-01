@@ -1,0 +1,10 @@
+# expect: 2 schema.not_allowed watchbook_schema: must be 1
+watchbook_schema: 1.0
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}

@@ -1,0 +1,72 @@
+[project]
+name = "watchbook"
+version = "0.1.0a1"
+description = "Living research registers: typed, linked tables kept current by agents, with every change cited, quote-checked and accepted by a person."
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Coefficient Systems Ltd" }]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "httpx>=0.25.0",
+    "markdown-it-py>=3.0.0",
+    "openpyxl>=3.1.5",
+    "pydantic>=2.11.0",
+    "pypdf>=4.0.0",
+    "pyyaml>=6.0.1",
+    "sqlalchemy>=2.0.31",
+    "typer>=0.18.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/CoefficientSystems/watchbook"
+Source = "https://github.com/CoefficientSystems/watchbook"
+Changelog = "https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md"
+Issues = "https://github.com/CoefficientSystems/watchbook/issues"
+
+[project.scripts]
+watchbook = "watchbook.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Ship the tests, the example register and the top-level docs in the sdist so
+# packagers can run the suite (a test checks docs/cli.md against the error codes).
+# Only docs/*.md: docs/reviews/ holds local notes that must never be published.
+source-include = ["tests/**", "examples/**", "docs/*.md"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src", "tests", "examples"]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.5",
+    "types-pyyaml>=6.0.12.20261113",
+]

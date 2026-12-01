@@ -1,0 +1,6 @@
+# expect: 6 schema.empty store: must not be empty
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+store: ""

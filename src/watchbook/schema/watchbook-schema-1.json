@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "BannedPattern": {
+      "additionalProperties": false,
+      "properties": {
+        "pattern": {
+          "description": "A Python regular expression.",
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern",
+        "message"
+      ],
+      "title": "BannedPattern",
+      "type": "object"
+    },
+    "FieldSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "longtext",
+            "bool",
+            "date",
+            "url",
+            "enum",
+            "multienum",
+            "link",
+            "multilink"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "unique": {
+          "default": false,
+          "title": "Unique",
+          "type": "boolean"
+        },
+        "vocab": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Allowed values of an enum or multienum.",
+          "title": "Vocab"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The table a link or multilink points to.",
+          "title": "To"
+        },
+        "max_len": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Maximum length of a text or longtext value.",
+          "title": "Max Len"
+        },
+        "checkable": {
+          "default": false,
+          "description": "Changes only with a source and quote.",
+          "title": "Checkable",
+          "type": "boolean"
+        },
+        "derived": {
+          "default": false,
+          "description": "Computed on read by the project rule for <table>.<field>; never stored, proposed or imported.",
+          "title": "Derived",
+          "type": "boolean"
+        },
+        "description": {
+          "description": "Shown to agents.",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "headers": {
+          "default": [],
+          "description": "Extra spreadsheet header names accepted on import.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "description"
+      ],
+      "title": "FieldSpec",
+      "type": "object"
+    },
+    "Lint": {
+      "additionalProperties": false,
+      "properties": {
+        "banned": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/BannedPattern"
+          },
+          "title": "Banned",
+          "type": "array"
+        }
+      },
+      "title": "Lint",
+      "type": "object"
+    },
+    "Table": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "description": {
+          "description": "What the table holds. Shown to agents.",
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "id_pattern": {
+          "description": "Record ID shape, for example \"F{n:03}\" for F001.",
+          "title": "Id Pattern",
+          "type": "string"
+        },
+        "name_field": {
+          "description": "The field shown next to the ID.",
+          "title": "Name Field",
+          "type": "string"
+        },
+        "fields": {
+          "additionalProperties": {
+            "$ref": "#/$defs/FieldSpec"
+          },
+          "minProperties": 1,
+          "title": "Fields",
+          "type": "object"
+        }
+      },
+      "required": [
+        "label",
+        "description",
+        "id_pattern",
+        "name_field",
+        "fields"
+      ],
+      "title": "Table",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One schema file. A project's schema can be split across several.",
+  "properties": {
+    "watchbook_schema": {
+      "const": 1,
+      "description": "Schema format version.",
+      "title": "Watchbook Schema",
+      "type": "integer"
+    },
+    "tables": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Table"
+      },
+      "minProperties": 1,
+      "title": "Tables",
+      "type": "object"
+    },
+    "lint": {
+      "$ref": "#/$defs/Lint",
+      "default": {
+        "banned": []
+      }
+    }
+  },
+  "required": [
+    "watchbook_schema",
+    "tables"
+  ],
+  "title": "Watchbook schema v1",
+  "type": "object"
+}

@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="ROBOTS" content="ALL" />
+    <meta name="MSSmartTagsPreventParsing" content="true" />
+    <meta name="Copyright" content="Django Software Foundation" />
+    <meta name="keywords" content="Python, Django, framework, open-source" />
+    <meta name="description" content="" />
+    <meta name="fediverse:creator" content="@django@fosstodon.org" />
+    
+  
+    
+      
+    
+  
+  <link rel="canonical" href="https://docs.djangoproject.com/en/6.1/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="el"
+          href="https://docs.djangoproject.com/el/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="en"
+          href="https://docs.djangoproject.com/en/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="es"
+          href="https://docs.djangoproject.com/es/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="fr"
+          href="https://docs.djangoproject.com/fr/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="id"
+          href="https://docs.djangoproject.com/id/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="it"
+          href="https://docs.djangoproject.com/it/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="ja"
+          href="https://docs.djangoproject.com/ja/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="ko"
+          href="https://docs.djangoproject.com/ko/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="pl"
+          href="https://docs.djangoproject.com/pl/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="pt-br"
+          href="https://docs.djangoproject.com/pt-br/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="sv"
+          href="https://docs.djangoproject.com/sv/6.0/topics/async/">
+  
+    
+      
+    
+    <link rel="alternate"
+          hreflang="zh-hans"
+          href="https://docs.djangoproject.com/zh-hans/6.0/topics/async/">
+  
+
+  <link rel="search"
+        type="application/opensearchdescription+xml"
+        href="https://docs.djangoproject.com/en/6.0/search/description/"
+        title="Django documentation">
+
+    <!-- Favicons -->
+    <link rel="apple-touch-icon" href="https://static.djangoproject.com/img/icon-touch.e4872c4da341.png">
+    <link rel="icon" sizes="192x192" href="https://static.djangoproject.com/img/icon-touch.e4872c4da341.png">
+    <link rel="shortcut icon" href="https://static.djangoproject.com/img/favicon.6dbf28c0650e.ico">
+    <meta name="msapplication-TileColor" content="#113228">
+    <meta name="msapplication-TileImage" content="https://static.djangoproject.com/img/icon-tile.b01ac0ef9f67.png">
+    <meta name="theme-color" content="#0C4B33">
+
+    
+      <meta property="og:title" content="Asynchronous support | Django documentation" />
+      <meta property="og:description" content="The web framework for perfectionists with deadlines." />
+      <meta property="og:image" content="https://static.djangoproject.com/img/logos/django-logo-negative.1d528e2cb5fb.png" />
+      <meta property="og:image:alt" content="Django logo" />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="546" />
+      <meta property="og:image:type" content="image/png"/>
+      <meta property="og:url" content="https://docs.djangoproject.com/en/6.0/topics/async/" />
+      <meta property="og:site_name" content="Django Project" />
+
+      <meta property="twitter:creator" content="djangoproject" />
+      <meta property="twitter:site" content="djangoproject" />
+      <meta property="twitter:card" content="summary">
+    
+
+    
+  <!-- Privacy-friendly analytics by Plausible -->
+  <script async src="https://analytics.python.org/js/pa-Hlio-wYnj7S1NOKQZk60g.js"></script>
+  <script>
+    window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};
+    plausible.init()
+  </script>
+
+
+    <title>Asynchronous support | Django documentation | Django</title>
+
+    <link rel="stylesheet" href="https://static.djangoproject.com/css/output.3bc08a372066.css" >
+
+    <script src="https://static.djangoproject.com/js/mod/switch-dark-mode.139625c684db.js"></script>
+    
+  </head>
+
+  <body id="generic" class="">
+    
+  
+
+
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+
+<header id="top">
+  <div class="container container--flex--wrap--mobile">
+    <a class="logo" href="https://www.djangoproject.com/">Django</a>
+    <p class="meta">The web framework for perfectionists with deadlines.</p>
+    <button class="menu-button">
+      <i class="icon icon-reorder" aria-hidden="true"></i>
+      <span class="visuallyhidden">Menu</span>
+    </button>
+    <nav aria-labelledby="navigation-header">
+      <span id="navigation-header" class="visuallyhidden">Main navigation</span>
+      <ul>
+        <li>
+          <a href="https://www.djangoproject.com/start/overview/">Overview</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/download/">Download</a>
+        </li>
+        <li class="active">
+          <a href="https://docs.djangoproject.com/">Documentation</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/weblog/">News</a>
+        </li>
+        <li>
+          <a href="https://github.com/django/django" target="_blank" rel="noopener">Code</a>
+        </li>
+        <li>
+          <a href="https://code.djangoproject.com/">Issues</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/community/">Community</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/foundation/">Foundation</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/fundraising/">&#9829; Donate</a>
+        </li>
+        <li>
+          <a href="https://www.djangoproject.com/sponsor/">Sponsor</a>
+        </li>
+      </ul>
+    </nav>
+    <div class="header-tools">
+      
+<search class="search form-input" aria-labelledby="docs-search-label">
+  <form action="https://docs.djangoproject.com/en/6.0/search/">
+    <label id="docs-search-label" class="visuallyhidden" for="id_q">Search</label>
+    <input type="search" name="q" placeholder="Search" id="id_q">
+    <input type="hidden" name="category" value="">
+
+    <button type="submit">
+      <i class="icon icon-search" aria-hidden="true"></i>
+      <span class="visuallyhidden">Search</span>
+    </button>
+  </form>
+</search>
+
+      
+
+<button class="theme-toggle">
+  <div class="visually-hidden theme-label-when-auto">Toggle theme (current theme: auto)</div>
+  <div class="visually-hidden theme-label-when-light">Toggle theme (current theme: light)</div>
+  <div class="visually-hidden theme-label-when-dark">Toggle theme (current theme: dark)</div>
+
+  <div class="visually-hidden">Toggle Light / Dark / Auto color theme</div>
+  <i aria-hidden="true" class="theme-icon-when-auto icon icon-adjust"></i>
+  <i aria-hidden="true" class="theme-icon-when-dark icon icon-moon-o"></i>
+  <i aria-hidden="true" class="theme-icon-when-light icon icon-sun-o"></i>
+</button>
+
+    </div>
+  </div>
+</header>
+
+    
+
+    <div id="billboard">
+      
+
+  <div class="banner">
+    <h2>Read the Docs supports Django</h2>
+    
+    <div class="banner-body">Built with Django, and hosting documentation for open and closed source projects for 15 years.</div>
+    
+      <a id="banner-cta" class="cta" href="https://about.readthedocs.com/tools/django/">Get live previews for every docs PR →</a>
+    
+    <a class="link-readmore" href="https://www.djangoproject.com/sponsor/banner/">Sponsor the Django Software Foundation</a>
+  </div>
+
+
+    </div>
+
+    <section class="copy-banner">
+      <div class="container 
+  container--flex container--flex--wrap--mobile
+">
+        
+  <p><a href="https://docs.djangoproject.com/en/6.0/">Documentation</a></p>
+
+      </div>
+    </section>
+
+    <div class="container sidebar-right">
+      <main id="main-content">
+
+        
+          
+        
+
+        
+  <div id="version-switcher">
+    <ul id="faq-link">
+      <li class="current-link">
+        <a href="https://docs.djangoproject.com/en/6.0/faq/help/">
+          <span>Getting Help</span>
+        </a>
+      </li>
+    </ul>
+    <ul id="doc-languages" class="language-switcher doc-switcher">
+      <li class="current">
+        <button>Language: <strong>en</strong></button>
+      </li>
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/zh-hans/6.0/topics/async/">zh-hans</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/sv/6.0/topics/async/">sv</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/pt-br/6.0/topics/async/">pt-br</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/pl/6.0/topics/async/">pl</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/ko/6.0/topics/async/">ko</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/ja/6.0/topics/async/">ja</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/it/6.0/topics/async/">it</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/id/6.0/topics/async/">id</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/fr/6.0/topics/async/">fr</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/es/6.0/topics/async/">es</a>
+          </li>
+        
+      
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/el/6.0/topics/async/">el</a>
+          </li>
+        
+      
+    </ul>
+
+    
+    <ul id="doc-versions" class="version-switcher doc-switcher">
+      <li class="current ">
+        <button>Documentation version:
+          <strong>6.0</strong>
+        </button>
+      </li>
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/dev/topics/async/">dev</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/6.1/topics/async/">6.1</a>
+          </li>
+        
+      
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/5.2/topics/async/">5.2</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/5.1/topics/async/">5.1</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/5.0/topics/async/">5.0</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/4.2/topics/async/">4.2</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/4.1/topics/async/">4.1</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/4.0/topics/async/">4.0</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/3.2/topics/async/">3.2</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/3.1/topics/async/">3.1</a>
+          </li>
+        
+      
+        
+          <li class="other">
+            
+              
+            
+            <a href="https://docs.djangoproject.com/en/3.0/topics/async/">3.0</a>
+          </li>
+        
+      
+    </ul>
+    <ul id="backtotop-link">
+      <li class="current-link">
+        <a href="#top" aria-label="Back to top" class="icon-chevron-up-align"><i class="icon icon-chevron-up"></i></a>
+      </li>
+    </ul>
+  </div>
+
+  
+    <article id="docs-content">
+      <section id="s-asynchronous-support">
+<span id="asynchronous-support"></span><h1>Asynchronous support<a class="headerlink" href="#asynchronous-support" title="Link to this heading">¶</a></h1>
+<p>Django has support for writing asynchronous (“async”) views, along with an
+entirely async-enabled request stack if you are running under <a class="reference internal" href="../../howto/deployment/asgi/"><span class="doc">ASGI</span></a>. Async views will still work under WSGI, but
+with a small per-request adaptation cost (see <a class="reference internal" href="#async-performance"><span class="std std-ref">Performance</span></a>), and
+without the ability to have efficient long-running requests.</p>
+<p>Many parts of Django provide asynchronous APIs, including <a class="reference internal" href="../db/queries/#async-queries"><span class="std std-ref">the ORM</span></a>, the cache framework, authentication, sessions, and signals.
+For other code, the <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a> adapter is a low-cost bridge (see
+<a class="reference internal" href="#async-performance"><span class="std std-ref">Performance</span></a>). A wide range of async-native Python libraries can
+also be integrated.</p>
+<section id="s-async-views">
+<span id="async-views"></span><h2>Async views<a class="headerlink" href="#async-views" title="Link to this heading">¶</a></h2>
+<p>Any view can be declared async by making the callable part of it return a
+coroutine - commonly, this is done using <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code>. For a function-based
+view, this means declaring the whole view using <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code>. For a
+class-based view, this means declaring the HTTP method handlers, such as
+<code class="docutils literal notranslate"><span class="pre">get()</span></code> and <code class="docutils literal notranslate"><span class="pre">post()</span></code> as <code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">def</span></code> (not its <code class="docutils literal notranslate"><span class="pre">__init__()</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">as_view()</span></code>).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Django uses <code class="docutils literal notranslate"><span class="pre">asgiref.sync.iscoroutinefunction</span></code> to test if your view is
+asynchronous or not. If you implement your own method of returning a
+coroutine, ensure you use <code class="docutils literal notranslate"><span class="pre">asgiref.sync.markcoroutinefunction</span></code> so this
+function returns <code class="docutils literal notranslate"><span class="pre">True</span></code>.</p>
+</div>
+<p>Under a WSGI server, async views will run in their own, one-off event loop.
+This means you can use async features, like concurrent async HTTP requests,
+without any issues, but you will not get the benefits of an async stack.</p>
+<p>The main benefits are the ability to service hundreds of connections without
+using Python threads. This allows you to use slow streaming, long-polling, and
+other exciting response types.</p>
+<p>If you want to use these, you will need to deploy Django using
+<a class="reference internal" href="../../howto/deployment/asgi/"><span class="doc">ASGI</span></a> instead.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A fully asynchronous request stack requires async middleware end-to-end.
+Where a piece of synchronous middleware sits between an ASGI server and an
+async view, Django adapts it by running it in its own thread; see
+<a class="reference internal" href="#async-performance"><span class="std std-ref">Performance</span></a> for the cost trade-off.</p>
+<p>Django’s bundled middleware supports both <a class="reference internal" href="../http/middleware/#async-middleware"><span class="std std-ref">sync and async</span></a>. Third-party middleware may not. To see which
+middleware Django adapts, turn on debug logging for the <code class="docutils literal notranslate"><span class="pre">django.request</span></code>
+logger and look for log messages about <em>“Asynchronous handler adapted for
+middleware …”</em>.</p>
+</div>
+<p>In both ASGI and WSGI mode, you can still safely use asynchronous support to
+run code concurrently rather than serially. This is especially handy when
+dealing with external APIs or data stores.</p>
+<p>If you want to call a part of Django that is still synchronous, you will need
+to wrap it in a <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a> call. For example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">asgiref.sync</span><span class="w"> </span><span class="kn">import</span> <span class="n">sync_to_async</span>
+
+<span class="n">results</span> <span class="o">=</span> <span class="k">await</span> <span class="n">sync_to_async</span><span class="p">(</span><span class="n">sync_function</span><span class="p">,</span> <span class="n">thread_sensitive</span><span class="o">=</span><span class="kc">True</span><span class="p">)(</span><span class="n">pk</span><span class="o">=</span><span class="mi">123</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>If you accidentally try to call a part of Django that is synchronous-only
+from an async view, you will trigger Django’s
+<a class="reference internal" href="#async-safety"><span class="std std-ref">asynchronous safety protection</span></a> to protect your data from
+corruption.</p>
+<section id="s-decorators">
+<span id="decorators"></span><h3>Decorators<a class="headerlink" href="#decorators" title="Link to this heading">¶</a></h3>
+<p>The following decorators can be used with both synchronous and asynchronous
+view functions:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.cache.cache_control" title="django.views.decorators.cache.cache_control"><code class="xref py py-func docutils literal notranslate"><span class="pre">cache_control()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.cache.never_cache" title="django.views.decorators.cache.never_cache"><code class="xref py py-func docutils literal notranslate"><span class="pre">never_cache()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.common.no_append_slash" title="django.views.decorators.common.no_append_slash"><code class="xref py py-func docutils literal notranslate"><span class="pre">no_append_slash()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csp/#django.views.decorators.csp.csp_override" title="django.views.decorators.csp.csp_override"><code class="xref py py-func docutils literal notranslate"><span class="pre">csp_override()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csp/#django.views.decorators.csp.csp_report_only_override" title="django.views.decorators.csp.csp_report_only_override"><code class="xref py py-func docutils literal notranslate"><span class="pre">csp_report_only_override()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csrf/#django.views.decorators.csrf.csrf_exempt" title="django.views.decorators.csrf.csrf_exempt"><code class="xref py py-func docutils literal notranslate"><span class="pre">csrf_exempt()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csrf/#django.views.decorators.csrf.csrf_protect" title="django.views.decorators.csrf.csrf_protect"><code class="xref py py-func docutils literal notranslate"><span class="pre">csrf_protect()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csrf/#django.views.decorators.csrf.ensure_csrf_cookie" title="django.views.decorators.csrf.ensure_csrf_cookie"><code class="xref py py-func docutils literal notranslate"><span class="pre">ensure_csrf_cookie()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../ref/csrf/#django.views.decorators.csrf.requires_csrf_token" title="django.views.decorators.csrf.requires_csrf_token"><code class="xref py py-func docutils literal notranslate"><span class="pre">requires_csrf_token()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../howto/error-reporting/#django.views.decorators.debug.sensitive_variables" title="django.views.decorators.debug.sensitive_variables"><code class="xref py py-func docutils literal notranslate"><span class="pre">sensitive_variables()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../../howto/error-reporting/#django.views.decorators.debug.sensitive_post_parameters" title="django.views.decorators.debug.sensitive_post_parameters"><code class="xref py py-func docutils literal notranslate"><span class="pre">sensitive_post_parameters()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.gzip.gzip_page" title="django.views.decorators.gzip.gzip_page"><code class="xref py py-func docutils literal notranslate"><span class="pre">gzip_page()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.condition" title="django.views.decorators.http.condition"><code class="xref py py-func docutils literal notranslate"><span class="pre">condition()</span></code></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">conditional_page()</span></code></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.etag" title="django.views.decorators.http.etag"><code class="xref py py-func docutils literal notranslate"><span class="pre">etag()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.last_modified" title="django.views.decorators.http.last_modified"><code class="xref py py-func docutils literal notranslate"><span class="pre">last_modified()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.require_http_methods" title="django.views.decorators.http.require_http_methods"><code class="xref py py-func docutils literal notranslate"><span class="pre">require_http_methods()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.require_GET" title="django.views.decorators.http.require_GET"><code class="xref py py-func docutils literal notranslate"><span class="pre">require_GET()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.require_POST" title="django.views.decorators.http.require_POST"><code class="xref py py-func docutils literal notranslate"><span class="pre">require_POST()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.http.require_safe" title="django.views.decorators.http.require_safe"><code class="xref py py-func docutils literal notranslate"><span class="pre">require_safe()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.vary.vary_on_cookie" title="django.views.decorators.vary.vary_on_cookie"><code class="xref py py-func docutils literal notranslate"><span class="pre">vary_on_cookie()</span></code></a></p></li>
+<li><p><a class="reference internal" href="../http/decorators/#django.views.decorators.vary.vary_on_headers" title="django.views.decorators.vary.vary_on_headers"><code class="xref py py-func docutils literal notranslate"><span class="pre">vary_on_headers()</span></code></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">xframe_options_deny()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">xframe_options_sameorigin()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">xframe_options_exempt()</span></code></p></li>
+</ul>
+<p>For example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">django.views.decorators.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">never_cache</span>
+
+
+<span class="nd">@never_cache</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">my_sync_view</span><span class="p">(</span><span class="n">request</span><span class="p">):</span> <span class="o">...</span>
+
+
+<span class="nd">@never_cache</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_async_view</span><span class="p">(</span><span class="n">request</span><span class="p">):</span> <span class="o">...</span>
+</pre></div>
+</div>
+</section>
+<section id="s-queries-the-orm">
+<span id="queries-the-orm"></span><h3>Queries &amp; the ORM<a class="headerlink" href="#queries-the-orm" title="Link to this heading">¶</a></h3>
+<p>With some exceptions, Django can run ORM queries asynchronously:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">for</span> <span class="n">author</span> <span class="ow">in</span> <span class="n">Author</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">name__startswith</span><span class="o">=</span><span class="s2">&quot;A&quot;</span><span class="p">):</span>
+    <span class="n">book</span> <span class="o">=</span> <span class="k">await</span> <span class="n">author</span><span class="o">.</span><span class="n">books</span><span class="o">.</span><span class="n">afirst</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>Detailed notes can be found in <a class="reference internal" href="../db/queries/#async-queries"><span class="std std-ref">Asynchronous queries</span></a>, but in short:</p>
+<ul class="simple">
+<li><p>All <code class="docutils literal notranslate"><span class="pre">QuerySet</span></code> methods that cause an SQL query to occur have an
+<code class="docutils literal notranslate"><span class="pre">a</span></code>-prefixed asynchronous variant.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">async</span> <span class="pre">for</span></code> is supported on all QuerySets (including the output of
+<code class="docutils literal notranslate"><span class="pre">values()</span></code> and <code class="docutils literal notranslate"><span class="pre">values_list()</span></code>.)</p></li>
+</ul>
+<p>Asynchronous model methods that use the database are also supported:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">make_book</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="n">book</span> <span class="o">=</span> <span class="n">Book</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">book</span><span class="o">.</span><span class="n">asave</span><span class="p">(</span><span class="n">using</span><span class="o">=</span><span class="s2">&quot;secondary&quot;</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">make_book_with_tags</span><span class="p">(</span><span class="n">tags</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="n">book</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Book</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">acreate</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">book</span><span class="o">.</span><span class="n">tags</span><span class="o">.</span><span class="n">aset</span><span class="p">(</span><span class="n">tags</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Transactions do not yet work in async mode. If you have a piece of code that
+needs transactions behavior, we recommend you write that piece as a single
+synchronous function and call it using <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a>.</p>
+<p><a class="reference internal" href="../../ref/databases/#persistent-database-connections"><span class="std std-ref">Persistent database connections</span></a>, set
+via the <a class="reference internal" href="../../ref/settings/#std-setting-CONN_MAX_AGE"><code class="xref std std-setting docutils literal notranslate"><span class="pre">CONN_MAX_AGE</span></code></a> setting, should also be disabled in async mode.
+Instead, use your database backend’s built-in connection pooling if available,
+or investigate a third-party connection pooling option if required. As in
+synchronous Django, concurrent requests in a single process share that pool, so
+size it to the target in-flight query concurrency.</p>
+</section>
+<section id="s-performance">
+<span id="s-async-performance"></span><span id="performance"></span><span id="async-performance"></span><h3>Performance<a class="headerlink" href="#performance" title="Link to this heading">¶</a></h3>
+<p>When running in a mode that does not match the view (e.g. an async view under
+WSGI, or a traditional sync view under ASGI), Django must emulate the other
+call style to allow your code to run. The per-call cost of this adaptation is
+small: tens of microseconds in the in-request ASGI path, where the running
+event loop is reused, and a few hundred microseconds in the cold-start path
+used by management commands, background tasks, and scripts. Against typical
+request times measured in milliseconds, this is rarely visible in itself, but
+can become so under GIL contention as the number of active threads grows.</p>
+<p>If you find yourself wrapping individual rows or operations in a tight loop,
+restructure your code so the loop runs inside a single <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a>
+(or <a class="reference internal" href="#asgiref.sync.async_to_sync" title="asgiref.sync.async_to_sync"><code class="xref py py-func docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a>) crossing. The per-call cost of the context switch is
+then spread across the whole loop and effectively disappears.</p>
+<p>The same per-call adaptation cost applies to middleware. Django will attempt to
+minimize the number of context-switches between sync and async. If you have an
+ASGI server, but all your middleware and views are synchronous, it will switch
+just once, before it enters the middleware stack.</p>
+<p>However, if you put synchronous middleware between an ASGI server and an
+asynchronous view, it will have to switch into sync mode for the middleware and
+then back to async mode for the view. Django will also hold the sync thread
+open for middleware exception propagation. For request/response views that hit
+the ORM and return, this is not usually a meaningful penalty. It matters most
+when you are using ASGI for high in-process concurrency over non-ORM I/O (for
+example upstream HTTP fan-out, server-sent events, or other long-lived
+requests), where the extra thread per request caps that concurrency.</p>
+<p>You should do your own performance testing to see what effect ASGI versus WSGI
+has on your code. In some cases, there may be a performance increase even for
+a purely synchronous codebase under ASGI because the request-handling code is
+still all running asynchronously. In general you will only want to enable ASGI
+mode if you have asynchronous code in your project.</p>
+</section>
+<section id="s-handling-disconnects">
+<span id="s-async-handling-disconnect"></span><span id="handling-disconnects"></span><span id="async-handling-disconnect"></span><h3>Handling disconnects<a class="headerlink" href="#handling-disconnects" title="Link to this heading">¶</a></h3>
+<p>For long-lived requests, a client may disconnect before the view returns a
+response. In this case, an <code class="docutils literal notranslate"><span class="pre">asyncio.CancelledError</span></code> will be raised in the
+view. You can catch this error and handle it if you need to perform any
+cleanup:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">my_view</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># Do some work</span>
+        <span class="o">...</span>
+    <span class="k">except</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">CancelledError</span><span class="p">:</span>
+        <span class="c1"># Handle disconnect</span>
+        <span class="k">raise</span>
+</pre></div>
+</div>
+<p>You can also <a class="reference internal" href="../../ref/request-response/#request-response-streaming-disconnect"><span class="std std-ref">handle client disconnects in streaming responses</span></a>.</p>
+</section>
+</section>
+<section id="s-async-safety">
+<span id="s-id1"></span><span id="async-safety"></span><span id="id1"></span><h2>Async safety<a class="headerlink" href="#async-safety" title="Link to this heading">¶</a></h2>
+<dl class="std envvar">
+<dt class="sig sig-object std" id="envvar-DJANGO_ALLOW_ASYNC_UNSAFE">
+<span class="sig-name descname"><span class="pre">DJANGO_ALLOW_ASYNC_UNSAFE</span></span><a class="headerlink" href="#envvar-DJANGO_ALLOW_ASYNC_UNSAFE" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<p>Certain key parts of Django are not able to operate safely in an async
+environment, as they have global state that is not coroutine-aware. These parts
+of Django are classified as “async-unsafe”, and are protected from execution in
+an async environment. The synchronous API of the ORM is the main example, but
+there are other parts that are also protected in this way.</p>
+<p>If you try to run any of these parts from a thread where there is a <em>running
+event loop</em>, you will get a
+<a class="reference internal" href="../../ref/exceptions/#django.core.exceptions.SynchronousOnlyOperation" title="django.core.exceptions.SynchronousOnlyOperation"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SynchronousOnlyOperation</span></code></a> error. Note that you
+don’t have to be inside an async function directly to have this error occur. If
+you have called a sync function directly from an async function,
+without using <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a> or similar, then it can also occur. This is
+because your code is still running in a thread with an active event loop, even
+though it may not be declared as async code.</p>
+<p>If you encounter this error, you should fix your code to not call the offending
+code from an async context. Instead, write your code that talks to async-unsafe
+functions in its own, sync function, and call that using
+<a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">asgiref.sync.sync_to_async()</span></code></a> (or any other way of running sync code in
+its own thread).</p>
+<p>The async context can be imposed upon you by the environment in which you are
+running your Django code. For example, <a class="reference external" href="https://jupyter.org/">Jupyter</a> notebooks and <a class="reference external" href="https://ipython.org">IPython</a>
+interactive shells both transparently provide an active event loop so that it
+is easier to interact with asynchronous APIs.</p>
+<p>If you’re using an IPython shell, you can disable this event loop by running:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>%autoawait<span class="w"> </span>off
+</pre></div>
+</div>
+<p>as a command at the IPython prompt. This will allow you to run synchronous code
+without generating <a class="reference internal" href="../../ref/exceptions/#django.core.exceptions.SynchronousOnlyOperation" title="django.core.exceptions.SynchronousOnlyOperation"><code class="xref py py-exc docutils literal notranslate"><span class="pre">SynchronousOnlyOperation</span></code></a>
+errors; however, you also won’t be able to <code class="docutils literal notranslate"><span class="pre">await</span></code> asynchronous APIs. To turn
+the event loop back on, run:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>%autoawait<span class="w"> </span>on
+</pre></div>
+</div>
+<p>If you’re in an environment other than IPython (or you can’t turn off
+<code class="docutils literal notranslate"><span class="pre">autoawait</span></code> in IPython for some reason), you are <em>certain</em> there is no chance
+of your code being run concurrently, and you <em>absolutely</em> need to run your sync
+code from an async context, then you can disable the warning by setting the
+<span class="target" id="index-0"></span><a class="reference internal" href="#envvar-DJANGO_ALLOW_ASYNC_UNSAFE"><code class="xref std std-envvar docutils literal notranslate"><span class="pre">DJANGO_ALLOW_ASYNC_UNSAFE</span></code></a> environment variable to any value.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>If you enable this option and there is concurrent access to the
+async-unsafe parts of Django, you may suffer data loss or corruption. Be
+very careful and do not use this in production environments.</p>
+</div>
+<p>If you need to do this from within Python, do that with <code class="docutils literal notranslate"><span class="pre">os.environ</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;DJANGO_ALLOW_ASYNC_UNSAFE&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;true&quot;</span>
+</pre></div>
+</div>
+</section>
+<section id="s-async-adapter-functions">
+<span id="async-adapter-functions"></span><h2>Async adapter functions<a class="headerlink" href="#async-adapter-functions" title="Link to this heading">¶</a></h2>
+<p>It is necessary to adapt the calling style when calling sync code from an async
+context, or vice-versa. For this there are two adapter functions, from the
+<code class="docutils literal notranslate"><span class="pre">asgiref.sync</span></code> module: <a class="reference internal" href="#asgiref.sync.async_to_sync" title="asgiref.sync.async_to_sync"><code class="xref py py-func docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a> and <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a>. They
+are used to transition between the calling styles while preserving
+compatibility.</p>
+<p>These adapter functions are widely used in Django. The <a class="extlink-pypi reference external" href="https://pypi.org/project/asgiref/">asgiref</a> package
+itself is part of the Django project, and it is automatically installed as a
+dependency when you install Django with <code class="docutils literal notranslate"><span class="pre">pip</span></code>.</p>
+<section id="s-async-to-sync">
+<span id="async-to-sync"></span><h3><code class="docutils literal notranslate"><span class="pre">async_to_sync()</span></code><a class="headerlink" href="#async-to-sync" title="Link to this heading">¶</a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="asgiref.sync.async_to_sync">
+<span class="sig-name descname"><span class="pre">async_to_sync</span></span>(<em class="sig-param"><span class="n"><span class="pre">async_function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">force_new_loop</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>)<a class="headerlink" href="#asgiref.sync.async_to_sync" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<p>Takes an async function and returns a sync function that wraps it. Can be used
+as either a direct wrapper or a decorator:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">asgiref.sync</span><span class="w"> </span><span class="kn">import</span> <span class="n">async_to_sync</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_data</span><span class="p">():</span> <span class="o">...</span>
+
+
+<span class="n">sync_get_data</span> <span class="o">=</span> <span class="n">async_to_sync</span><span class="p">(</span><span class="n">get_data</span><span class="p">)</span>
+
+
+<span class="nd">@async_to_sync</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_other_data</span><span class="p">():</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>The async function is run in the event loop for the current thread, if one is
+present. If there is no current event loop, a new event loop is spun up
+specifically for the single async invocation and shut down again once it
+completes. In either situation, the async function will execute on a different
+thread to the calling code.</p>
+<p>Threadlocals and contextvars values are preserved across the boundary in both
+directions.</p>
+<p><a class="reference internal" href="#asgiref.sync.async_to_sync" title="asgiref.sync.async_to_sync"><code class="xref py py-func docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a> is essentially a more powerful version of the
+<a class="reference external" href="https://docs.python.org/3/library/asyncio-runner.html#asyncio.run" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.run()</span></code></a> function in Python’s standard library. As well as ensuring
+threadlocals work, it also enables the <code class="docutils literal notranslate"><span class="pre">thread_sensitive</span></code> mode of
+<a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a> when that wrapper is used below it. In the cold path
+(no running event loop) it pays the cost of starting a fresh event loop, like
+<a class="reference external" href="https://docs.python.org/3/library/asyncio-runner.html#asyncio.run" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.run()</span></code></a>; when an event loop is already running (the in-request ASGI
+case), the running loop is reused and the cost drops accordingly.</p>
+</section>
+<section id="s-sync-to-async">
+<span id="sync-to-async"></span><h3><code class="docutils literal notranslate"><span class="pre">sync_to_async()</span></code><a class="headerlink" href="#sync-to-async" title="Link to this heading">¶</a></h3>
+<dl class="py function">
+<dt class="sig sig-object py" id="asgiref.sync.sync_to_async">
+<span class="sig-name descname"><span class="pre">sync_to_async</span></span>(<em class="sig-param"><span class="n"><span class="pre">sync_function</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">thread_sensitive</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>)<a class="headerlink" href="#asgiref.sync.sync_to_async" title="Link to this definition">¶</a></dt>
+<dd></dd></dl>
+
+<p>Takes a sync function and returns an async function that wraps it. Can be used
+as either a direct wrapper or a decorator:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">asgiref.sync</span><span class="w"> </span><span class="kn">import</span> <span class="n">sync_to_async</span>
+
+<span class="n">async_function</span> <span class="o">=</span> <span class="n">sync_to_async</span><span class="p">(</span><span class="n">sync_function</span><span class="p">,</span> <span class="n">thread_sensitive</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="n">async_function</span> <span class="o">=</span> <span class="n">sync_to_async</span><span class="p">(</span><span class="n">sensitive_sync_function</span><span class="p">,</span> <span class="n">thread_sensitive</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+
+<span class="nd">@sync_to_async</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sync_function</span><span class="p">():</span> <span class="o">...</span>
+</pre></div>
+</div>
+<p>Threadlocals and contextvars values are preserved across the boundary in both
+directions.</p>
+<p>Sync functions tend to be written assuming they all run in the main
+thread, so <a class="reference internal" href="#asgiref.sync.sync_to_async" title="asgiref.sync.sync_to_async"><code class="xref py py-func docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a> has two threading modes:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">thread_sensitive=True</span></code> (the default): the sync function will run in the
+same thread as all other <code class="docutils literal notranslate"><span class="pre">thread_sensitive</span></code> functions. This will be the
+main thread, if the main thread is synchronous and you are using the
+<a class="reference internal" href="#asgiref.sync.async_to_sync" title="asgiref.sync.async_to_sync"><code class="xref py py-func docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a> wrapper.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">thread_sensitive=False</span></code>: the sync function will run in a brand new thread
+which is then closed once the invocation completes.</p></li>
+</ul>
+<p>Thread-sensitive mode is quite special, and does a lot of work to run all
+functions in the same thread. Note, though, that it <em>relies on usage of</em>
+<a class="reference internal" href="#asgiref.sync.async_to_sync" title="asgiref.sync.async_to_sync"><code class="xref py py-func docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a> <em>above it in the stack</em> to correctly run things on the
+main thread. If you use <code class="docutils literal notranslate"><span class="pre">asyncio.run()</span></code> or similar, it will fall back to
+running thread-sensitive functions in a single, shared thread, but this will
+not be the main thread.</p>
+<p>The reason this is needed in Django is that many libraries, specifically
+database adapters, require that they are accessed in the same thread that they
+were created in. Also a lot of existing Django code assumes it all runs in the
+same thread, e.g. middleware adding things to a request for later use in views.</p>
+<p>Rather than introduce potential compatibility issues with this code, we instead
+opted to add this mode so that all existing Django sync code runs in the same
+thread and thus is fully compatible with async mode. Note that sync code will
+always be in a <em>different</em> thread to any async code that is calling it, so you
+should avoid passing raw database handles or other thread-sensitive references
+around.</p>
+<p>Within a single request, multiple <code class="docutils literal notranslate"><span class="pre">thread_sensitive</span></code> calls serialize on that
+request’s worker thread, but each request gets its own per-context worker, so
+concurrent requests do <em>not</em> serialize against each other. This mirrors
+Django’s connection-per-thread model, and the same constraint applies in other
+async database libraries, where concurrent queries on a single connection
+serialize on a lock. To support more concurrent requests, increase the
+connection pool size accordingly rather than disabling <code class="docutils literal notranslate"><span class="pre">thread_sensitive</span></code>.</p>
+<p>In practice this restriction means that you should not pass features of the
+database <code class="docutils literal notranslate"><span class="pre">connection</span></code> object when calling <code class="docutils literal notranslate"><span class="pre">sync_to_async()</span></code>. Doing so will
+trigger the thread safety checks:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="go"># DJANGO_SETTINGS_MODULE=settings.py python -m asyncio</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">asgiref.sync</span><span class="w"> </span><span class="kn">import</span> <span class="n">sync_to_async</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">connection</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># In an async context so you cannot use the database directly:</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span>
+<span class="go">django.core.exceptions.SynchronousOnlyOperation: You cannot call this from</span>
+<span class="go">an async context - use a thread or sync_to_async.</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="c1"># Nor can you pass resolved connection attributes across threads:</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">await</span> <span class="n">sync_to_async</span><span class="p">(</span><span class="n">connection</span><span class="o">.</span><span class="n">cursor</span><span class="p">)()</span>
+<span class="go">django.db.utils.DatabaseError: DatabaseWrapper objects created in a thread</span>
+<span class="go">can only be used in that same thread. The object with alias &#39;default&#39; was</span>
+<span class="go">created in thread id 4371465600 and this is thread id 6131478528.</span>
+</pre></div>
+</div>
+<p>Rather, you should encapsulate all database access within a helper function
+that can be called with <code class="docutils literal notranslate"><span class="pre">sync_to_async()</span></code> without relying on the connection
+object in the calling code.</p>
+</section>
+</section>
+</section>
+
+    </article>
+  
+
+  
+    <nav class="browse-horizontal" aria-labelledby="browse-horizontal-header">
+      <span id="browse-horizontal-header" class="visuallyhidden">Previous page and next page</span>
+      
+        <div class="left"><a rel="prev" href="../external-packages/"><i class="icon icon-chevron-left"></i> External packages</a></div>
+      
+      
+        <div class="right"><a rel="next" href="../tasks/">Django’s Tasks framework <i class="icon icon-chevron-right"></i></a></div>
+      
+    </nav>
+  
+
+
+        <a href="#top" class="backtotop"><i class="icon icon-chevron-up"></i> Back to Top</a>
+      </main>
+
+      
+  <div role="complementary">
+    <h2 class="visuallyhidden" id="aside-header">Additional Information</h2>
+
+    
+
+
+  <div class="fundraising-sidebar">
+    <h3>Support Django!</h3>
+
+    <div class="small-heart">
+      <img src="https://static.djangoproject.com/img/fundraising-heart.cd6bb84ffd33.svg" alt="Support Django!" />
+    </div>
+
+    <div class="small-cta">
+      <ul class="list-links-small">
+        <li><a href="https://www.djangoproject.com/fundraising/">
+          Markus Holtermann donated to the Django Software Foundation to support Django development. Donate today!
+        </a></li>
+      </ul>
+    </div>
+  </div>
+
+
+
+    
+      <h3>Contents</h3>
+      
+        <ul>
+<li><a class="reference internal" href="#">Asynchronous support</a><ul>
+<li><a class="reference internal" href="#async-views">Async views</a><ul>
+<li><a class="reference internal" href="#decorators">Decorators</a></li>
+<li><a class="reference internal" href="#queries-the-orm">Queries &amp; the ORM</a></li>
+<li><a class="reference internal" href="#performance">Performance</a></li>
+<li><a class="reference internal" href="#handling-disconnects">Handling disconnects</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#async-safety">Async safety</a></li>
+<li><a class="reference internal" href="#async-adapter-functions">Async adapter functions</a><ul>
+<li><a class="reference internal" href="#async-to-sync"><code class="docutils literal notranslate"><span class="pre">async_to_sync()</span></code></a></li>
+<li><a class="reference internal" href="#sync-to-async"><code class="docutils literal notranslate"><span class="pre">sync_to_async()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+      
+    
+
+    
+      <nav aria-labelledby="browse-header">
+        <h3 id="browse-header">Browse</h3>
+        <ul>
+          
+            
+              <li>Prev: <a rel="prev" href="../external-packages/">External packages</a></li>
+            
+            
+              <li>Next: <a rel="next" href="../tasks/">Django’s Tasks framework</a></li>
+            
+            <li><a href="https://docs.djangoproject.com/en/6.0/contents/">Table of contents</a></li>
+            
+              <li><a href="https://docs.djangoproject.com/en/6.0/genindex/">General Index</a></li>
+            
+              <li><a href="https://docs.djangoproject.com/en/6.0/py-modindex/">Python Module Index</a></li>
+            
+          
+        </ul>
+      </nav>
+    
+
+    
+      <nav aria-labelledby="breadcrumbs-header">
+        <h3 id="breadcrumbs-header">You are here:</h3>
+        <ul>
+          <li>
+            <a href="https://docs.djangoproject.com/en/6.0/">Django 6.0 documentation</a>
+            
+              <ul><li><a href="../">Using Django</a>
+            
+            <ul><li>Asynchronous support</li></ul>
+            </li></ul>
+          </li>
+        </ul>
+      </nav>
+    
+
+    
+      <section aria-labelledby="getting-help-sidebar">
+        <h3 id="getting-help-sidebar">Getting help</h3>
+        <dl class="list-links">
+          <dt><a href="https://docs.djangoproject.com/en/6.0/faq/">FAQ</a></dt>
+          <dd>Try the FAQ — it's got answers to many common questions.</dd>
+
+          <dt><a href="https://docs.djangoproject.com/en/stable/genindex/">Index</a>, <a href="https://docs.djangoproject.com/en/stable/py-modindex/">Module Index</a>, or <a href="https://docs.djangoproject.com/en/stable/contents/">Table of Contents</a></dt>
+          <dd>Handy when looking for specific information.</dd>
+
+          <dt><a href="https://chat.djangoproject.com">Django Discord Server</a></dt>
+          <dd>Join the Django Discord Community.</dd>
+
+          <dt><a href="https://forum.djangoproject.com/">Official Django Forum</a></dt>
+          <dd>Join the community on the Django Forum.</dd>
+
+          <dt><a href="https://code.djangoproject.com/">Ticket tracker</a></dt>
+          <dd>Report bugs with Django or Django documentation in our ticket tracker.</dd>
+        </dl>
+      </section>
+    
+
+    
+      <section aria-labelledby="links-wrapper-header">
+        <h3 id="links-wrapper-header">Download:</h3>
+        <p>
+          Offline (Django 6.0):
+          <a href="https://media.djangoproject.com/docs/django-docs-6.0-en.zip">HTML</a> |
+          <a href="https://app.readthedocs.org/projects/django/downloads/pdf/6.0.x/">PDF</a> |
+          <a href="https://app.readthedocs.org/projects/django/downloads/epub/6.0.x/">ePub</a>
+          <br>
+          <span class="quiet">
+            Provided by <a href="https://about.readthedocs.com/">Read the Docs</a>.
+          </span>
+        </p>
+      </section>
+    
+
+    
+
+  <div class="corporate-members">
+    <h3>Sponsored Fellow, Diamond and Platinum Members</h3>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://sentry.io/for/django/" title="Sentry">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/7a/f9/7af9c770dc49465739a82c91a0eb3d51.png"
+                
+                alt="Sentry" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>Sentry</strong></li>
+            <li><a href="https://sentry.io/for/django/" title="Sentry">
+              Monitor your Django Code
+Resolve performance bottlenecks and errors using monitoring, replays, logs and Seer an AI agent for debugging.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://jb.gg/ybja10" title="JetBrains">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/c0/ea/c0ea128467983e64aab91cd27e7918c0.png"
+                
+                alt="JetBrains" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>JetBrains</strong></li>
+            <li><a href="https://jb.gg/ybja10" title="JetBrains">
+              JetBrains delivers intelligent software solutions that make developers more productive by simplifying their challenging tasks, automating the routine, and helping them adopt the best development practices. PyCharm is the Python IDE for Professional Developers by JetBrains providing a complete set of tools for productive Python, Web and scientific development.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://kraken.tech" title="Kraken Tech">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/71/4b/714b3473ed0cf3665f6b894d3be9491e.png"
+                
+                alt="Kraken Tech" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>Kraken Tech</strong></li>
+            <li><a href="https://kraken.tech" title="Kraken Tech">
+              Kraken is the most-loved operating system for energy. Powered by our Utility-Grade AI™ and deep industry know-how, we help utilities transform their technology and operations so they can lead the energy transition. Delivering better outcomes from generation through distribution to supply, Kraken powers 70+ million accounts worldwide, and is on a mission to make a big, green dent in the universe.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+      <div class="clearfix">
+        <div class="member-logo">
+          <a href="https://posthog.com" title="PostHog">
+            
+              <img
+                
+                  src="https://media.djangoproject.com/cache/c7/e4/c7e40c86262b3d455526e8f94a899303.png"
+                
+                alt="PostHog" />
+            
+          </a>
+        </div>
+        <div class="small-cta">
+          <ul class="list-links-small">
+            <li><strong>PostHog</strong></li>
+            <li><a href="https://posthog.com" title="PostHog">
+              PostHog is an all-in-one developer platform for building successful products. We provide product analytics, web analytics, session replay, error tracking, feature flags, experiments, surveys, LLM observability, data warehouse, CDP, workflows, logs, and an AI product assistant to help debug your code, ship features faster, and keep all your usage and customer data in one stack.
+            </a></li>
+          </ul>
+        </div>
+      </div>
+    
+    <ul class="list-links-small">
+      <li><a href="https://www.djangoproject.com/sponsor/">Become a sponsor</a></li>
+    </ul>
+  </div>
+
+
+  </div>
+
+      
+
+    </div>
+
+     
+     
+
+    
+    
+    
+
+    
+      
+
+<footer>
+  <div class="subfooter">
+    <div class="container">
+      <h2 class="visuallyhidden">Django Links</h2>
+      <div class="column-container">
+        <div class="col-learn-more">
+          <h3>Learn More</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/start/overview/">About Django</a></li>
+            
+            <li><a href="https://www.djangoproject.com/start/">Getting Started with Django</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/teams/">Team Organization</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/">Django Software Foundation</a></li>
+            <li><a href="https://www.djangoproject.com/conduct/">Code of Conduct</a></li>
+            <li><a href="https://www.djangoproject.com/diversity/">Diversity Statement</a></li>
+          </ul>
+        </div>
+
+        <div class="col-get-involved">
+          <h3>Get Involved</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/community/">Join a Group</a></li>
+            <li><a href="https://docs.djangoproject.com/en/dev/internals/contributing/">Contribute
+              to Django</a></li>
+            <li><a
+              href="https://docs.djangoproject.com/en/dev/internals/contributing/bugs-and-features/">Submit
+              a Bug</a></li>
+            <li><a
+              href="https://docs.djangoproject.com/en/dev/internals/security/#reporting-security-issues">Report
+              a Security Issue</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/individual-members/">Individual membership</a></li>
+          </ul>
+        </div>
+
+        <div class="col-get-help">
+          <h3>Get Help</h3>
+          <ul>
+            <li><a href="https://docs.djangoproject.com/en/stable/faq/">Getting Help FAQ</a>
+            </li>
+            <li><a href="https://chat.djangoproject.com" target="_blank">Django Discord</a></li>
+            <li><a href="https://forum.djangoproject.com/" target="_blank">Official Django Forum</a></li>
+          </ul>
+        </div>
+
+        <div class="col-follow-us">
+          <h3>Follow Us</h3>
+          <ul>
+            <li><a href="https://github.com/django">GitHub</a></li>
+            <li><a href="https://x.com/djangoproject">X</a></li>
+            <li><a href="https://fosstodon.org/@django" rel="me">Fediverse (Mastodon)</a></li>
+            <li><a href="https://bsky.app/profile/djangoproject.com">Bluesky</a></li>
+            <li><a href="https://www.linkedin.com/company/django-software-foundation">LinkedIn</a></li>
+            <li><a href="https://www.djangoproject.com/rss/weblog/">News RSS</a></li>
+          </ul>
+        </div>
+
+        <div class="col-support-us">
+          <h3>Support Us</h3>
+          <ul>
+            <li><a href="https://www.djangoproject.com/sponsor/">Sponsor Django</a></li>
+            <li><a href="https://www.djangoproject.com/fundraising/">Donate to Django</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/corporate-members/">Corporate membership</a></li>
+            <li><a href="https://django.threadless.com/" target="_blank">Official merchandise store</a></li>
+            <li><a href="https://www.djangoproject.com/foundation/donate/#benevity-giving">Benevity Workplace Giving Program</a></li>
+            <li><a href="https://github.com/sponsors/django" target="_blank" rel="noopener">GitHub Sponsors</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer">
+    <div class="container">
+      <div class="footer-logo">
+        <a class="logo" href="https://www.djangoproject.com/">Django</a>
+      </div>
+      <ul class="thanks">
+        <li>
+          <span>Hosting by</span> <a class="in-kind-donors" href="https://www.djangoproject.com/fundraising/#in-kind-donors">In-kind
+            donors</a>
+        </li>
+        <li class="design"><span>Design by</span> <a class="threespot" href="https://www.threespot.com">Threespot</a>
+          <span class="ampersand">&amp;</span> <a class="andrevv" href="http://andrevv.com/">andrevv</a></li>
+      </ul>
+      <p class="copyright">&copy; 2005-2026
+        <a href="https://www.djangoproject.com/foundation/"> Django Software
+          Foundation</a> and individual contributors. Django is a
+        <a href="https://www.djangoproject.com/trademarks/">registered
+          trademark</a> of the Django Software Foundation.
+      </p>
+    </div>
+  </div>
+
+</footer>
+
+    
+
+    
+      
+      <script>
+        function extless(input) {
+          return input.replace(/(.*)\.[^.]+$/, '$1');
+        }
+        var require = {
+          shim: {
+            'jquery': [],
+            'stripe': {
+              exports: 'Stripe'
+            }
+          },
+          paths: {
+            "jquery": extless("https://static.djangoproject.com/js/lib/jquery.min.5790ead7ad3b.js"),
+            "mod/list-collapsing": extless("https://static.djangoproject.com/js/mod/list-collapsing.2d844151b2ec.js"),
+            "mod/stripe-change-card": extless("https://static.djangoproject.com/js/mod/stripe-change-card.fb7229cdd9b0.js"),
+            "mod/switch-dark-mode": extless("https://static.djangoproject.com/js/mod/switch-dark-mode.139625c684db.js"),
+            "stripe-checkout": "https://checkout.stripe.com/checkout",
+            "stripe": "https://js.stripe.com/v3/?" // ? needed due to require.js
+          }
+        };
+      </script>
+      <script data-main="https://static.djangoproject.com/js/main.8677b21133eb.js" src="https://static.djangoproject.com/js/lib/require.177879fbe7dd.js"></script>
+      <script src="https://static.djangoproject.com/js/djangoproject.ae16178f2b1f.js"></script>
+    
+  </body>
+</html>

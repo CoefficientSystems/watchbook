@@ -1,0 +1,136 @@
+# Example register: open-source Python web frameworks.
+# Schema format 1, specified in docs/formats.md.
+watchbook_schema: 1
+
+tables:
+  licences:
+    label: Licences
+    description: Software licences used by the frameworks.
+    id_pattern: "L{n:03}"
+    name_field: name
+    fields:
+      name:
+        type: text
+        required: true
+        unique: true
+        checkable: true
+        description: The licence's full name as SPDX gives it.
+        headers: ["Licence"]
+      spdx_id:
+        type: text
+        required: true
+        unique: true
+        checkable: true
+        description: The SPDX short identifier.
+        headers: ["SPDX ID"]
+      permissive:
+        type: bool
+        required: true
+        description: >-
+          True if the licence lets you redistribute derived works under other terms.
+          An editorial judgement, so not checkable.
+
+  frameworks:
+    label: Frameworks
+    description: Open-source Python web frameworks published on PyPI.
+    id_pattern: "F{n:03}"
+    name_field: name
+    fields:
+      name:
+        type: text
+        required: true
+        unique: true
+        description: The framework's name as its project spells it.
+        headers: ["Framework", "Framework name"]
+      summary:
+        type: longtext
+        required: true
+        max_len: 300
+        checkable: true
+        description: One sentence on what the framework is, close to its own README.
+      licence:
+        type: link
+        to: licences
+        required: true
+        checkable: true
+        description: The licence in the LICENSE file at the cited release tag.
+      licence_class:
+        type: enum
+        vocab: [permissive, copyleft or other]
+        derived: true
+        description: Computed on read from the linked licence by a rule; never stored or proposed.
+      first_pypi_release:
+        type: date
+        required: true
+        checkable: true
+        description: >-
+          Date (UTC) of the earliest file uploaded to PyPI. Can be later than the
+          project's first public release.
+        headers: ["First PyPI release"]
+      repo_url:
+        type: url
+        required: true
+        unique: true
+        description: The canonical source repository.
+        headers: ["Repository", "GitHub"]
+      stars_band:
+        type: enum
+        vocab: ["<1k", "1k-10k", "10k-50k", "50k+"]
+        description: GitHub stars, banded. Changes over time, so it is not checkable.
+        headers: ["Stars"]
+      async_support:
+        type: enum
+        vocab: [native, optional, none]
+        required: true
+        checkable: true
+        description: >-
+          native: async-first (ASGI or its own event loop). optional: sync-first,
+          with async views or an ASGI mode. none: synchronous request handling,
+          with no async def handlers.
+      built_on:
+        type: multilink
+        to: frameworks
+        checkable: true
+        description: Other frameworks in this register that this one is built on.
+      tags:
+        type: multienum
+        vocab: [micro, full-stack, api, async]
+        description: Broad kind of framework. Editorial, so not checkable.
+      status:
+        type: enum
+        vocab: [active, maintenance, archived]
+        required: true
+        description: >-
+          active: commits in the last six months. maintenance: security or bug
+          fixes only, stated by the project. archived: the repository is archived.
+
+  releases:
+    label: Releases
+    description: Notable releases of the frameworks.
+    id_pattern: "R{n:04}"
+    name_field: version
+    fields:
+      framework:
+        type: link
+        to: frameworks
+        required: true
+        description: The framework this release belongs to.
+      version:
+        type: text
+        required: true
+        description: The version string exactly as published on PyPI.
+      date:
+        type: date
+        required: true
+        checkable: true
+        description: Release date (UTC), from the PyPI JSON API or the project's release notes.
+        headers: ["Released"]
+      notes:
+        type: text
+        max_len: 120
+        description: What makes the release notable, in a few words.
+
+lint:
+  banned:
+    - {pattern: "\u2014", message: "No em dashes"}
+    - {pattern: "\\*\\*", message: "No Markdown in cells"}

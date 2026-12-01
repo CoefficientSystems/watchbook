@@ -1,0 +1,14 @@
+# expect: 14 schema.unknown_key tables.things.fields.kind.vocabulary: unknown key
+watchbook_schema: 1
+tables:
+  things:
+    label: Things
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}
+      kind:
+        type: enum
+        description: What kind it is.
+        vocabulary: [small, large]

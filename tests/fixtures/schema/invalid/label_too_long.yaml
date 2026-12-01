@@ -1,0 +1,10 @@
+# expect: 5 schema.label tables.things.label: label 'Things we keep track of every day' is longer than 31 characters
+watchbook_schema: 1
+tables:
+  things:
+    label: Things we keep track of every day
+    description: Things to test the loader with.
+    id_pattern: "T{n:03}"
+    name_field: name
+    fields:
+      name: {type: text, required: true, description: The thing's name.}

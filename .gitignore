@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments and secrets
+.venv/
+.env
+.env.*
+!.env.example
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local registers and databases
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Review notes: kept locally, never committed
+docs/reviews/
