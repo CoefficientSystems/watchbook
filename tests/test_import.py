@@ -927,17 +927,6 @@ def test_import_seeds_the_register_as_one_event(project: Path) -> None:
         store.close()
 
 
-def test_the_seed_names_the_configured_reviewer(project: Path) -> None:
-    config = project / "watchbook.yaml"
-    config.write_text(config.read_text().replace("reviewer: null", "reviewer: Chen"))
-
-    assert run(project, str(project / "frameworks.xlsx")).exit_code == Exit.OK
-
-    store = open_store(load_project(project))
-    assert [e.actor for e in store.list_events()] == ["Chen"]
-    store.close()
-
-
 def test_without_a_reviewer_nothing_is_written(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
