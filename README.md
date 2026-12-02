@@ -2,9 +2,9 @@
 
 Watchbook keeps a research register true over time. A register is a set of typed, linked tables. Agents propose additions and corrections, each backed by a source and a verbatim quote that the engine checks, and nothing changes until a person accepts it. People get a spreadsheet; agents get a CLI now, and an MCP (Model Context Protocol) server is coming.
 
-> **Developer preview (0.1.0a1).** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. Not there yet: the MCP server, the review UI (`watchbook serve`) and the bundled agent skills, all due in v0.1. Formats and commands may still change.
+> **Developer preview.** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. The [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) says what's still to come for v0.1. Formats and commands may still change.
 
-See also the [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md), the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) and the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md). Bugs and ideas are welcome as [issues](https://github.com/CoefficientSystems/watchbook/issues/new/choose).
+See also the [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md), the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md), the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md) and the [code of conduct](https://github.com/CoefficientSystems/watchbook/blob/main/CODE_OF_CONDUCT.md). Bugs, ideas and questions are welcome as [issues](https://github.com/CoefficientSystems/watchbook/issues/new/choose).
 
 ## Install
 

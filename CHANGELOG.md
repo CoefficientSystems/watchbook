@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- A roadmap (`ROADMAP.md`): what's still to come for v0.1, what comes next in v0.2, and later ideas, with no dates.
+- Issue forms for bug reports, feature ideas and questions; security problems go to private reporting instead. Every form reminds you that issues are public.
+- A code of conduct (Contributor Covenant 2.1) and a pull request template.
+- CONTRIBUTING says how the project plans its work and how a release is made.
+
 ## [0.1.0a2] - 2026-12-01
 
 ### Fixed

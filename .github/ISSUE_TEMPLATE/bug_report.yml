@@ -10,7 +10,7 @@ body:
     id: what
     attributes:
       label: What happened
-      description: What you ran and what you saw. Paste the command and its output, or the `--json` output.
+      description: What you ran and what you saw. Paste the command and its output. Running it again with `--json` also gives the error code (such as `project.not_found`), which helps most.
     validations:
       required: true
   - type: textarea

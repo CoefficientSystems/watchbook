@@ -29,7 +29,8 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 
 - **Issues are the way in.** Bugs, questions and ideas all start as a [GitHub issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose). We reply on the issue itself and close it there with a reason.
 - **The [roadmap](ROADMAP.md) is directional.** It says what we're working on now and what comes next, without dates.
-- **The maintainers plan their own work in an internal tracker.** A pull request may mention an internal reference (`WB-12`); its description still says in plain words what it changes and why.
+- **The maintainers plan their own work in an internal tracker.** An internal reference (`WB-12`) may appear in a pull request, a code comment or a test docstring, but a pull request's description still says in plain words what it changes and why. Never put one in anything a user reads: messages, CLI output and help, or the public docs. Say it in plain words there instead.
+- **Everyone follows the [code of conduct](CODE_OF_CONDUCT.md)** in issues, pull requests and anywhere else the project meets.
 
 ## Development
 
@@ -68,6 +69,17 @@ Design decisions are recorded in [docs/adr/](docs/adr/), the config and schema f
 - **The JSON Schemas**: after changing the models, regenerate them with `uv run python -m watchbook.schema.jsonschema`; a test fails if they are stale.
 - **The store's tables** (`src/watchbook/store/tables.py`): until the first release, store format 1 is edited in place; nobody has a register to upgrade yet. From the first release on, every change bumps `STORE_FORMAT` and adds an upgrade step in `src/watchbook/store/format.py`, with a test that upgrades a store made at the old format ([ADR 8](docs/adr/0008-store-guarantees.md)). Keep [docs/store.md](docs/store.md) in step with any change to what the store does.
 - **YAML reading**: tests that touch parsing run on both libyaml and pure-Python PyYAML (the `each_parser` fixture), since their errors and positions differ.
+
+## Releasing
+
+Maintainers release from `main`:
+
+1. Set `version` in `pyproject.toml`.
+2. In `CHANGELOG.md`, turn `[Unreleased]` into a heading for the new version and today's date, and start a new, empty `[Unreleased]`.
+3. Check that the README's developer-preview note is still true, and update `ROADMAP.md`: take out what shipped, and check that Now and Next still say what comes next.
+4. Merge those changes through a pull request.
+5. Tag the merge commit `vX.Y.Z` and push the tag. The release workflow checks that the tag matches the package version, builds and smoke-tests the wheel, and publishes to PyPI.
+6. Check the published release in a clean environment with the command the README gives (`pip install --pre watchbook` while in pre-release).
 
 ## Licence
 
