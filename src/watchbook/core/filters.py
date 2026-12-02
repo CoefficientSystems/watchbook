@@ -14,7 +14,7 @@ from watchbook.core.refused import Problem, Refused
 from watchbook.core.validate import check_value
 from watchbook.schema import Schema
 from watchbook.schema.codes import ErrorCode
-from watchbook.store.interface import JSON
+from watchbook.store.interface import JSON, Record, Store
 
 
 def check_where(schema: Schema, table: str, where: Mapping[str, JSON]) -> None:
@@ -53,3 +53,24 @@ def check_where(schema: Schema, table: str, where: Mapping[str, JSON]) -> None:
         ]
     if problems:
         raise Refused(problems)
+
+
+def find_records(
+    store: Store,
+    table: str,
+    where: Mapping[str, JSON],
+    text: str | None = None,
+    *,
+    include_retired: bool = False,
+) -> list[Record]:
+    """Records in ``table`` matching every filter and, if given, containing ``text``.
+
+    The filters go to ``list_records`` and the text to ``search``, and a record
+    must be in both, so what a filter matches is decided once, by the store.
+    """
+    found = store.list_records(table, where=where, include_retired=include_retired)
+    if text is None:
+        return found
+    with_text = store.search(text, table=table, include_retired=include_retired)
+    rids = {record.rid for record in with_text}
+    return [record for record in found if record.rid in rids]

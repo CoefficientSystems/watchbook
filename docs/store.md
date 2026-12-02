@@ -38,7 +38,7 @@ django = store.create_record(
 store.get("F001")  # the record, or None
 store.list_records("frameworks", where={"licence": "L001"})  # equals
 store.list_records("frameworks", where={"tags": "full-stack"})  # a list holds it
-store.list_records("frameworks", where={"summary": None})  # the field is absent
+store.list_records("frameworks", where={"summary": None})  # empty: absent, null, "" or []
 store.search("django")  # any text value or ID, any case
 ```
 

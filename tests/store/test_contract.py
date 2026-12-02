@@ -406,6 +406,25 @@ def test_list_filters_on_field_values(
     assert rids(frameworks.list_records("frameworks", where=where)) == expected
 
 
+def test_a_none_filter_matches_every_kind_of_empty_field(store: Store) -> None:
+    for rid, data in [
+        ("T001", {}),
+        ("T002", {"tags": None}),
+        ("T003", {"tags": ""}),
+        ("T004", {"tags": []}),
+        ("T005", {"tags": ["api"]}),
+        ("T006", {"tags": "api"}),
+    ]:
+        store.create_record("things", rid, data, actor="test")
+
+    assert rids(store.list_records("things", where={"tags": None})) == [
+        "T001",
+        "T002",
+        "T003",
+        "T004",
+    ]
+
+
 def test_list_filters_on_bools(frameworks: Store) -> None:
     assert rids(frameworks.list_records("licences", where={"permissive": True})) == ["L001"]
     assert frameworks.list_records("licences", where={"permissive": False}) == []

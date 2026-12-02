@@ -6,7 +6,7 @@ job and lives in ``watchbook.core.decide``, which this package doesn't import,
 and ``apply_change``, the one record write, in ``watchbook.core.apply`` (ADR 5).
 """
 
-from watchbook.core.filters import check_where
+from watchbook.core.filters import check_where, find_records
 from watchbook.core.history import Entry, history
 from watchbook.core.links import Link, linking_to
 from watchbook.core.lint import lint_register
@@ -23,7 +23,7 @@ from watchbook.core.proposals import (
     recheck,
     shown_confidence,
 )
-from watchbook.core.refused import Problem, Refused
+from watchbook.core.refused import STORE_ERROR_CODES, Problem, Refused, store_error_code
 from watchbook.core.register import Register
 from watchbook.core.undo import propose_undo
 from watchbook.core.validate import (
@@ -37,6 +37,7 @@ from watchbook.core.validate import (
 )
 
 __all__ = [
+    "STORE_ERROR_CODES",
     "Draft",
     "Entry",
     "Evidence",
@@ -53,6 +54,7 @@ __all__ = [
     "check_where",
     "draft_from_json",
     "errors",
+    "find_records",
     "has_value",
     "history",
     "linking_to",
@@ -66,6 +68,7 @@ __all__ = [
     "recheck",
     "shown_confidence",
     "spot_check_report",
+    "store_error_code",
     "validate_record",
     "validate_records",
     "why_not_eligible",

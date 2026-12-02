@@ -23,17 +23,21 @@ from fastmcp.exceptions import ToolError
 from pydantic import Field, WithJsonSchema
 
 from watchbook import __version__
-from watchbook.core import Refused, Register, check_where, draft_from_json, linking_to, propose
+from watchbook.core import (
+    Refused,
+    Register,
+    check_where,
+    draft_from_json,
+    find_records,
+    linking_to,
+    propose,
+    store_error_code,
+)
 from watchbook.core.shapes import claim_json, link_json, proposal_json, record_json
 from watchbook.schema import Project
-from watchbook.schema.codes import ErrorCode
 from watchbook.schema.models import FieldSpec, Table
 from watchbook.store import (
-    StoreBusy,
     StoreError,
-    StoreFormatError,
-    StoreNotFound,
-    VersionConflict,
     open_store,
 )
 from watchbook.store.interface import Origin, ProposalStatus
@@ -66,17 +70,6 @@ PROPOSE = {
     "idempotent_hint": False,
     "open_world_hint": True,
 }
-
-# The store errors a tool reports with their code, as the CLI does (docs/cli.md).
-# A subclass comes before its base.
-STORE_CODES: dict[type[StoreError], ErrorCode] = {
-    StoreNotFound: "store.not_found",
-    StoreBusy: "store.busy",
-    StoreFormatError: "store.format",
-    VersionConflict: "store.conflict",
-    StoreError: "store.error",
-}
-
 
 # A field's value as JSON. The schema says what it can be, as some MCP clients refuse
 # an empty one, but any value gets through, so the engine refuses a wrong one with its code.
@@ -175,15 +168,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         table_spec(table)  # refuses an unknown table
         check_where(schema, table, where or {})
         with opened() as register:
-            if text is not None:
-                found = register.store.search(text, table=table)
-                found = [
-                    r
-                    for r in found
-                    if all(_holds(r.data.get(f), v) for f, v in (where or {}).items())
-                ]
-            else:
-                found = register.store.list_records(table, where=where)
+            found = find_records(register.store, table, where or {}, text)
         shown = found[:limit]
         return {"records": [record_json(r) for r in shown], "more": len(found) > len(shown)}
 
@@ -318,8 +303,7 @@ def _reports_errors[**P, R](tool: Callable[P, R]) -> Callable[P, R]:
         except Refused as refused:
             errors = [problem.as_json() for problem in refused.problems]
         except StoreError as error:
-            code = next(code for kind, code in STORE_CODES.items() if isinstance(error, kind))
-            errors = [{"code": code, "message": str(error)}]
+            errors = [{"code": store_error_code(error), "message": str(error)}]
         # A refusal is an answer to the agent, not a fault in the server.
         raise ToolError(json.dumps({"errors": errors}, ensure_ascii=False), log_level=logging.INFO)
 
@@ -336,12 +320,6 @@ def _client(ctx: Context) -> dict[str, str]:
     if params is None:
         return {}
     return {"client": params.client_info.name, "client_version": params.client_info.version}
-
-
-def _holds(stored: object, wanted: object) -> bool:
-    if wanted is None:
-        return stored in (None, "", [])
-    return stored == wanted or (isinstance(stored, list) and wanted in stored)
 
 
 def _instructions(project: Project) -> str:

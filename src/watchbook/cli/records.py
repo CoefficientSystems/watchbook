@@ -26,6 +26,7 @@ from watchbook.core import (
     Refused,
     Register,
     check_where,
+    find_records,
     history,
     linking_to,
     parse_value,
@@ -95,12 +96,7 @@ def search(
         if table not in register.schema.tables:
             raise UnknownTable(table, register.schema.tables)
         filters = _filters(register, table, where or [])
-        store = register.store
-        if text is not None:
-            found = store.search(text, table=table, include_retired=retired)
-            found = [r for r in found if all(_holds(r.data.get(f), v) for f, v in filters.items())]
-        else:
-            found = store.list_records(table, where=filters, include_retired=retired)
+        found = find_records(register.store, table, filters, text, include_retired=retired)
         name_field = register.schema.tables[table].name_field
     if as_json:
         emit_json({"records": [record_json(r) for r in found]})
@@ -128,12 +124,6 @@ def _filters(register: Register, table: str, where: list[str]) -> dict[str, Any]
             filters[name] = value  # one item, even for a list field
     check_where(register.schema, table, filters)
     return filters
-
-
-def _holds(stored: object, wanted: object) -> bool:
-    if wanted is None:
-        return stored in (None, "", [])
-    return stored == wanted or (isinstance(stored, list) and wanted in stored)
 
 
 @reports_errors()

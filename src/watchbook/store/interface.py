@@ -289,6 +289,7 @@ class Store(Protocol):
         """Records in ``table`` whose fields match every ``where`` entry.
 
         A field matches when it equals the value or, for a list field, holds it.
+        None matches an empty field: absent, null, empty text or an empty list.
         """
         ...
 
