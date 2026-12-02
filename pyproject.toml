@@ -28,6 +28,10 @@ dependencies = [
     "typer>=0.18.0",
 ]
 
+[project.optional-dependencies]
+# The MCP server (`watchbook mcp`); FastMCP brings many packages, so it is opt-in.
+mcp = ["fastmcp>=4.2.6,<5"]
+
 [project.urls]
 Homepage = "https://github.com/CoefficientSystems/watchbook"
 Source = "https://github.com/CoefficientSystems/watchbook"
@@ -65,6 +69,7 @@ addopts = ["--strict-markers", "--strict-config"]
 
 [dependency-groups]
 dev = [
+    "fastmcp>=4.2.6,<5",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.5",

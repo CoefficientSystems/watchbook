@@ -25,6 +25,7 @@ from watchbook.cli.output import (
 from watchbook.core import (
     Refused,
     Register,
+    check_where,
     history,
     linking_to,
     parse_value,
@@ -118,19 +119,14 @@ def _filters(register: Register, table: str, where: list[str]) -> dict[str, Any]
         name = name.strip()
         if not equals:
             raise typer.BadParameter(f"{item!r} isn't FIELD=VALUE", param_hint="--where")
-        if name not in fields:
-            raise Refused.one("record.unknown_field", f"{table} has no field {name!r}", field=name)
-        spec = fields[name]
-        if spec.type == "bool":
-            parsed = parse_value(register, table, name, value)
-            if not isinstance(parsed, bool):
-                message = f"{name} is true or false, not {value!r}"
-                raise Refused.one("record.wrong_type", message, field=name)
-            filters[name] = parsed
-        elif value == "":
+        spec = fields.get(name)
+        if value == "":
             filters[name] = None
+        elif spec is not None and spec.type == "bool":
+            filters[name] = parse_value(register, table, name, value)
         else:
-            filters[name] = value
+            filters[name] = value  # one item, even for a list field
+    check_where(register.schema, table, filters)
     return filters
 
 

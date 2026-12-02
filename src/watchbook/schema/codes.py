@@ -84,6 +84,7 @@ ErrorCode = Literal[
     "import.empty",
     "export.io",
     "export.cell",
+    "mcp.not_installed",
 ]
 
 CODES: frozenset[str] = frozenset(get_args(ErrorCode))

@@ -96,6 +96,28 @@ def test_search_refuses_an_unknown_table_or_field(folder: Path) -> None:
     assert unknown[0]["code"] == "record.unknown_field"
 
 
+def test_search_refuses_a_value_no_record_could_hold(folder: Path) -> None:
+    vocab = failed(folder, "search", "frameworks", "-w", "status=Active", code=Exit.DATA_INVALID)
+    date = failed(
+        folder,
+        "search",
+        "frameworks",
+        "-w",
+        "first_pypi_release=2010/07/21",
+        code=Exit.DATA_INVALID,
+    )
+    derived = failed(
+        folder, "search", "frameworks", "-w", "licence_class=permissive", code=Exit.DATA_INVALID
+    )
+
+    assert vocab[0]["code"] == "record.vocab"
+    assert (
+        vocab[0]["message"] == "where status: 'Active' isn't in the vocab; did you mean 'active'?"
+    )
+    assert date[0]["code"] == "record.date"
+    assert derived[0]["code"] == "record.derived"
+
+
 def test_get_shows_the_record_its_links_claims_and_pending_proposals(folder: Path) -> None:
     proposal = propose_summary(folder)
 
@@ -827,5 +849,6 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "export",
         "snapshot",
         "restore",
+        "mcp",
         "init",
     ]

@@ -4,6 +4,16 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- `watchbook mcp`, an MCP server over stdio for chat agents, built on FastMCP 4 and installed with the `mcp` extra (`watchbook[mcp]`). Read tools: `list_tables`, `describe_table`, `search_records`, `get_record` and `get_proposals`. Propose tools: `propose_change`, `propose_record` and `propose_retire`. No tool accepts, rejects, edits or deletes. Tool descriptions list each table's fields, vocabularies and which fields need evidence, from the schema. Results use the same JSON as the CLI, refusals the same error codes. Proposals record the MCP client's name and version in `proposer_meta`. The server can also be mounted in an ASGI app. Without the extra, `watchbook mcp` fails with the new error code `mcp.not_installed`.
+- `watchbook init` writes an `.mcp.json` entry that starts `watchbook mcp`, unless the folder already has one.
+- The store's `list_proposals` filters by `origin`, `run`, `confidence` and `quote_result` too.
+
+### Changed
+
+- `watchbook search --where` refuses a value no record could hold, with exit code 4, rather than listing nothing: a word outside the field's vocab (`record.vocab`), a date that isn't `YYYY-MM-DD` (`record.date`) or a derived field (`record.derived`). It already refused a bool that wasn't true or false. An empty value for a bool field now matches an empty field, as it does for every other field.
+
 ## [0.1.0a2] - 2026-12-01
 
 ### Fixed

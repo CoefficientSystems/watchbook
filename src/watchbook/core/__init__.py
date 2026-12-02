@@ -6,6 +6,7 @@ job and lives in ``watchbook.core.decide``, which this package doesn't import,
 and ``apply_change``, the one record write, in ``watchbook.core.apply`` (ADR 5).
 """
 
+from watchbook.core.filters import check_where
 from watchbook.core.history import Entry, history
 from watchbook.core.links import Link, linking_to
 from watchbook.core.lint import lint_register
@@ -49,6 +50,7 @@ __all__ = [
     "SpotCheckReport",
     "Violation",
     "check_value",
+    "check_where",
     "draft_from_json",
     "errors",
     "has_value",

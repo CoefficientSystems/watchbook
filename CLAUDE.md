@@ -13,7 +13,7 @@ uv run pytest
 
 ## Layout
 
-`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; and `io` has the YAML snapshot and the XLSX import and export. `mcp`, `web` and `skills` are empty placeholders until the v0.1 stories fill them.
+`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; and `mcp` has the MCP server. `web` and `skills` are empty placeholders until the v0.1 stories fill them.
 
 ```
 src/watchbook/
