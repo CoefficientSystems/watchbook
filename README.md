@@ -4,7 +4,7 @@ Watchbook keeps a research register true over time. A register is a set of typed
 
 > **Developer preview (0.1.0a1).** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. Not there yet: the MCP server, the review UI (`watchbook serve`) and the bundled agent skills, all due in v0.1. Formats and commands may still change.
 
-See also the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) and the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md).
+See also the [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md), the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) and the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md). Bugs and ideas are welcome as [issues](https://github.com/CoefficientSystems/watchbook/issues/new/choose).
 
 ## Install
 

@@ -25,6 +25,12 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 - Never copy code from projects under copyleft licences (for example AGPL or GPL) or from code owned by a third party, such as work written for a client who owns it. Ideas are fine; reimplement them from scratch.
 - If you are unsure whether something can come in, ask in the issue before you write it.
 
+## How we plan
+
+- **Issues are the way in.** Bugs, questions and ideas all start as a [GitHub issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose). We reply on the issue itself and close it there with a reason.
+- **The [roadmap](ROADMAP.md) is directional.** It says what we're working on now and what comes next, without dates.
+- **The maintainers plan their own work in an internal tracker.** A pull request may mention an internal reference (`WB-12`); its description still says in plain words what it changes and why.
+
 ## Development
 
 You need [uv](https://docs.astral.sh/uv/). Then:
