@@ -12,7 +12,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
-- `watchbook search --where` refuses a value no record could hold, with exit code 4, rather than listing nothing: a word outside the field's vocab (`record.vocab`), a date that isn't `YYYY-MM-DD` (`record.date`) or a derived field (`record.derived`). It already refused a bool that wasn't true or false. An empty value for a bool field now matches an empty field, as it does for every other field.
+- `watchbook search --where` refuses a derived field (`record.derived`), which no record stores, with exit code 4, rather than listing nothing. It already refused a bool that wasn't true or false. A value outside the vocab or a date that isn't `YYYY-MM-DD` is still searched for, since an imported or restored record can hold it. An empty value for a bool field now matches an empty field, as it does for every other field.
 
 ## [0.1.0a2] - 2026-12-01
 

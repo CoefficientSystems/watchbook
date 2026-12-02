@@ -1,8 +1,11 @@
 """Checking a search's field filters, for ``watchbook search`` and the MCP server alike.
 
-A filter that no stored value could match (a word outside the vocab, a date
-that isn't YYYY-MM-DD, a derived field) is refused rather than answered with
-an empty list, which a caller can't tell from "nothing matches".
+A filter that no stored value could match (an unknown or derived field, a
+value of the wrong type) is refused rather than answered with an empty list,
+which a caller can't tell from "nothing matches". A value of the right type
+that breaks the field's other rules (outside the vocab, not a YYYY-MM-DD day,
+over max_len) is searched for: seed import, restore and schema changes leave
+such values in the register, and lint asks people to find and fix them.
 """
 
 from collections.abc import Mapping
@@ -15,7 +18,7 @@ from watchbook.store.interface import JSON
 
 
 def check_where(schema: Schema, table: str, where: Mapping[str, JSON]) -> None:
-    """Refuse filters on ``table`` that name no field or hold a value the field can't hold.
+    """Refuse filters on ``table`` naming no field or a derived one, or of the wrong type.
 
     Each filter is a field and one value, as the store's ``list_records`` takes
     it: a list field matches when it holds the value, so the value is one item;
@@ -44,7 +47,9 @@ def check_where(schema: Schema, table: str, where: Mapping[str, JSON]) -> None:
         else:
             found = [("record.wrong_type", f"{value!r} should be one item of the list, as text")]
         problems += [
-            Problem(code, f"where {name}: {message}", field=name) for code, message in found
+            Problem(code, f"where {name}: {message}", field=name)
+            for code, message in found
+            if code == "record.wrong_type"
         ]
     if problems:
         raise Refused(problems)
