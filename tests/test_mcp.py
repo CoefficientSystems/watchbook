@@ -167,15 +167,27 @@ def test_search_refuses_a_value_no_record_could_hold(register: Register) -> None
     assert refused(register, "search_records", table="frameworks", where={"name": 3}) == [
         "record.wrong_type"
     ]
-    assert refused(register, "search_records", table="frameworks", where={"status": "Active"}) == [
-        "record.vocab"
-    ]
     assert refused(register, "search_records", table="licences", where={"permissive": "true"}) == [
         "record.wrong_type"
     ]
     assert refused(
         register, "search_records", table="frameworks", where={"licence_class": "permissive"}
     ) == ["record.derived"]
+
+
+def test_search_finds_a_seeded_value_that_breaks_the_schema(register: Register) -> None:
+    # The seed import keeps a value outside the vocab, and lint asks people to find it.
+    store = register.store
+    seed = [
+        (r.table, r.rid, {**r.data, "status": "Active"} if r.rid == "F001" else r.data)
+        for table in ("licences", "frameworks", "releases")
+        for r in store.list_records(table)
+    ]
+    store.replace_seed(seed, actor="preethi")
+
+    found = call(register, "search_records", table="frameworks", where={"status": "Active"})
+
+    assert [r["id"] for r in found["records"]] == ["F001"]
 
 
 def test_get_record_gives_values_claims_links_and_field_rules(register: Register) -> None:

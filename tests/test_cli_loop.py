@@ -96,26 +96,20 @@ def test_search_refuses_an_unknown_table_or_field(folder: Path) -> None:
     assert unknown[0]["code"] == "record.unknown_field"
 
 
-def test_search_refuses_a_value_no_record_could_hold(folder: Path) -> None:
-    vocab = failed(folder, "search", "frameworks", "-w", "status=Active", code=Exit.DATA_INVALID)
-    date = failed(
-        folder,
-        "search",
-        "frameworks",
-        "-w",
-        "first_pypi_release=2010/07/21",
-        code=Exit.DATA_INVALID,
-    )
+def test_search_refuses_a_derived_field(folder: Path) -> None:
     derived = failed(
         folder, "search", "frameworks", "-w", "licence_class=permissive", code=Exit.DATA_INVALID
     )
 
-    assert vocab[0]["code"] == "record.vocab"
-    assert (
-        vocab[0]["message"] == "where status: 'Active' isn't in the vocab; did you mean 'active'?"
-    )
-    assert date[0]["code"] == "record.date"
     assert derived[0]["code"] == "record.derived"
+
+
+def test_search_looks_for_a_value_that_breaks_the_schema(folder: Path) -> None:
+    # Seed import and restore keep such values, and lint asks people to find them.
+    vocab = ok_json(folder, "search", "frameworks", "-w", "status=Active")
+    date = ok_json(folder, "search", "frameworks", "-w", "first_pypi_release=2010/07/21")
+
+    assert (vocab["records"], date["records"]) == ([], [])
 
 
 def test_get_shows_the_record_its_links_claims_and_pending_proposals(folder: Path) -> None:
