@@ -1448,7 +1448,6 @@ mcp = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "fastmcp" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "ruff" },
@@ -1471,7 +1470,6 @@ provides-extras = ["mcp"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fastmcp", specifier = ">=4.2.6,<5" },
     { name = "pyright", specifier = ">=1.1.414" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.5" },
