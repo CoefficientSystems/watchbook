@@ -346,7 +346,7 @@ def test_derived_unknown_fields_and_unknown_tables_are_warned(
         "table 'gone' isn't in the schema, so its records aren't exported; "
         "they stay in the store and the snapshot",
         "frameworks.licence_class is derived, so its column isn't exported until "
-        "derived rules are computed (WB-7)",
+        "derived rules are supported",
         "frameworks: fields 'old_field' aren't in the schema, so they aren't exported; "
         "they stay in the store and the snapshot",
     ]
@@ -445,7 +445,7 @@ def test_export_writes_the_workbook_then_the_snapshot(project: Project, tmp_path
         "records": {"licences": 4, "frameworks": 8, "releases": 10},
         "warnings": [
             "frameworks.licence_class is derived, so its column isn't exported until "
-            "derived rules are computed (WB-7)"
+            "derived rules are supported"
         ],
         "snapshot": str(project.root / "snapshot"),
     }

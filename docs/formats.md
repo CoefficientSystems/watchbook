@@ -113,7 +113,7 @@ Each table is one sheet, named by its `label`. The first row holds headers, and 
 - **Headers.** A field's default header is its name with underscores turned into spaces and the first letter capitalised (`first_pypi_release` becomes `First pypi release`). Export writes the first entry of `headers` if there is one, otherwise the default. Import matches headers without regard to case, accepting the default and every entry in `headers`. Within one table, no two fields may accept the same header (ignoring case), and none may be `ID`.
 - **Multi-value cells** (multienum, multilink) are comma-separated.
 - **Link cells.** Export writes the linked record's `name_field` value when that field is `unique` in its table, otherwise its ID. It also writes the ID when the name wouldn't name that record on import: a name two records share, a name that is another record's ID, or a name with a comma in a multilink cell. Import accepts either a unique name or an ID.
-- **Derived columns** are written on export with their computed values, and ignored on import. Until derived rules are computed (WB-7), export leaves them out, with a warning.
+- **Derived columns** are written on export with their computed values, and ignored on import. Until derived rules are supported, export leaves them out, with a warning.
 
 ## Export
 

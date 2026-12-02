@@ -240,7 +240,7 @@ class _Writer:
             if field.derived:
                 self.warnings.append(
                     f"{table}.{name} is derived, so its column isn't exported until "
-                    "derived rules are computed (WB-7)"
+                    "derived rules are supported"
                 )
         unknown = sorted(
             {key for record in self.live[table] for key in record.data} - set(spec.fields)

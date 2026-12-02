@@ -34,7 +34,7 @@ def export_command(
 
     The workbook has a cover sheet (About), one sheet per table and a hidden
     sheet of dropdown values (Lists); docs/formats.md describes it. Derived
-    columns wait for derived rules (WB-7). Then the snapshot is written, if
+    columns are left out until derived rules are supported. Then the snapshot is written, if
     export.snapshot_after_export is on.
 
     With --json, data holds: file, the workbook written; records, the live
