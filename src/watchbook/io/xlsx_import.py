@@ -137,7 +137,7 @@ def read_workbook(
     if header_row < 1:
         raise ValueError("header_row counts from 1")
     path = path.absolute()
-    workbook = _open(path)
+    workbook = open_workbook(path)
     try:
         return _Reader(project.schema, path, header_row).read(workbook, sheets or {})
     finally:
@@ -243,7 +243,8 @@ def _target(folder: str, target: str) -> str:
     return posixpath.normpath(posixpath.join(folder, target))
 
 
-def _open(path: Path) -> Workbook:
+def open_workbook(path: Path) -> Workbook:
+    """Open an XLSX file to read, or raise ImportFailed with `import.unreadable`."""
     # Read-only: a normal load creates a cell for every position visited, so one
     # styled cell in the last column makes reading a few rows take minutes.
     # Formulas are read as formulas, not their cached values, so they can be refused:

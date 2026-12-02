@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from openpyxl import Workbook
 from typer.testing import CliRunner
 
 import watchbook.init
@@ -121,3 +122,72 @@ def test_folders_init_made_are_removed_when_it_fails(
     with pytest.raises(StoreError, match="disk full"):
         init_project(tmp_path / "a" / "b", "b")
     assert files_in(tmp_path) == set()
+
+
+EXAMPLE_XLSX = Path(__file__).parents[1] / "examples" / "frameworks" / "frameworks.xlsx"
+
+
+def test_from_xlsx_drafts_a_schema_the_workbook_imports_into(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["init", str(tmp_path), "--from-xlsx", str(EXAMPLE_XLSX)])
+    assert result.exit_code == 0, result.output
+    check = runner.invoke(app, ["schema", "check", "-p", str(tmp_path)])
+    assert check.stdout == f"{tmp_path.name}: schema OK, 3 tables in 1 schema file\n"
+    imported = runner.invoke(app, ["import", str(EXAMPLE_XLSX), "-p", str(tmp_path)])
+    assert imported.exit_code == 0, imported.output
+
+    tables = load_project(tmp_path).schema.tables
+    assert tables["licences"].id_pattern == "L{n:03}"
+    assert tables["releases"].id_pattern == "R{n:04}"
+    assert tables["frameworks"].name_field == "framework"
+    fields = tables["frameworks"].fields
+    assert (fields["licence"].type, fields["licence"].to) == ("link", "licences")
+    assert (fields["tags"].type, fields["tags"].vocab) == (
+        "multienum",
+        ["full-stack", "micro", "api", "async"],
+    )
+    assert fields["first_pypi_release"].type == "date"
+    assert fields["repository"].type == "url"
+    assert tables["licences"].fields["permissive"].type == "bool"
+
+
+def test_from_xlsx_reads_awkward_headers_into_a_valid_schema(tmp_path: Path) -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.title = "Things"
+    sheet.append(["Name!", "Name 2", "1st seen", None, "name!", "Count", "id."])
+    sheet.append(["a", "x", "2026-01-01", "ignored", "dup", 3, "q"])
+    sheet.append(["b", "y", "2026-01-02", None, None, 4, "r"])
+    other = workbook.create_sheet("Thongs")  # same first letter, and no IDs
+    other.append(["Label"])
+    other.append(["one"])
+    workbook.create_sheet("About").append(["Not a table"])
+    workbook.save(path := tmp_path / "book.xlsx")
+
+    result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path)])
+    assert result.exit_code == 0, result.output
+    tables = load_project(tmp_path / "p").schema.tables
+    assert list(tables) == ["things", "thongs"]
+    things = tables["things"]
+    assert list(things.fields) == ["name", "name_2", "field_1st_seen", "count", "id_2"]
+    assert things.field_for_header("Name!") == "name"
+    assert things.field_for_header("Name 2") == "name_2"
+    assert things.fields["count"].type == "text"
+    assert {things.id_pattern, tables["thongs"].id_pattern} == {"T{n:03}", "H{n:03}"}
+
+
+def test_from_xlsx_refuses_an_existing_schema(tmp_path: Path) -> None:
+    schema = tmp_path / "schema" / "register.yaml"
+    schema.parent.mkdir()
+    schema.write_text("mine\n")
+    assert errors(["init", str(tmp_path), "--from-xlsx", str(EXAMPLE_XLSX)]) == ["project.exists"]
+    assert files_in(tmp_path) == {"schema", "schema/register.yaml"}
+
+
+def test_from_xlsx_refuses_a_workbook_it_cant_read(tmp_path: Path) -> None:
+    (bad := tmp_path / "bad.xlsx").write_text("not a workbook")
+    assert errors(["init", str(tmp_path / "p"), "--from-xlsx", str(bad)]) == ["import.unreadable"]
+    empty = Workbook()
+    empty.save(blank := tmp_path / "blank.xlsx")
+    assert errors(["init", str(tmp_path / "p"), "--from-xlsx", str(blank)]) == ["import.sheet"]
+    assert files_in(tmp_path) == {"bad.xlsx", "blank.xlsx"}

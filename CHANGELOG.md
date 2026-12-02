@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- `watchbook init --from-xlsx FILE` drafts the schema from a workbook: a table per sheet and a field per header, with the ID pattern read from the `ID` column and types guessed from the cells. The draft passes `watchbook schema check`, and `watchbook import` reads the same workbook into it.
+
 ## [0.1.0a2] - 2026-12-01
 
 ### Fixed
