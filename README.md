@@ -39,7 +39,7 @@ To start a register of your own, run `watchbook init my-register`, edit `my-regi
 You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run watchbook --version
 uv run pytest
 ```
