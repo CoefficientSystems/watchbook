@@ -18,7 +18,7 @@ import typer
 
 from watchbook.core import Refused, Violation
 from watchbook.evidence.recorded import RecordedPagesUnreadable
-from watchbook.io.xlsx_import import ImportFailed
+from watchbook.io.xlsx_import import ImportFailed, ImportInvalid
 from watchbook.schema import Problem, Project, ProjectNotFoundError, SchemaError
 from watchbook.schema.codes import REFUSED_INPUT, ErrorCode
 from watchbook.schema.loader import CONFIG_FILE
@@ -139,6 +139,8 @@ def reports_errors[**P, R](
                 fail(as_json, refusal_exit(refused), problems)
             except ImportFailed as error:  # carries its own code
                 fail(as_json, Exit.ERROR, [{"code": error.code, "message": str(error)}])
+            except ImportInvalid as error:
+                fail_on_problems(as_json, error.problems, Exit.DATA_INVALID)
             except tuple(codes) as error:
                 code = next(code for kind, code in codes.items() if isinstance(error, kind))
                 fail(as_json, Exit.ERROR, [{"code": code, "message": str(error)}])

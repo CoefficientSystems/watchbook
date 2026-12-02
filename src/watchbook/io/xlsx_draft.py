@@ -13,9 +13,7 @@ refines it with the user.
 import datetime
 import re
 from dataclasses import dataclass, field
-from itertools import chain
 from pathlib import Path
-from string import ascii_uppercase
 from typing import Any, ClassVar, cast
 
 import yaml
@@ -29,8 +27,6 @@ from watchbook.schema.models import ID_HEADER, default_header, is_reserved_sheet
 VOCAB_MAX = 12
 # Text longer than this, or over several lines, is longtext.
 TEXT_MAX = 120
-# The width of a generated id_pattern, for a sheet with no IDs to read it from.
-ID_WIDTH = 3
 
 ID = re.compile(r"([A-Z]+)([0-9]+)")
 NOT_NAME = re.compile(r"[^a-z0-9]+")
@@ -51,10 +47,10 @@ class _Column:
 class _Sheet:
     label: str
     name: str
-    ids: list[str]
+    ids: list[str] | None  # None when the sheet has no ID column
     columns: list[_Column]
     prefix: str = ""
-    width: int = ID_WIDTH
+    width: int = 0
     name_column: _Column | None = None
     keys: set[str] = field(default_factory=set[str])  # what a link cell may name
 
@@ -83,7 +79,7 @@ def draft_schema(path: Path) -> str:
     _set_prefixes(sheets)
     for sheet in sheets:
         sheet.name_column = next((c for c in sheet.columns if _names_records(c)), None)
-        sheet.keys = set(sheet.ids)
+        sheet.keys = set(sheet.ids or [])
         if sheet.name_column is not None:
             sheet.keys |= {str(value) for value in sheet.name_column.values}
 
@@ -130,7 +126,7 @@ def _read(worksheet: ReadOnlyWorksheet, taken: set[str]) -> _Sheet | None:
     if not columns:
         return None
     label = worksheet.title
-    return _Sheet(label, _unique(_snake(label, "table"), taken.__contains__), ids or [], columns)
+    return _Sheet(label, _unique(_snake(label, "table"), taken.__contains__), ids, columns)
 
 
 def _text(cell: object) -> str:
@@ -159,29 +155,33 @@ def _unique(name: str, taken: Any) -> str:
 
 
 def _set_prefixes(sheets: list[_Sheet]) -> None:
-    """Give each sheet an ID prefix that no other's starts with, read from its IDs if it can."""
-    used: list[str] = []
-
-    def free(prefix: str) -> bool:
-        return not any(p.startswith(prefix) or prefix.startswith(p) for p in used)
-
+    """Read each sheet's ID prefix and width from its IDs, or raise ImportFailed."""
+    used: dict[str, str] = {}  # prefix: the sheet it is read from
     for sheet in sheets:
+        if sheet.ids is None:
+            message = f"sheet {sheet.label} has no ID column: add one headed ID"
+            raise ImportFailed("import.header", message)
         found = [ID.fullmatch(i) for i in sheet.ids]
+        bad = next((i for i, m in zip(sheet.ids, found, strict=True) if m is None), None)
         prefixes = {m.group(1) for m in found if m}
-        if sheet.ids and all(found) and len(prefixes) == 1 and free(prefix := prefixes.pop()):
-            sheet.prefix = prefix
-            sheet.width = min(len(m.group(2)) for m in found if m)
-            used.append(prefix)
-    for sheet in sheets:
-        if sheet.prefix:
-            continue
-        # The name's own letters first, then any letter, then any pair: once T is
-        # taken nothing starting with T is free, so a longer prefix can't help.
-        letters = re.sub("[^A-Z]", "", sheet.name.upper())
-        pairs = (a + b for a in ascii_uppercase for b in ascii_uppercase)
-        candidates = chain(letters, ascii_uppercase, pairs)
-        sheet.prefix = next(c for c in candidates if free(c))
-        used.append(sheet.prefix)
+        if not sheet.ids or bad is not None or len(prefixes) > 1:
+            example = f"; found {bad!r}" if bad is not None else ""
+            message = (
+                f"sheet {sheet.label} needs IDs of capital letters then digits, "
+                f"all with one prefix, such as F001{example}"
+            )
+            raise ImportFailed("import.id", message)
+        prefix = prefixes.pop()
+        for other, label in used.items():
+            if other.startswith(prefix) or prefix.startswith(other):
+                message = (
+                    f"sheet {sheet.label}'s ID prefix {prefix} overlaps sheet {label}'s "
+                    f"{other}: no prefix may start another"
+                )
+                raise ImportFailed("import.id", message)
+        sheet.prefix = prefix
+        sheet.width = min(len(m.group(2)) for m in found if m)
+        used[prefix] = sheet.label
 
 
 def _names_records(column: _Column) -> bool:
@@ -212,7 +212,8 @@ def _field(column: _Column, sheet: _Sheet, sheets: list[_Sheet]) -> dict[str, An
     spec: dict[str, Any] = _type(column, sheet, sheets)
     if values and len(values) == len(column.cells):
         spec["required"] = True
-    if spec["type"] in ("text", "url") and len(values) > 1 and len(set(values)) == len(values):
+    distinct = len(values) > 1 and len(set(values)) == len(values)
+    if column is sheet.name_column or (spec["type"] in ("text", "url") and distinct):
         spec["unique"] = True
     spec["description"] = f"Drafted from the column {column.header}. Say what it holds."
     if default_header(column.name).casefold() != column.header.casefold():

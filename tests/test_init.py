@@ -155,25 +155,102 @@ def test_from_xlsx_reads_awkward_headers_into_a_valid_schema(tmp_path: Path) -> 
     sheet = workbook.active
     assert sheet is not None
     sheet.title = "Things"
-    sheet.append(["Name!", "Name 2", "1st seen", None, "name!", "Count", "id."])
-    sheet.append(["a", "x", "2026-01-01", "ignored", "dup", 3, "q"])
-    sheet.append(["b", "y", "2026-01-02", None, None, 4, "r"])
-    other = workbook.create_sheet("Thongs")  # same first letter, and no IDs
-    other.append(["Label"])
-    other.append(["one"])
+    sheet.append(["ID", "Name!", "Name 2", "1st seen", None, "id."])
+    sheet.append(["T001", "a", "x", "2026-01-01", "ignored", "q"])
+    sheet.append(["T002", "b", "y", "2026-01-02", None, "r"])
     workbook.create_sheet("About").append(["Not a table"])
     workbook.save(path := tmp_path / "book.xlsx")
 
     result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path)])
     assert result.exit_code == 0, result.output
-    tables = load_project(tmp_path / "p").schema.tables
-    assert list(tables) == ["things", "thongs"]
-    things = tables["things"]
-    assert list(things.fields) == ["name", "name_2", "field_1st_seen", "count", "id_2"]
+    things = load_project(tmp_path / "p").schema.tables["things"]
+    assert list(things.fields) == ["name", "name_2", "field_1st_seen", "id_2"]
     assert things.field_for_header("Name!") == "name"
     assert things.field_for_header("Name 2") == "name_2"
-    assert things.fields["count"].type == "text"
-    assert {things.id_pattern, tables["thongs"].id_pattern} == {"T{n:03}", "H{n:03}"}
+    imported = runner.invoke(app, ["import", str(path), "-p", str(tmp_path / "p")])
+    assert imported.exit_code == 0, imported.output
+
+
+@pytest.mark.parametrize(
+    ("rows", "code"),
+    [
+        ([["ID", "Name", "NAME"], ["T001", "a", "b"]], "import.header"),
+        ([["ID", "Name", "Kind"], ["T001", "a", "k"], ["T002", "b", None]], "import.cell"),
+    ],
+    ids=["headers differing in case", "merged cell"],
+)
+def test_from_xlsx_refuses_a_workbook_import_would_refuse(
+    tmp_path: Path, rows: list[list[object]], code: str
+) -> None:
+    workbook = Workbook()
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.title = "Things"
+    for row in rows:
+        sheet.append(row)
+    if code == "import.cell":
+        sheet.merge_cells("C2:C3")
+    workbook.save(path := tmp_path / "book.xlsx")
+
+    result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path), "--json"])
+
+    assert result.exit_code == 4
+    assert code in [error["code"] for error in json.loads(result.stdout)["errors"]]
+    assert not (tmp_path / "p").exists()
+
+
+@pytest.mark.parametrize(
+    ("sheets", "code", "message"),
+    [
+        ({"Things": [["Name"], ["a"]]}, "import.header", "sheet Things has no ID column"),
+        ({"Things": [["ID", "Name"], ["f001", "a"]]}, "import.id", "found 'f001'"),
+        (
+            {"A": [["ID", "N"], ["F001", "a"]], "B": [["ID", "N"], ["FX001", "b"]]},
+            "import.id",
+            "sheet B's ID prefix FX overlaps sheet A's F",
+        ),
+    ],
+    ids=["no ID column", "lower-case IDs", "overlapping prefixes"],
+)
+def test_from_xlsx_refuses_a_sheet_without_usable_ids(
+    tmp_path: Path, sheets: dict[str, list[list[object]]], code: str, message: str
+) -> None:
+    workbook = Workbook()
+    for title, rows in sheets.items():
+        sheet = workbook.create_sheet(title)
+        for row in rows:
+            sheet.append(row)
+    del workbook["Sheet"]  # the empty sheet every new workbook starts with
+    workbook.save(path := tmp_path / "book.xlsx")
+
+    result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path), "--json"])
+
+    assert result.exit_code == 1
+    [error] = json.loads(result.stdout)["errors"]
+    assert error["code"] == code
+    assert message in error["message"]
+    assert not (tmp_path / "p").exists()
+
+
+def test_from_xlsx_links_by_name_to_a_one_row_sheet(tmp_path: Path) -> None:
+    workbook = Workbook()
+    statuses = workbook.active
+    assert statuses is not None
+    statuses.title = "Statuses"
+    statuses.append(["ID", "Name"])
+    statuses.append(["S001", "open"])
+    items = workbook.create_sheet("Items")
+    items.append(["ID", "Title", "Status"])
+    items.append(["I001", "x", "open"])
+    items.append(["I002", "y", "open"])
+    workbook.save(path := tmp_path / "book.xlsx")
+
+    assert (
+        runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path)]).exit_code == 0
+    )
+    imported = runner.invoke(app, ["import", str(path), "-p", str(tmp_path / "p"), "--json"])
+
+    assert json.loads(imported.stdout)["data"]["lint"] == []
 
 
 def test_from_xlsx_refuses_an_existing_schema(tmp_path: Path) -> None:

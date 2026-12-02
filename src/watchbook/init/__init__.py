@@ -11,6 +11,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from watchbook.io.xlsx_draft import draft_schema
+from watchbook.io.xlsx_import import read_workbook
 from watchbook.schema import Project, load_project
 from watchbook.schema.loader import CONFIG_FILE
 from watchbook.store import open_store
@@ -31,9 +32,9 @@ def init_project(
     The schema is a placeholder, or with ``from_xlsx`` a draft read from that
     workbook. Returns the project and the files made. A ``schema/register.yaml``
     already there is kept, unless ``from_xlsx`` is given, which refuses it.
-    Raises ProjectExistsError, ImportFailed if the workbook can't be drafted
-    from, OSError if a file can't be written, SchemaError if the schema is
-    invalid, and StoreError.
+    Raises ProjectExistsError, ImportFailed or ImportInvalid for the workbook,
+    OSError if a file can't be written, SchemaError if the schema is invalid,
+    and StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
     if config.exists(follow_symlinks=False):
@@ -48,6 +49,8 @@ def init_project(
         if not schema.exists(follow_symlinks=False):
             made.append(_write(schema, schema_text, undo))
         project = load_project(folder)
+        if from_xlsx is not None:
+            read_workbook(project, from_xlsx)
         store = Path(str(parse_store_url(project.store_url).database))
         if not store.exists():
             _mkdir(store.parent, undo)
