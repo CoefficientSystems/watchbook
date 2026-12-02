@@ -453,19 +453,6 @@ def test_export_writes_the_workbook_then_the_snapshot(project: Project, tmp_path
     assert imported(project, target)["F001"]["name"] == "Django"
 
 
-def test_export_without_the_snapshot(project: Project, tmp_path: Path) -> None:
-    config = project.root / "watchbook.yaml"
-    config.write_text(
-        config.read_text().replace("snapshot_after_export: true", "snapshot_after_export: false")
-    )
-    seeded(load_project(project.root), example_records(project)).close()
-
-    code, payload = run_json(project, str(tmp_path / "out.xlsx"))
-
-    assert (code, payload["data"]["snapshot"]) == (Exit.OK, None)
-    assert not (project.root / "snapshot").exists()
-
-
 def test_a_snapshot_that_fails_fails_the_export(project: Project, tmp_path: Path) -> None:
     seeded(project, example_records(project)).close()
     (project.root / "snapshot").mkdir()

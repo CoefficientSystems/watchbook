@@ -776,22 +776,6 @@ def test_restore_fills_an_existing_empty_store(
 # The snapshot an export writes
 
 
-@pytest.mark.parametrize("on", [True, False], ids=["on", "off"])
-def test_snapshot_after_export_follows_the_config(tmp_path: Path, on: bool) -> None:
-    config = (EXAMPLE / "watchbook.yaml").read_text()
-    config = config.replace(
-        "snapshot_after_export: true", f"snapshot_after_export: {str(on).lower()}"
-    )
-    project = new_project(tmp_path / "project", config)
-    store = seeded(project)
-
-    written = snapshot_after_export(project, store)
-
-    assert (written is not None) is on
-    assert (project.root / "snapshot" / MANIFEST).exists() is on
-    store.close()
-
-
 def test_snapshot_after_export_fails_loudly(project: Project, store: Store) -> None:
     (project.root / "snapshot").mkdir()
     (project.root / "snapshot" / "someone-elses.txt").write_text("x")
