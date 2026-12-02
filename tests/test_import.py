@@ -6,6 +6,7 @@ with its sheet, row and header. Workbooks are built here with openpyxl, so no
 binary fixture hides what a test is about.
 """
 
+import dataclasses
 import datetime
 import getpass
 import json
@@ -26,7 +27,7 @@ from openpyxl.styles import Font
 from typer.testing import CliRunner, Result
 
 from watchbook.cli import app, importer
-from watchbook.cli.output import Exit
+from watchbook.cli.output import Exit, person
 from watchbook.io.xlsx_import import (
     Column,
     ImportFailed,
@@ -904,6 +905,15 @@ def run_json(project: Path, *args: str) -> tuple[int, dict[str, Any]]:
 
 def store_file(project: Path) -> Path:
     return project / "data" / "watchbook.db"
+
+
+def test_the_configured_reviewer_comes_before_the_os_user() -> None:
+    review = PROJECT.config.review.model_copy(update={"reviewer": "Human"})
+    project = dataclasses.replace(
+        PROJECT, config=PROJECT.config.model_copy(update={"review": review})
+    )
+
+    assert person(project, "importing") == "Human"
 
 
 def test_import_seeds_the_register_as_one_event(project: Path) -> None:

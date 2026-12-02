@@ -11,7 +11,7 @@ import stat
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import closing
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -774,6 +774,17 @@ def test_restore_fills_an_existing_empty_store(
 
 
 # The snapshot an export writes
+
+
+@pytest.mark.parametrize("on", [True, False], ids=["on", "off"])
+def test_snapshot_after_export_follows_the_config(project: Project, store: Store, on: bool) -> None:
+    export = project.config.export.model_copy(update={"snapshot_after_export": on})
+    project = replace(project, config=project.config.model_copy(update={"export": export}))
+
+    written = snapshot_after_export(project, store)
+
+    assert (written is not None) is on
+    assert (project.root / "snapshot" / MANIFEST).exists() is on
 
 
 def test_snapshot_after_export_fails_loudly(project: Project, store: Store) -> None:

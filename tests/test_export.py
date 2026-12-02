@@ -7,6 +7,7 @@ Workbooks are read back with openpyxl and import, never compared as bytes,
 because compressed bytes vary between zlib builds.
 """
 
+import dataclasses
 import datetime
 import io
 import json
@@ -26,6 +27,7 @@ from typer.testing import CliRunner
 import watchbook
 from watchbook import __version__
 from watchbook.cli import app
+from watchbook.cli import export as export_command
 from watchbook.cli.output import Exit
 from watchbook.io import xlsx_export
 from watchbook.io.xlsx_export import (
@@ -451,6 +453,20 @@ def test_export_writes_the_workbook_then_the_snapshot(project: Project, tmp_path
     }
     assert (project.root / "snapshot" / "snapshot.yaml").is_file()
     assert imported(project, target)["F001"]["name"] == "Django"
+
+
+def test_export_without_the_snapshot(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
+    export = project.config.export.model_copy(update={"snapshot_after_export": False})
+    config = project.config.model_copy(update={"export": export})
+    monkeypatch.setattr(
+        export_command, "load_project", lambda _: dataclasses.replace(project, config=config)
+    )
+    seeded(project, example_records(project)).close()
+
+    code, payload = run_json(project, str(project.root / "out.xlsx"))
+
+    assert (code, payload["data"]["snapshot"]) == (Exit.OK, None)
+    assert not (project.root / "snapshot").exists()
 
 
 def test_a_snapshot_that_fails_fails_the_export(project: Project, tmp_path: Path) -> None:
