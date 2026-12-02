@@ -20,7 +20,7 @@ from typing import Annotated, Any, NotRequired, TypedDict, get_args
 import httpx
 from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
-from pydantic import WithJsonSchema
+from pydantic import Field, WithJsonSchema
 
 from watchbook import __version__
 from watchbook.core import Refused, Register, check_where, draft_from_json, linking_to, propose
@@ -170,7 +170,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         table: str,
         where: dict[str, FieldValue] | None = None,
         text: str | None = None,
-        limit: int = SEARCH_LIMIT,
+        limit: Annotated[int, Field(ge=1)] = SEARCH_LIMIT,
     ) -> dict[str, Any]:
         table_spec(table)  # refuses an unknown table
         check_where(schema, table, where or {})
@@ -184,7 +184,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
                 ]
             else:
                 found = register.store.list_records(table, where=where)
-        shown = found[: max(limit, 0)]
+        shown = found[:limit]
         return {"records": [record_json(r) for r in shown], "more": len(found) > len(shown)}
 
     @server.tool(
