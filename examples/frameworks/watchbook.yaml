@@ -4,3 +4,14 @@ name: "frameworks"
 store: sqlite:///data/watchbook.db
 schema:
   - schema/*.yaml
+rules: rules                       # a Python module importable from the project root
+style: style.md                    # shown to agents by the skills; not parsed
+evidence:
+  timeout_seconds: 20
+  max_bytes: 5000000
+review:
+  reviewer: null                   # default: the OS user name
+  spot_check_rate: 0.1
+export:
+  default: xlsx
+  snapshot_after_export: true
