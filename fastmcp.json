@@ -1,0 +1,13 @@
+{
+  "$schema": "https://gofastmcp.com/public/schemas/fastmcp.json/v1.json",
+  "source": {
+    "path": "src/watchbook/mcp/dev.py",
+    "entrypoint": "mcp"
+  },
+  "deployment": {
+    "cwd": "examples/frameworks",
+    "env": {
+      "WATCHBOOK_RECORDED_PAGES": "fixtures/manifest.json"
+    }
+  }
+}

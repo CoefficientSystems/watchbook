@@ -16,6 +16,10 @@ from watchbook.store import open_store
 from watchbook.store.sql import parse_store_url
 
 SCHEMA_FILE = Path("schema", "register.yaml")
+MCP_FILE = Path(".mcp.json")
+
+# The entry that starts `watchbook mcp` from the project folder, for agents that read .mcp.json.
+MCP_CONFIG = {"mcpServers": {"watchbook": {"command": "watchbook", "args": ["mcp"]}}}
 
 
 class ProjectExistsError(Exception):
@@ -25,8 +29,8 @@ class ProjectExistsError(Exception):
 def init_project(folder: Path, name: str) -> tuple[Project, list[Path]]:
     """Write a project named ``name`` into ``folder``, made if missing, and create its store.
 
-    Returns the project and the files made. A ``schema/register.yaml`` already
-    there is kept. Raises ProjectExistsError, OSError if a file can't be
+    Returns the project and the files made. A ``schema/register.yaml`` or
+    ``.mcp.json`` already there is kept. Raises ProjectExistsError, OSError if a file can't be
     written, SchemaError if a kept schema is invalid, and StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
@@ -37,6 +41,8 @@ def init_project(folder: Path, name: str) -> tuple[Project, list[Path]]:
         made = [_write(config, _template(CONFIG_FILE).replace("$name", json.dumps(name)), undo)]
         if not schema.exists(follow_symlinks=False):
             made.append(_write(schema, _template(SCHEMA_FILE.name), undo))
+        if not (folder / MCP_FILE).exists(follow_symlinks=False):
+            made.append(_write(folder / MCP_FILE, json.dumps(MCP_CONFIG, indent=2) + "\n", undo))
         project = load_project(folder)
         store = Path(str(parse_store_url(project.store_url).database))
         if not store.exists():

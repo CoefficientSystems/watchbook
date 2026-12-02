@@ -658,11 +658,26 @@ class SqlStore:
         table: str | None = None,
         rid: str | None = None,
         field: str | None = None,
+        origin: Origin | None = None,
+        run: str | None = None,
+        confidence: Confidence | None = None,
+        quote_result: str | None = None,
     ) -> list[Proposal]:
-        conditions = _equal(proposals, table=table, rid=rid, field=field)
+        conditions = _equal(
+            proposals,
+            table=table,
+            rid=rid,
+            field=field,
+            origin=origin,
+            run=run,
+            confidence=confidence,
+        )
         if status is not None:
             statuses = [status] if isinstance(status, str) else list(status)
             conditions.append(proposals.c.status.in_(statuses))
+        if quote_result is not None:
+            result = func.json_extract(proposals.c.quote_check, "$.result")
+            conditions.append(result == quote_result)
         query = select(proposals).where(*conditions).order_by(proposals.c.id)
         with self._connect(read_only=True) as connection:
             return [_proposal(row) for row in connection.execute(query)]

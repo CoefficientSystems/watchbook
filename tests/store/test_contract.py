@@ -30,6 +30,7 @@ from watchbook.store import (
     StoreState,
     VersionConflict,
 )
+from watchbook.store.interface import Confidence, Origin
 from watchbook.store.sql import SqlStore
 
 START = datetime(2026, 11, 19, 9, 0, tzinfo=UTC)
@@ -1046,6 +1047,34 @@ def test_proposals_list_in_order_and_filter(store: Store) -> None:
     assert ids(store.list_proposals(rid="F001")) == [django.id, name.id]
     assert ids(store.list_proposals(rid="F001", field="status")) == [django.id]
     assert store.list_proposals(status=[]) == []
+
+
+def test_proposals_filter_by_origin_run_confidence_and_quote_result(store: Store) -> None:
+    def add(origin: Origin, run: str | None, confidence: Confidence | None, result: str) -> int:
+        return store.add_proposal(
+            kind="set",
+            table="frameworks",
+            origin=origin,
+            rid="F001",
+            field="status",
+            value="archived",
+            run=run,
+            confidence=confidence,
+            quote_check={"result": result},
+        ).id
+
+    verified = add("mcp", "nightly", "high", "verified")
+    not_found = add("mcp", "nightly", "low", "not_found")
+    by_hand = add("cli", None, None, "verified")
+    unchecked = store.add_proposal(kind="retire", table="licences", origin="cli", rid="L001").id
+
+    assert ids(store.list_proposals(origin="mcp")) == [verified, not_found]
+    assert ids(store.list_proposals(origin="cli")) == [by_hand, unchecked]
+    assert ids(store.list_proposals(run="nightly")) == [verified, not_found]
+    assert ids(store.list_proposals(confidence="high")) == [verified]
+    assert ids(store.list_proposals(quote_result="verified")) == [verified, by_hand]
+    assert ids(store.list_proposals(origin="mcp", quote_result="verified")) == [verified]
+    assert store.list_proposals(run="weekly") == []
 
 
 def test_status_change_touches_only_the_status(store: Store) -> None:
