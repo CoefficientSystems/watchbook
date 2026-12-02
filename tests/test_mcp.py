@@ -190,6 +190,24 @@ def test_search_finds_a_seeded_value_that_breaks_the_schema(register: Register) 
     assert [r["id"] for r in found["records"]] == ["F001"]
 
 
+def test_null_matches_an_empty_list_with_or_without_text(register: Register) -> None:
+    # A restore can store an empty list; the store, not the caller, decides what empty is.
+    store = register.store
+    seed = [
+        (r.table, r.rid, {**r.data, "built_on": []} if r.rid == "F005" else r.data)
+        for table in ("licences", "frameworks", "releases")
+        for r in store.list_records(table)
+    ]
+    store.replace_seed(seed, actor="preethi")
+    where = {"tags": "api", "built_on": None}
+
+    plain = call(register, "search_records", table="frameworks", where=where)
+    with_text = call(register, "search_records", table="frameworks", where=where, text="")
+
+    assert [r["id"] for r in plain["records"]] == ["F005", "F006"]
+    assert with_text["records"] == plain["records"]
+
+
 def test_get_record_gives_values_claims_links_and_field_rules(register: Register) -> None:
     got = call(register, "get_record", rid="L001")
 

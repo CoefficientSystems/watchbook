@@ -1201,7 +1201,11 @@ def _has_non_text_key(value: JSON) -> bool:
 
 
 def _matches(field: str, value: JSON) -> ColumnElement[bool]:
-    """True when ``field`` equals ``value``, holds it in a list, or (for None) is absent."""
+    """True when ``field`` equals ``value`` or holds it in a list; for None, when it is empty.
+
+    Empty is absent, null, empty text or an empty list: a seed or a restore can
+    store any of them.
+    """
     # Schema field names are snake_case; refusing these keeps the JSON path simple
     # rather than relying on escapes that older SQLite versions don't read.
     if '"' in field or "\\" in field:
@@ -1209,7 +1213,12 @@ def _matches(field: str, value: JSON) -> ColumnElement[bool]:
     path = f'$."{field}"'
     extracted = func.json_extract(records.c.data, path)
     if value is None:
-        return extracted.is_(None)
+        kind = func.json_type(records.c.data, path)
+        return or_(
+            extracted.is_(None),
+            and_(kind == "text", extracted == ""),
+            and_(kind == "array", func.json_array_length(records.c.data, path) == 0),
+        )
     types = _json_types(field, value)
     items = func.json_each(records.c.data, path).table_valued("value", "type")
     in_list = exists(
