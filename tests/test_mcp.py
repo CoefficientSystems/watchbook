@@ -138,6 +138,9 @@ def test_search_filters_by_field_and_text_and_limits(register: Register) -> None
     assert len(limited["records"]) == 1
     assert limited["more"] is True
 
+    with pytest.raises(ToolError, match="limit"):
+        call(register, "search_records", table="frameworks", limit=-1)
+
 
 def test_search_refuses_an_unknown_table_or_field(register: Register) -> None:
     assert refused(register, "search_records", table="nope") == ["schema.unknown_table"]
