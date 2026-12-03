@@ -20,7 +20,7 @@ uv run watchbook schema show frameworks -p examples/frameworks
 ## Files
 
 - `watchbook.yaml`: project config. `schema/register.yaml`: the schema. `style.md`: the style guide agents are shown.
-- `rules.py`: the rule behind the derived `licence_class` field. Derived values are computed on read, so they are not in `records/`.
+- `rules.py`: the rule behind the derived `licence_class` field. Derived values are never stored, so they are not in `records/`.
 - `records/*.yaml`: the stored records, one file per table. Dates are ISO dates.
 - `evidence.yaml`: the source URL and verbatim quote behind every checkable value.
 - `frameworks.xlsx`: the same register as a spreadsheet, following the spreadsheet rules in the format spec (human headers, names in link cells, computed derived columns). It is the seed source for import tests: imported values start as "no claim yet". Rebuild it with `uv run python examples/frameworks/build_xlsx.py`; a rebuild gives the same workbook contents (no timestamps).

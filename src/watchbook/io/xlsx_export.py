@@ -11,7 +11,7 @@ Only live records are written: retired ones stay in the store and the snapshot.
 A link cell holds the linked record's name when that names it on import, and
 its ID otherwise. A link to a retired or missing record holds the ID, which
 import keeps and flags, as lint flags it in the register. Derived fields aren't
-written until derived rules exist (WB-7), and fields or tables the schema
+written until derived rules are supported, and fields or tables the schema
 doesn't name aren't either; each is a warning, so nothing is left out silently.
 A value Excel can't hold stops the export, every one reported.
 
@@ -53,7 +53,7 @@ LAST_ROW = 1_048_576
 # Excel misdates the days before 1900-03-01 (it counts a 29 February 1900 that
 # never was), so earlier dates are written as YYYY-MM-DD text, which import keeps.
 EXCEL_FIRST_DATE = datetime.date(1900, 3, 1)
-# Column widths in characters: the longest value, within these bounds (WB-18 plan, decision 14).
+# Column widths in characters: the longest value, within these bounds.
 WIDTH_MIN = 8
 WIDTH_MAX = 60
 # Header comment box size in points, grown by line for longer descriptions.

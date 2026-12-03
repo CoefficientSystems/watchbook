@@ -54,6 +54,8 @@ uv run watchbook schema show frameworks -p examples/frameworks
 uv run watchbook schema check -p examples/frameworks --json   # what agents read
 ```
 
+The example names a `rules` module for its derived field, so `schema check` also warns that the module isn't loaded until derived rules are supported.
+
 Then break a copy to see how problems are reported, with file, line and a stable code:
 
 ```sh

@@ -26,7 +26,7 @@ Lives at the root of the project. Every relative path in it is resolved against 
 | `name` | string | required | Short name of the register. |
 | `store` | URL | `sqlite:///data/watchbook.db` | SQLAlchemy URL of the store. A relative SQLite path is relative to the folder holding this file. Only `watchbook init`, the seed import and `watchbook restore` create the store; every other command reports a missing one rather than making an empty register. How the engine uses the store is in [store.md](store.md). |
 | `schema` | list of globs | required | Schema files. Tables from all matching files are merged; a table defined twice is an error. Every glob must match at least one file. `watchbook.yaml` itself is never read as a schema file, even if a glob matches it. |
-| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. |
+| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. Until derived rules are supported, the module isn't loaded and export leaves derived columns out, with a warning; `schema check` says so. |
 | `style` | path | none | Style guide shown to agents by the skills. Not parsed. |
 | `evidence.timeout_seconds` | number | `20` | The longest one page may take to fetch for the quote check, start to finish, however slowly it arrives; a slower page gives `fetch_failed`. |
 | `evidence.max_bytes` | int | `5000000` | Bodies larger than this give `fetch_failed`. |
@@ -95,7 +95,7 @@ Properties for any type:
 | `required` | `false` | A record must have a value. |
 | `unique` | `false` | No two records in the table share a value. Missing values are not compared. Not allowed on `bool`, `multienum` or `multilink`. |
 | `checkable` | `false` | The field only changes with a source URL and a verbatim quote, which the quote check verifies. |
-| `derived` | `false` | The value is computed on read by the project rule registered for `<table>.<field>`. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`: export writes derived columns. |
+| `derived` | `false` | The value is computed on read by the project rule registered for `<table>.<field>`. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`: export writes derived columns. Until derived rules are supported, export leaves them out, with a warning. |
 | `headers` | none | Extra spreadsheet header names accepted on import (see below). None may be empty or start or end with a space. |
 
 The values in a `vocab` must be distinct. `vocab`, `to` and `max_len` are allowed only on the types listed above.

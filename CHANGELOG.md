@@ -4,9 +4,15 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- `watchbook schema check` warns when the config names a `rules` module, because the module isn't loaded until derived rules are supported: a missing or broken module used to pass without a word. The warning goes to stderr, or to the new `data.warnings` with `--json`, and doesn't change the exit code.
+
 ### Changed
 
-- `watchbook export`'s warning about derived columns, its help text and the export section of `docs/formats.md` now say "until derived rules are supported" in plain words, instead of citing an internal tracker reference.
+- `watchbook export`'s warning about derived columns, its help text and the Spreadsheets section of `docs/formats.md` say "until derived rules are supported" in plain words, instead of citing an internal tracker reference. `docs/formats.md` also says so where `rules` and `derived` are defined.
+- Messages no longer say derived values are "computed on read", since nothing computes them yet: `watchbook import` reports a derived column as "derived, so never stored", and the `record.derived` refusals say the field is never stored, or can't be proposed. `docs/cli.md` matches. The codes are unchanged.
+- Internal tracker and planning references are gone from the source, the tests, ADR 10 and the 0.1.0a1 entry below, and a test keeps them out. CONTRIBUTING.md now says so, and when a released changelog entry may change.
 
 ## [0.1.0a2] - 2026-12-01
 
@@ -73,7 +79,7 @@ The entries below record everything in this release.
 - Table labels may not be `About` or `Lists` (ignoring case): the XLSX export writes those sheets itself, and import doesn't list them as unmapped in a workbook the export wrote (its creator is `Watchbook`).
 - Text people or agents read in the config and schema, and every `vocab` value and header alias, may not hold a control character other than tab, line feed and carriage return (`schema.invalid`): spreadsheets and web pages can't hold them.
 - Snapshot and export files are written with the usual permissions (0666 less the umask), like the store's database, instead of owner-only, and in binary mode on Windows.
-- `watchbook export OUT.xlsx` writes the register's live records as the workbook people share: a cover sheet, one sheet per table with header comments, frozen headers and dropdowns for enum and TRUE/FALSE fields, and a hidden sheet of dropdown values. Link cells hold names where import reads them back as the same record. The same data gives the same workbook. Derived columns wait for derived rules. The snapshot is written after the export when `export.snapshot_after_export` is on, as the config already promised.
+- `watchbook export OUT.xlsx` writes the register's live records as the workbook people share: a cover sheet, one sheet per table with header comments, frozen headers and dropdowns for enum and TRUE/FALSE fields, and a hidden sheet of dropdown values. Link cells hold names where import reads them back as the same record. The same data gives the same workbook. Derived columns are left out until derived rules are supported. The snapshot is written after the export when `export.snapshot_after_export` is on, as the config already promised.
 - The error codes `export.io` and `export.cell`.
 - Proposals and the single write path (`watchbook.core`): `set`, `create` and `retire` proposals are checked before they are stored (the target exists, the value is valid against the schema, a `checkable` field has evidence), and get the next free ID for a create. A value the record already holds, with no evidence, is stored as `already`. People accept, edit then accept, or reject in `watchbook.core.decide`, which agent-facing code never imports. `apply_change` is the only code path that writes a record (a test checks this), and keeps a claim for each value that came with evidence. Accepting checks per-field staleness (ADR 8), marks competing proposals for the same field superseded, and refuses to retire a record that live records still link to (`record.linked`, listing each `ID.field`).
 - The quote check (ADR 6): Watchbook fetches each cited page with httpx (timeout, size cap, `watchbook/<version>` user agent), extracts the text a reader sees from HTML, PDF (through pypdf), plain text, JSON, Markdown and reStructuredText, normalises it, and looks for the quote, exactly and then ignoring case and punctuation. The result is `verified`, `not_found` or `fetch_failed`, with a reason the agent can act on, including a hint when a page seems to need JavaScript. A quote under 16 characters is refused. Page text is stored once per hash in a new `page_texts` table and snapshot file. Pending proposals can be rechecked. A quote that didn't verify shows the proposer's confidence capped at low.

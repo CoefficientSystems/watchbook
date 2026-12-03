@@ -1,4 +1,4 @@
-"""The generic XLSX export (WB-18): the register as the workbook people share.
+"""The generic XLSX export: the register as the workbook people share.
 
 The done-when is a round trip: importing an export gives back the same records.
 The awkward values are the point: names that can't stand in for a link, text
@@ -155,7 +155,7 @@ def test_awkward_values_round_trip(project: Project, tmp_path: Path) -> None:
 
 
 def test_a_name_two_live_records_share_is_written_as_ids(project: Project, tmp_path: Path) -> None:
-    # Seeding doesn't check unique values (WB-6 flags them), so names can clash.
+    # Seeding doesn't check unique values (lint flags them), so names can clash.
     records = with_changes(example_records(project), {"L001": {"name": "MIT License"}})
     store = seeded(project, records)
 
@@ -282,7 +282,7 @@ def test_the_workbook_layout(project: Project, tmp_path: Path) -> None:
     assert frameworks.freeze_panes == "B2"
     header = [cell.value for cell in frameworks[1]]
     assert header[:3] == ["ID", "Framework", "Summary"]
-    assert "Licence class" not in header  # derived: waits on WB-7
+    assert "Licence class" not in header  # derived: waits on derived rules
     assert all(cell.comment is not None and cell.font.bold for cell in frameworks[1])
     comment = frameworks.cell(1, header.index("Tags") + 1).comment
     assert comment is not None
@@ -354,7 +354,7 @@ def test_derived_unknown_fields_and_unknown_tables_are_warned(
 
 def test_derived_columns_wait_for_derived_rules() -> None:
     assert not hasattr(watchbook, "rule"), (
-        "watchbook.rule exists now (WB-7): write derived columns in xlsx_export with the "
+        "watchbook.rule exists now: write derived columns in xlsx_export with the "
         "engine's rule lookup, drop the derived warning, and update this test"
     )
 
@@ -548,7 +548,7 @@ def test_the_workbook_gets_the_permissions_a_new_file_gets(
     assert stat.S_IMODE(exported.file.stat().st_mode) == 0o644
 
 
-# Found in review (PR #20)
+# Edge cases
 
 
 def test_a_dangling_link_whose_id_is_a_live_name_is_warned_as_the_wrong_record(

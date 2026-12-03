@@ -654,10 +654,34 @@ def test_missing_config_raises_project_not_found(tmp_path: Path) -> None:
         load_project(tmp_path)
 
 
+RULES_WARNING = (
+    "rules: the module isn't loaded until derived rules are supported, so derived "
+    "fields aren't computed and export leaves them out"
+)
+
+
 def test_schema_check_passes_on_example() -> None:
     result = runner.invoke(app, ["schema", "check", "--project", str(EXAMPLE)])
     assert result.exit_code == 0, result.output
-    assert result.output == "frameworks: schema OK, 3 tables in 1 schema file\n"
+    assert result.stdout == "frameworks: schema OK, 3 tables in 1 schema file\n"
+    # The example names a rules module, which isn't loaded until rules are supported.
+    assert result.stderr == f"warning: {RULES_WARNING}\n"
+
+
+def test_schema_check_without_rules_has_no_warning(tmp_path: Path) -> None:
+    make_project(tmp_path)
+    result = runner.invoke(app, ["schema", "check", "-p", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert result.stderr == ""
+    data = runner.invoke(app, ["schema", "check", "-p", str(tmp_path), "--json"])
+    assert json.loads(data.stdout)["data"]["warnings"] == []
+
+
+def test_a_rules_module_that_doesnt_exist_is_warned_not_refused(tmp_path: Path) -> None:
+    make_project(tmp_path, CONFIG + "rules: no_such_module\n")
+    result = runner.invoke(app, ["schema", "check", "-p", str(tmp_path), "--json"])
+    assert result.exit_code == 0, result.output
+    assert json.loads(result.stdout)["data"]["warnings"] == [RULES_WARNING]
 
 
 def test_schema_check_json_on_example() -> None:
@@ -669,6 +693,7 @@ def test_schema_check_json_on_example() -> None:
             "project": "frameworks",
             "schema_files": [str(EXAMPLE / "schema" / "register.yaml")],
             "tables": {"licences": 3, "frameworks": 11, "releases": 4},
+            "warnings": [RULES_WARNING],
         },
         "errors": [],
     }

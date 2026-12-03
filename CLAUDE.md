@@ -37,6 +37,7 @@ docs/store.md          the store: opening, records, transactions, history, error
 ## Rules
 
 - **No client content.** No client or project names, real register data or confidential material anywhere: code, fixtures, docs, skills or commit messages. Use `examples/frameworks/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+- **No internal references.** No tracker IDs, private pull request numbers or internal document names anywhere, since the source and tests are published; a test catches tracker and planning IDs. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Provenance.** Never copy code from copyleft or third-party-owned sources; reimplement ideas. Note ported code in the commit message.
 - **Agents propose; people accept.** The MCP server and the bundled skills never offer accept; the CLI's accept commands refuse to run without a terminal. `apply_change` is the only write path, apart from the logged seed import. See [ADR 5](docs/adr/0005-agents-propose-people-accept.md).
 - **No LLM calls in the engine.** Derived values come from project Python rules, computed on read and never stored; never from a model.
