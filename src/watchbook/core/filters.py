@@ -34,7 +34,7 @@ def check_where(schema: Schema, table: str, where: Mapping[str, JSON]) -> None:
             )
             continue
         if field.derived:
-            message = f"{name} is derived: it is computed on read, so no stored record holds it"
+            message = f"{name} is derived, so no stored record holds it"
             problems.append(Problem("record.derived", message, field=name))
             continue
         if value is None:
