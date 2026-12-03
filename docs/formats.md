@@ -95,7 +95,7 @@ Properties for any type:
 | `required` | `false` | A record must have a value. |
 | `unique` | `false` | No two records in the table share a value. Missing values are not compared. Not allowed on `bool`, `multienum` or `multilink`. |
 | `checkable` | `false` | The field only changes with a source URL and a verbatim quote, which the quote check verifies. |
-| `derived` | `false` | The value is computed on read by the project rule registered for `<table>.<field>`. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`: export writes derived columns. Until derived rules are supported, export leaves them out, with a warning. |
+| `derived` | `false` | Once derived rules are supported, the value will be computed on read by the project rule registered for `<table>.<field>`; until then nothing computes it, and export leaves derived columns out, with a warning. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`, which name its column once export writes derived columns. |
 | `headers` | none | Extra spreadsheet header names accepted on import (see below). None may be empty or start or end with a space. |
 
 The values in a `vocab` must be distinct. `vocab`, `to` and `max_len` are allowed only on the types listed above.
@@ -113,13 +113,13 @@ Each table is one sheet, named by its `label`. The first row holds headers, and 
 - **Headers.** A field's default header is its name with underscores turned into spaces and the first letter capitalised (`first_pypi_release` becomes `First pypi release`). Export writes the first entry of `headers` if there is one, otherwise the default. Import matches headers without regard to case, accepting the default and every entry in `headers`. Within one table, no two fields may accept the same header (ignoring case), and none may be `ID`.
 - **Multi-value cells** (multienum, multilink) are comma-separated.
 - **Link cells.** Export writes the linked record's `name_field` value when that field is `unique` in its table, otherwise its ID. It also writes the ID when the name wouldn't name that record on import: a name two records share, a name that is another record's ID, or a name with a comma in a multilink cell. Import accepts either a unique name or an ID.
-- **Derived columns** are written on export with their computed values, and ignored on import. Until derived rules are supported, export leaves them out, with a warning.
+- **Derived columns** are ignored on import. Until derived rules are supported, export leaves them out, with a warning; once they are, export will write them with their computed values.
 
 ## Export
 
 `watchbook export OUT.xlsx` ([cli.md](cli.md)) writes the register as the workbook people share, replacing any file at `OUT.xlsx` in one step:
 
-- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table. Until derived rules are supported, a last line names the derived columns left out, by sheet and header.
+- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table. Until derived rules are supported, it ends by listing the derived columns left out, one row each, with its sheet in the first column and its header in the second.
 - **One sheet per table**, in schema order, named by its label, with the `ID` column first and then each field in schema order. Rows are in the order of the number in their ID (`F999` before `F1000`). The header row and the `ID` column are frozen, and each header has a comment holding the field's description and what a cell may hold.
 - **`Lists`**, a hidden sheet holding the values the dropdowns offer: every `enum` column offers its `vocab` and every `bool` column `TRUE` and `FALSE`. A `multienum` cell holds several values, which a dropdown can't, so its header comment lists them instead.
 

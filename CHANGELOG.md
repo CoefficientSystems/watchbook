@@ -12,13 +12,13 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - CONTRIBUTING says how the project plans its work and how a release is made.
 - The README's documentation table lists the roadmap, the changelog, the code of conduct and the security policy.
 - `watchbook schema check` warns, until derived rules are supported, when the config names a `rules` module (it isn't loaded, so a missing or broken module used to pass without a word) and when the schema has derived fields (they aren't computed, so export leaves them out; the warning lists them). Warnings go to stderr, or to the new `data.warnings` with `--json`, and don't change the exit code.
-- The exported workbook's About sheet ends with a line naming the derived columns left out, by sheet and header, so people reading the workbook can see what's missing and why.
+- The exported workbook's About sheet ends by listing the derived columns left out, one row each with its sheet and header, so people reading the workbook can see what's missing and why.
 
 ### Changed
 
-- `watchbook export`'s warning about derived columns, its help text and the Spreadsheets section of `docs/formats.md` say "until derived rules are supported" in plain words, instead of citing an internal tracker reference. `docs/formats.md` also says so where `rules` and `derived` are defined.
+- `watchbook export`'s warning about derived columns, its help text and the Spreadsheets section of `docs/formats.md` say "until derived rules are supported" in plain words, instead of citing an internal tracker reference. `docs/formats.md` also says so where `rules` and `derived` are defined, and no longer says export writes derived columns.
 - Messages no longer say derived values are "computed on read", since nothing computes them yet: `watchbook import` reports a derived column as "derived, so never stored", and `record.derived` says the field can't hold a stored value, or can't be proposed. `docs/cli.md` matches. The codes are unchanged.
-- Internal tracker and planning references are gone from the source, the tests, ADR 10 and the 0.1.0a1 entry below, and a test keeps them out. CONTRIBUTING.md now says so, and when a released changelog entry may change.
+- Internal tracker and planning references are gone from the source, the tests, ADR 10 and the 0.1.0a1 entry below, and a test keeps them out, now including `.github` (only the pull request template's example may show one) and skipping files git ignores. CONTRIBUTING.md now says so, and when a released changelog entry may change.
 
 ## [0.1.0a2] - 2026-12-01
 

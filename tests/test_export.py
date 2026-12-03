@@ -21,6 +21,7 @@ from typing import Any
 
 import pytest
 from openpyxl import load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
 from typer.testing import CliRunner
 
 import watchbook
@@ -278,13 +279,12 @@ def test_the_workbook_layout(project: Project, tmp_path: Path) -> None:
         ("Last history event", 1),
     ]
     assert ("Frameworks", 8) in cover
-    assert cover[-2:] == [
+    assert cover[-5:] == [
         ("Retired records aren't included.", None),
-        (
-            "Derived columns aren't included until derived rules are supported: "
-            "Frameworks: Licence class.",
-            None,
-        ),
+        (None, None),
+        ("Derived columns aren't included until derived rules are supported.", None),
+        ("Sheet", "Column"),
+        ("Frameworks", "Licence class"),
     ]
     frameworks = workbook["Frameworks"]
     assert frameworks.freeze_panes == "B2"
@@ -364,7 +364,7 @@ def test_derived_columns_wait_for_derived_rules() -> None:
     assert not hasattr(watchbook, "rule"), (
         "watchbook.rule exists now: write derived columns in xlsx_export with the "
         "engine's rule lookup, drop the derived warning and the About sheet's derived "
-        "note (xlsx_export.py, docs/formats.md), drop RULES_NOT_LOADED and "
+        "rows (xlsx_export.py, docs/formats.md), drop RULES_NOT_LOADED and "
         "DERIVED_NOT_COMPUTED from watchbook schema check (cli/schema.py, docs/cli.md, "
         "docs/formats.md, the README) and update this test"
     )
@@ -580,8 +580,8 @@ def test_a_dangling_link_whose_id_is_a_live_name_is_warned_as_the_wrong_record(
     assert imported(project, exported.file)["F006"]["licence"] == "L002"
 
 
-def cover_of(tmp_path: Path, fields: dict[str, str]) -> list[Any]:
-    """Export a two-table register whose tables have the given extra fields; give its cover."""
+def cover_of(tmp_path: Path, fields: dict[str, str]) -> Worksheet:
+    """Export a register whose tables have the given extra fields; give its cover."""
     root = tmp_path / "project"
     (root / "schema").mkdir(parents=True)
     (root / "watchbook.yaml").write_text("watchbook: 1\nname: covers\nschema: [schema/*.yaml]\n")
@@ -596,12 +596,16 @@ def cover_of(tmp_path: Path, fields: dict[str, str]) -> list[Any]:
     project = load_project(root)
     records = [(table, f"{table[0].upper()}001", {"name": table}) for table in fields]
     exported = write_workbook(project, seeded(project, records), tmp_path / "out.xlsx")
-    return [row[0] for row in load_workbook(exported.file)["About"].iter_rows(values_only=True)]
+    return load_workbook(exported.file)["About"]
 
 
-def test_the_cover_has_no_derived_note_without_derived_fields(tmp_path: Path) -> None:
-    cover = cover_of(tmp_path, {"things": "", "others": ""})
-    assert cover[-1] == "Retired records aren't included."
+def rows_of(sheet: Worksheet) -> list[tuple[Any, ...]]:
+    return [row[:2] for row in sheet.iter_rows(values_only=True)]
+
+
+def test_the_cover_has_no_derived_rows_without_derived_fields(tmp_path: Path) -> None:
+    cover = rows_of(cover_of(tmp_path, {"things": "", "others": ""}))
+    assert cover[-1] == ("Retired records aren't included.", None)
 
 
 def test_the_cover_names_derived_columns_by_sheet_and_header(tmp_path: Path) -> None:
@@ -615,10 +619,30 @@ def test_the_cover_names_derived_columns_by_sheet_and_header(tmp_path: Path) -> 
             ),
         },
     )
-    assert cover[-1] == (
-        "Derived columns aren't included until derived rules are supported: "
-        "Things: Band; Others: Size label."
+    rows = rows_of(cover)
+    assert rows[-4:] == [
+        ("Derived columns aren't included until derived rules are supported.", None),
+        ("Sheet", "Column"),
+        ("Things", "Band"),
+        ("Others", "Size label"),
+    ]
+    heading = len(rows) - 2
+    assert [cell.font.bold for cell in cover[heading][:2]] == [True, True]
+    assert not any(cell.font.bold for row in cover.iter_rows(min_row=heading + 1) for cell in row)
+
+
+def test_derived_rows_keep_punctuation_in_labels_and_headers_apart(tmp_path: Path) -> None:
+    # A label or header holding ":" or ";" can't run into the next, since each has its cell.
+    cover = rows_of(
+        cover_of(
+            tmp_path,
+            {
+                "sizes": '      band: {type: text, derived: true, headers: ["Class: band; x"], '
+                "description: B.}\n"
+            },
+        )
     )
+    assert cover[-1] == ("Sizes", "Class: band; x")
 
 
 def test_text_from_the_schema_and_config_is_never_a_formula(tmp_path: Path) -> None:

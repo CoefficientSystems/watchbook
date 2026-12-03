@@ -223,30 +223,35 @@ class _Writer:
             *([spec.label, self.counts[table]] for table, spec in self.schema.tables.items()),
             [],
             ["Retired records aren't included."],
-            *([note] if (note := self._derived_note()) else []),
         ]
+        headings = [6]
+        if derived := self._derived_columns():
+            rows += [
+                [],
+                ["Derived columns aren't included until derived rules are supported."],
+                ["Sheet", "Column"],
+            ]
+            headings.append(len(rows))
+            rows += derived
         for row, values in enumerate(rows, start=1):
             for column, value in enumerate(values, start=1):
                 _put(sheet, row, column, value)
-        for cell in (*sheet["A"][:4], *sheet[6]):
+        for cell in (*sheet["A"][:4], *(cell for row in headings for cell in sheet[row])):
             cell.font = _BOLD
         sheet.column_dimensions["A"].width = 20
         sheet.column_dimensions["B"].width = 40
 
-    def _derived_note(self) -> list[str] | None:
-        """The cover's line naming the derived columns left out, as the sheets name them."""
-        left_out = [
-            f"{spec.label}: {spec.export_header(name)}"
+    def _derived_columns(self) -> list[list[Any]]:
+        """The derived columns left out, one row each: sheet, then header as the sheets name it.
+
+        A row per column means no label or header can run into the next, and no cell
+        grows with the schema.
+        """
+        return [
+            [spec.label, spec.export_header(name)]
             for spec in self.schema.tables.values()
             for name, field in spec.fields.items()
             if field.derived
-        ]
-        if not left_out:
-            return None
-        return [
-            "Derived columns aren't included until derived rules are supported: "
-            + "; ".join(left_out)
-            + "."
         ]
 
     # A table's sheet.
