@@ -355,7 +355,9 @@ def test_derived_unknown_fields_and_unknown_tables_are_warned(
 def test_derived_columns_wait_for_derived_rules() -> None:
     assert not hasattr(watchbook, "rule"), (
         "watchbook.rule exists now: write derived columns in xlsx_export with the "
-        "engine's rule lookup, drop the derived warning, and update this test"
+        "engine's rule lookup, drop the derived warning, drop RULES_NOT_LOADED from "
+        "watchbook schema check (cli/schema.py, docs/cli.md, docs/formats.md, the README) "
+        "and update this test"
     )
 
 
