@@ -6,7 +6,6 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Added
 
-- `watchbook init --from-xlsx FILE` drafts the schema from a workbook: a table per sheet and a field per header, with the ID pattern read from the `ID` column and types guessed from the cells. The draft passes `watchbook schema check`, and `watchbook import` reads the same workbook into it.
 - A roadmap (`ROADMAP.md`): what's still to come for v0.1, what comes next in v0.2, and later ideas, with no dates.
 - Issue forms for bug reports, feature ideas and questions; security problems go to private reporting instead. Every form reminds you that issues are public.
 - A code of conduct (Contributor Covenant 2.1) and a pull request template.
