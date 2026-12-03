@@ -1,0 +1,8 @@
+# expect: 8 schema.invalid export.exporters.site: 'exporters/site.py' isn't a Python reference
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+export:
+  exporters:
+    site: exporters/site.py

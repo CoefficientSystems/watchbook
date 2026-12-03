@@ -14,4 +14,6 @@ review:
   spot_check_rate: 0.1
 export:
   default: xlsx
+  exporters:                       # plug-ins: name -> module or module:attribute
+    licence-summary: licence_summary   # fills template.xlsx; see docs/exporters.md
   snapshot_after_export: true

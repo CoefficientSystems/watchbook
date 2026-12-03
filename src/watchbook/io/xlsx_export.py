@@ -44,8 +44,9 @@ from watchbook.io.snapshot import replace_file
 from watchbook.schema import FieldSpec, Project, Schema, Table
 from watchbook.schema.codes import ErrorCode
 from watchbook.schema.models import COVER_SHEET, ID_HEADER, LISTS_SHEET, WORKBOOK_CREATOR
-from watchbook.store import Record, Store, StoreState
+from watchbook.store import Record, StoreState
 from watchbook.store.interface import JSON
+from watchbook.store.reader import StoreReader
 
 # Excel's limits: characters in one cell, and the last row of a sheet.
 CELL_MAX = 32_767
@@ -100,7 +101,7 @@ class Exported:
     """What was left out or won't import back as stored, one line each."""
 
 
-def write_workbook(project: Project, store: Store, path: Path) -> Exported:
+def write_workbook(project: Project, store: StoreReader, path: Path) -> Exported:
     """Write ``store``'s live records to ``path`` as XLSX, replacing any file there in one step.
 
     Raises ExportFailed if ``path`` doesn't end in ``.xlsx`` or can't be written,

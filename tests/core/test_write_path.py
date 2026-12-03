@@ -18,7 +18,9 @@ WRITES = {
     "seed_records": {"cli/importer.py"},
     "replace_seed": {"cli/importer.py"},
     # Restore loads a snapshot into an empty store, history and all (ADR 8).
-    "load": {"io/snapshot.py"},
+    # io/exporters.py calls importlib.metadata's EntryPoint.load, not the store's:
+    # this check matches names, and exporters only ever get a ReadOnlyStore.
+    "load": {"io/snapshot.py", "io/exporters.py"},
 }
 
 # Modules an agent reaches: they must never import the people-only decide module.

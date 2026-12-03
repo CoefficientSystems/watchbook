@@ -1,0 +1,8 @@
+# expect: 8 schema.invalid export.exporters.xlsx: 'xlsx' is the built-in exporter's name
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+export:
+  exporters:
+    xlsx: my_workbook

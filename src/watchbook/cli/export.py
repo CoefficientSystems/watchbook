@@ -1,4 +1,4 @@
-"""``watchbook export``: the register as the XLSX workbook people share."""
+"""``watchbook export``: the register written out by an exporter, the XLSX workbook by default."""
 
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
@@ -18,38 +18,65 @@ from watchbook.cli.output import (
     fail,
     reports_errors,
 )
+from watchbook.io.exporters import (
+    Exported,
+    ExportFailed,
+    ExportInvalid,
+    find_exporter,
+    run_exporter,
+)
 from watchbook.io.snapshot import SnapshotError, Written, snapshot_after_export
-from watchbook.io.xlsx_export import Exported, ExportFailed, ExportInvalid, write_workbook
 from watchbook.schema import load_project
 from watchbook.store import open_store
 
 
 @reports_errors()
 def export_command(
-    file: Annotated[Path, typer.Argument(metavar="OUT.xlsx", help="The workbook to write.")],
+    file: Annotated[
+        Path,
+        typer.Argument(
+            metavar="OUT",
+            help="What to write: for xlsx a .xlsx file; for another exporter, as it says.",
+        ),
+    ],
+    exporter: Annotated[
+        str | None,
+        typer.Option(
+            "--exporter",
+            metavar="NAME",
+            help="The exporter to run; default export.default in watchbook.yaml (xlsx).",
+        ),
+    ] = None,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
 ) -> None:
-    """Write the register's live records to an XLSX workbook, replacing any file there.
+    """Write the register out with an exporter, the XLSX workbook unless told otherwise.
 
-    The workbook has a cover sheet (About), one sheet per table and a hidden
-    sheet of dropdown values (Lists); docs/formats.md describes it. Derived
-    columns are left out until derived rules are supported. Then the snapshot
-    is written, if export.snapshot_after_export is on.
+    The built-in exporter, xlsx, writes the live records to an XLSX workbook,
+    replacing any file there: a cover sheet (About), one sheet per table and a
+    hidden sheet of dropdown values (Lists); docs/formats.md describes it.
+    Derived columns are left out until derived rules are supported. Other
+    exporters are plug-ins, from export.exporters in watchbook.yaml or an
+    installed package (docs/exporters.md). Then the snapshot is written, if
+    export.snapshot_after_export is on and the exporter succeeded.
 
-    With --json, data holds: file, the workbook written; records, the live
-    records written per table; warnings, what was left out or won't import
-    back as stored; and snapshot, the folder the snapshot was written to, or
-    null when export.snapshot_after_export is off.
+    With --json, data holds: exporter, the name of the exporter that ran; file,
+    the file or folder it wrote; records, the live records written per table;
+    warnings, what was left out or won't import back as stored; and snapshot,
+    the folder the snapshot was written to, or null when
+    export.snapshot_after_export is off.
     """
     loaded = load_project(project)
-    with _export_failures(as_json, file), closing(open_store(loaded)) as store:
-        # Two reads, not one transaction, which would hold the write lock while
-        # files are written: a change in between leaves the snapshot newer than
-        # the workbook, never older.
-        exported = write_workbook(loaded, store, file)
-        snapshot = snapshot_after_export(loaded, store)
-    _report(exported, snapshot, as_json)
+    name = exporter or loaded.config.export.default
+    with _export_failures(as_json, file):
+        chosen = find_exporter(loaded, name)
+        with closing(open_store(loaded)) as store:
+            # Two reads, not one transaction, which would hold the write lock while
+            # files are written: a change in between leaves the snapshot newer than
+            # the export, never older.
+            exported = run_exporter(name, chosen, loaded, store, file.absolute())
+            snapshot = snapshot_after_export(loaded, store)
+    _report(name, exported, snapshot, as_json)
 
 
 @contextmanager
@@ -75,10 +102,11 @@ def _export_failures(as_json: bool, file: Path) -> Iterator[None]:
         fail(as_json, Exit.ERROR, [{"code": error.code, "message": message}])
 
 
-def _report(exported: Exported, snapshot: Written | None, as_json: bool) -> None:
+def _report(name: str, exported: Exported, snapshot: Written | None, as_json: bool) -> None:
     if as_json:
         emit_json(
             {
+                "exporter": name,
                 "file": str(exported.file),
                 "records": exported.records,
                 "warnings": exported.warnings,

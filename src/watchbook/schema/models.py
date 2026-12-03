@@ -33,6 +33,7 @@ from pydantic import (
 from pydantic_core import InitErrorDetails, PydanticCustomError
 
 from watchbook.schema.codes import ErrorCode
+from watchbook.schema.project_code import is_reference
 
 FieldType = Literal[
     "text",
@@ -47,6 +48,10 @@ FieldType = Literal[
 ]
 
 NAME = re.compile(r"[a-z][a-z0-9_]*")
+# A name in export.exporters: easy to type after --exporter (ADR 14).
+EXPORTER_NAME = re.compile(r"[a-z][a-z0-9_-]*")
+# The built-in exporter, the XLSX workbook; no other exporter may take its name.
+BUILT_IN_EXPORTER = "xlsx"
 ID_PATTERN = re.compile(r"(?P<prefix>[A-Z]+)\{n:0(?P<width>[1-9][0-9]*)\}")
 DIGITS = re.compile(r"[0-9]+")
 # Excel's limits on sheet names, since a table's label names its sheet.
@@ -194,8 +199,40 @@ class ReviewConfig(_Strict):
 
 
 class ExportConfig(_Strict):
-    default: Text = Field(default="xlsx", description="xlsx or the name of a registered exporter.")
+    default: Text = Field(
+        default=BUILT_IN_EXPORTER, description="xlsx or the name of a registered exporter."
+    )
+    exporters: dict[str, Text] = Field(
+        default_factory=dict[str, Text],
+        description="Exporters by name, each 'module' or 'module:attribute'; the module may "
+        "be a file in the project folder.",
+    )
     snapshot_after_export: bool = True
+
+    @model_validator(mode="after")
+    def _check_exporters(self) -> Self:
+        # Syntax only: whether a reference imports is found when exporting, so
+        # loading the config never runs project code (ADR 14).
+        problems: list[_Issue] = []
+        for name, reference in self.exporters.items():
+            loc = ("exporters", name)
+            if name == BUILT_IN_EXPORTER:
+                message = f"{name!r} is the built-in exporter's name; choose another"
+                problems.append((loc, "schema.invalid", message))
+            elif not EXPORTER_NAME.fullmatch(name):
+                message = (
+                    f"exporter name {name!r} must start with a lowercase letter and hold only "
+                    "lowercase letters, digits, '-' and '_'"
+                )
+                problems.append((loc, "schema.name", message))
+            if not is_reference(reference):
+                message = (
+                    f"{reference!r} isn't a Python reference: write module or "
+                    "module:attribute, such as exporters:licence_summary"
+                )
+                problems.append((loc, "schema.invalid", message))
+        _raise_if_any("ExportConfig", problems)
+        return self
 
 
 class ProjectConfig(_Strict):

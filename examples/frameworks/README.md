@@ -24,6 +24,7 @@ uv run watchbook schema show frameworks -p examples/frameworks
 - `records/*.yaml`: the stored records, one file per table. Dates are ISO dates.
 - `evidence.yaml`: the source URL and verbatim quote behind every checkable value.
 - `frameworks.xlsx`: the same register as a spreadsheet, following the spreadsheet rules in the format spec (human headers, names in link cells, computed derived columns). It is the seed source for import tests: imported values start as "no claim yet". Rebuild it with `uv run python examples/frameworks/build_xlsx.py`; a rebuild gives the same workbook contents (no timestamps).
+- `licence_summary.py` and `template.xlsx`: an exporter plug-in that fills a designed template with each framework's licence, registered in `watchbook.yaml` as `licence-summary`. It is the worked example in [docs/exporters.md](../../docs/exporters.md); `build_xlsx.py` builds the template too.
 - `DEMO.md` and `demo/proposals.jsonl`: the worked demo, three proposals an agent might send (one quote verifies, one is a paraphrase, one cites a dead link).
 - `fixtures/`: the recorded source pages (`pages/`, indexed by `manifest.json`), extra quote-check cases with expected results (`quote_cases.yaml`), and `record.py`, which re-fetches them. After adding a source, run `uv run python examples/frameworks/fixtures/record.py --new-only` to fetch only the new page.
 
