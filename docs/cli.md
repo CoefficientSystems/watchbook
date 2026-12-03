@@ -202,4 +202,4 @@ The full list. A test fails if the code produces any other.
 | `import.empty` | Sheets match tables, but no row below the header row maps to a record. Reported at the header row. |
 | `export.io` | The export can't be written: its name doesn't end in `.xlsx`, its folder doesn't exist, the file can't be written (permissions, a full disk), or the workbook openpyxl wrote can't be made reproducible (a Watchbook bug; please report it). Exits with 1. |
 | `export.cell` | A value in the register can't be held by a spreadsheet cell: it has more than 32,767 characters, holds a control character, or isn't the kind of value its field takes. Also a table with more live records than a sheet holds, reported at the first record that doesn't fit, with `field` `null`. Each is a record problem, with its `rid` and `field`; nothing is written. Exits with 4. |
-| `mcp.not_installed` | `watchbook mcp` was run without the MCP server installed: install `watchbook[mcp]`. |
+| `mcp.not_installed` | `watchbook mcp` was run without the MCP server installed: install `watchbook[mcp]`. Exits with 1. |

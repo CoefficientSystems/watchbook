@@ -40,7 +40,7 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 You need [uv](https://docs.astral.sh/uv/). Then:
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run watchbook --version
 ```
 

@@ -22,10 +22,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `watchbook mcp`, an MCP server over stdio for chat agents, built on FastMCP 4 and installed with the `mcp` extra (`watchbook[mcp]`). Read tools: `list_tables`, `describe_table`, `search_records`, `get_record` and `get_proposals`. Propose tools: `propose_change`, `propose_record` and `propose_retire`. No tool accepts, rejects, edits or deletes. Tool descriptions list each table's fields, vocabularies and which fields need evidence, from the schema. Results use the same JSON as the CLI, refusals the same error codes. Proposals record the MCP client's name and version in `proposer_meta`. The server can also be mounted in an ASGI app. Without the extra, `watchbook mcp` fails with the new error code `mcp.not_installed`.
 - `watchbook init` writes an `.mcp.json` entry that starts `watchbook mcp`, unless the folder already has one.
 - The store's `list_proposals` filters by `origin`, `run`, `confidence` and `quote_result` too.
+- The store's `list_records` matches a `None` filter against an empty-text or empty-list field too, not only an absent or null one.
 
 ### Changed
 
-- `watchbook search --where` refuses a derived field (`record.derived`), which no record stores, with exit code 4, rather than listing nothing. It already refused a bool that wasn't true or false. A value outside the vocab or a date that isn't `YYYY-MM-DD` is still searched for, since an imported or restored record can hold it. An empty value for a bool field now matches an empty field, as it does for every other field.
+- `watchbook search --where` refuses a derived field (`record.derived`), which no record stores, with exit code 4, rather than listing nothing. It already refused a bool that wasn't true or false. A value outside the vocab or a date that isn't `YYYY-MM-DD` is still searched for, since an imported or restored record can hold it. An empty value now matches an empty field (absent, null, empty text or an empty list) with or without `--text`; before, empty text and empty lists matched only with `--text`, and an empty value for a bool field was refused.
 
 ## [0.1.0a2] - 2026-12-01
 
