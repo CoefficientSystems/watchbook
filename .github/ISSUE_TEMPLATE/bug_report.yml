@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in Watchbook doesn't work as documented.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please don't include data from a private register or anything confidential: the issue is public. For a security problem, follow [SECURITY.md](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran and what you saw. Paste the command and its output. Running it again with `--json` also gives the error code (such as `project.not_found`), which helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest steps that show the problem, ideally on the example register in `examples/frameworks/`.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `watchbook --version`.
+      placeholder: watchbook 0.1.0a2
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Python and operating system
+      placeholder: Python 3.13, macOS 15
