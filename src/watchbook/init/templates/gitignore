@@ -1,0 +1,2 @@
+# The store: share the register through its exports and snapshot instead.
+data/

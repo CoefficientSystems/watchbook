@@ -21,9 +21,20 @@ def init(
         str | None,
         typer.Option("--name", help="The register's name. Default: the folder's name."),
     ] = None,
+    from_xlsx: Annotated[
+        Path | None,
+        typer.Option(
+            "--from-xlsx",
+            metavar="FILE",
+            help="Draft the schema from this workbook's sheets and headers.",
+        ),
+    ] = None,
     as_json: JsonOption = False,
 ) -> None:
-    """Write watchbook.yaml and a placeholder schema, and create the store.
+    """Write watchbook.yaml, a placeholder schema and .mcp.json, and create the store.
+
+    With --from-xlsx, the schema is a draft read from the workbook: a table per
+    sheet and a field per header, with types guessed from the cells.
 
     Refuses a folder that already has a watchbook.yaml, and never overwrites a
     file. If a step fails, everything init made is removed again.
@@ -32,7 +43,7 @@ def init(
     name = folder.name if name is None else name
     if not name.strip():
         raise typer.BadParameter("the project needs a name", param_hint="'--name'")
-    project, made = init_project(folder, name)
+    project, made = init_project(folder, name, from_xlsx)
     if as_json:
         emit_json({"project": name, "folder": str(folder), "created": [str(p) for p in made]})
         return

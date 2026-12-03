@@ -16,20 +16,13 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from watchbook.core import Refused, Violation
+from watchbook.core import STORE_ERROR_CODES, Refused, Violation
 from watchbook.evidence.recorded import RecordedPagesUnreadable
+from watchbook.io.xlsx_import import ImportFailed, ImportInvalid
 from watchbook.schema import Problem, Project, ProjectNotFoundError, SchemaError
 from watchbook.schema.codes import REFUSED_INPUT, ErrorCode
 from watchbook.schema.loader import CONFIG_FILE
 from watchbook.schema.models import did_you_mean
-from watchbook.store import (
-    RegisterNotEmpty,
-    StoreBusy,
-    StoreError,
-    StoreFormatError,
-    StoreNotFound,
-    VersionConflict,
-)
 
 JsonOption = Annotated[bool, typer.Option("--json", help="Print one JSON object.")]
 ProjectOption = Annotated[
@@ -104,12 +97,7 @@ ERROR_CODES: dict[type[Exception], ErrorCode] = {
     UnknownTable: "schema.unknown_table",
     NoReviewer: "project.no_reviewer",
     RecordedPagesUnreadable: "evidence.recorded",
-    StoreNotFound: "store.not_found",
-    StoreBusy: "store.busy",
-    StoreFormatError: "store.format",
-    RegisterNotEmpty: "store.not_empty",
-    VersionConflict: "store.conflict",
-    StoreError: "store.error",
+    **STORE_ERROR_CODES,
 }
 
 
@@ -121,7 +109,7 @@ def reports_errors[**P, R](
     A SchemaError lists its problems and exits with VALIDATION_FAILED; a
     refusal from the core lists its problems and exits with DATA_INVALID when
     the input was wrong, else ERROR; the errors in ERROR_CODES and ``also``
-    print their code and exit with ERROR.
+    print their code and exit with ERROR, as does an ImportFailed with its own code.
     """
     codes = {**ERROR_CODES, **(also or {})}
 
@@ -136,6 +124,10 @@ def reports_errors[**P, R](
             except Refused as refused:
                 problems = [problem.as_json() for problem in refused.problems]
                 fail(as_json, refusal_exit(refused), problems)
+            except ImportFailed as error:  # carries its own code
+                fail(as_json, Exit.ERROR, [{"code": error.code, "message": str(error)}])
+            except ImportInvalid as error:
+                fail_on_problems(as_json, error.problems, Exit.DATA_INVALID)
             except tuple(codes) as error:
                 code = next(code for kind, code in codes.items() if isinstance(error, kind))
                 fail(as_json, Exit.ERROR, [{"code": code, "message": str(error)}])

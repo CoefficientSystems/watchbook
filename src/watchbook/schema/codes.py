@@ -88,6 +88,7 @@ ErrorCode = Literal[
     "export.plugin",
     "export.failed",
     "export.cell",
+    "mcp.not_installed",
 ]
 
 CODES: frozenset[str] = frozenset(get_args(ErrorCode))

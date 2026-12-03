@@ -17,6 +17,8 @@ uv tool install --prerelease allow watchbook
 watchbook --version
 ```
 
+The MCP server for chat agents (`watchbook mcp`) is an extra, as it brings many packages: install `'watchbook[mcp]'` instead.
+
 ## Quickstart
 
 The example register lives in this repository. Clone it and run the loop on a copy (the quote check fetches pages, so it needs a network connection):
@@ -37,7 +39,7 @@ To start a register of your own, run `watchbook init my-register`, edit `my-regi
 You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run watchbook --version
 uv run pytest
 ```
@@ -112,7 +114,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 | Path | What it holds |
 |------|---------------|
-| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; and `io` has the YAML snapshot and the XLSX import and export. `mcp`, `web` and `skills` are placeholders until v0.1 fills them |
+| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; and `mcp` has the MCP server. `web` and `skills` are placeholders until v0.1 fills them |
 | `tests/` | The test suite |
 | `examples/frameworks/` | The example register and its recorded source pages |
 | `docs/` | The format spec, the CLI contract, the store guide and the ADRs |

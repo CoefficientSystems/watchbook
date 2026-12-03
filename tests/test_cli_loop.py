@@ -96,6 +96,22 @@ def test_search_refuses_an_unknown_table_or_field(folder: Path) -> None:
     assert unknown[0]["code"] == "record.unknown_field"
 
 
+def test_search_refuses_a_derived_field(folder: Path) -> None:
+    derived = failed(
+        folder, "search", "frameworks", "-w", "licence_class=permissive", code=Exit.DATA_INVALID
+    )
+
+    assert derived[0]["code"] == "record.derived"
+
+
+def test_search_looks_for_a_value_that_breaks_the_schema(folder: Path) -> None:
+    # Seed import and restore keep such values, and lint asks people to find them.
+    vocab = ok_json(folder, "search", "frameworks", "-w", "status=Active")
+    date = ok_json(folder, "search", "frameworks", "-w", "first_pypi_release=2010/07/21")
+
+    assert (vocab["records"], date["records"]) == ([], [])
+
+
 def test_get_shows_the_record_its_links_claims_and_pending_proposals(folder: Path) -> None:
     proposal = propose_summary(folder)
 
@@ -827,5 +843,6 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "export",
         "snapshot",
         "restore",
+        "mcp",
         "init",
     ]

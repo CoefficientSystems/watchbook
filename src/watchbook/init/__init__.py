@@ -1,4 +1,4 @@
-"""``watchbook init``: write a project's config and placeholder schema, then create its store.
+"""``watchbook init``: write a project's config, schema and ``.mcp.json``, then create its store.
 
 Like ``uv init`` with ``pyproject.toml``, it refuses a folder that already has a
 ``watchbook.yaml`` and never overwrites a file. If a step fails, it removes
@@ -10,34 +10,53 @@ from contextlib import ExitStack, suppress
 from importlib.resources import files
 from pathlib import Path
 
+from watchbook.io.xlsx_draft import draft_schema
+from watchbook.io.xlsx_import import read_workbook
 from watchbook.schema import Project, load_project
 from watchbook.schema.loader import CONFIG_FILE
 from watchbook.store import open_store
 from watchbook.store.sql import parse_store_url
 
 SCHEMA_FILE = Path("schema", "register.yaml")
+MCP_FILE = Path(".mcp.json")
+
+# The entry that starts `watchbook mcp` from the project folder, for agents that read .mcp.json.
+MCP_CONFIG = {"mcpServers": {"watchbook": {"command": "watchbook", "args": ["mcp"]}}}
 
 
 class ProjectExistsError(Exception):
     """The folder already has a ``watchbook.yaml``."""
 
 
-def init_project(folder: Path, name: str) -> tuple[Project, list[Path]]:
+def init_project(
+    folder: Path, name: str, from_xlsx: Path | None = None
+) -> tuple[Project, list[Path]]:
     """Write a project named ``name`` into ``folder``, made if missing, and create its store.
 
-    Returns the project and the files made. A ``schema/register.yaml`` already
-    there is kept. Raises ProjectExistsError, OSError if a file can't be
-    written, SchemaError if a kept schema is invalid, and StoreError.
+    The schema is a placeholder, or with ``from_xlsx`` a draft read from that
+    workbook. Returns the project and the files made. A ``schema/register.yaml``
+    already there is kept, unless ``from_xlsx`` is given, which refuses it; an
+    ``.mcp.json`` already there is kept. Raises ProjectExistsError, ImportFailed
+    or ImportInvalid for the workbook, OSError if a file can't be written,
+    SchemaError if the schema is invalid, and StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
     if config.exists(follow_symlinks=False):
         raise ProjectExistsError(f"{config} already exists: the project is already initialised")
+    if from_xlsx is not None and schema.exists(follow_symlinks=False):
+        raise ProjectExistsError(f"{schema} already exists: remove it to draft one from a workbook")
+
+    schema_text = _template(SCHEMA_FILE.name) if from_xlsx is None else draft_schema(from_xlsx)
 
     with ExitStack() as undo:
         made = [_write(config, _template(CONFIG_FILE).replace("$name", json.dumps(name)), undo)]
         if not schema.exists(follow_symlinks=False):
-            made.append(_write(schema, _template(SCHEMA_FILE.name), undo))
+            made.append(_write(schema, schema_text, undo))
+        if not (folder / MCP_FILE).exists(follow_symlinks=False):
+            made.append(_write(folder / MCP_FILE, json.dumps(MCP_CONFIG, indent=2) + "\n", undo))
         project = load_project(folder)
+        if from_xlsx is not None:
+            read_workbook(project, from_xlsx)
         store = Path(str(parse_store_url(project.store_url).database))
         if not store.exists():
             _mkdir(store.parent, undo)
