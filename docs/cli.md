@@ -104,6 +104,8 @@ A problem with a record, from `watchbook lint` or `watchbook export`, has `rid` 
 
 Codes are stable and are the thing to branch on; messages are for people and may change. A missing key is reported at the line of the mapping it is missing from.
 
+Warnings never change the exit code. `watchbook lint` gives each warning as a problem with a code, as above, but `watchbook export`, `watchbook snapshot` and `watchbook schema check` give theirs as plain strings in `data.warnings`, for people to read: don't branch on their wording. [Issue #13](https://github.com/CoefficientSystems/watchbook/issues/13) tracks giving them codes too.
+
 `schema check` reports every problem at the first layer that fails: the config, then each schema file's shape and its own tables, then rules across tables. Fixing those may reveal problems in a later layer.
 
 Without `--json`, results go to stdout and problems go to stderr, one per line, as `file:line: path: message`, with the file relative to the current folder when it is inside it. `watchbook lint` writes each problem as `ID.field: message`, with `warning: ` in front of a lint warning, and ends with a count of records, errors and warnings on stdout. Messages suggest the closest valid name for a likely typo ("did you mean 'required'?") and say how to fix common YAML mistakes.

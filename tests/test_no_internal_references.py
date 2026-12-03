@@ -14,8 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 
 # Where people read: walked on disk rather than through git, so the check also
-# runs from an unpacked sdist, which has no git history. Inside a git checkout,
-# files git ignores are skipped, since they are never published.
+# runs from an unpacked sdist, which has no git history and no .github folder.
+# Inside a git checkout, files git ignores are skipped: they are local, and
+# releases are built in CI from a fresh checkout, where they don't exist.
 FOLDERS = ["src", "tests", "docs", "examples", ".github"]
 SUFFIXES = {".py", ".md", ".yaml", ".yml", ".toml", ".txt", ".jsonl", ".rst", ".json"}
 # Reviews are never committed; recorded pages are third-party copies, never edited.
@@ -78,7 +79,8 @@ def test_there_are_files_to_check() -> None:
     checked = {path.relative_to(ROOT).as_posix() for path in files()}
     assert "src/watchbook/io/xlsx_export.py" in checked
     assert "tests/test_export.py" in checked
-    assert ".github/ISSUE_TEMPLATE/bug_report.yml" in checked
+    if (ROOT / ".github").is_dir():  # not shipped in the sdist
+        assert ".github/ISSUE_TEMPLATE/bug_report.yml" in checked
 
 
 def test_no_file_cites_an_internal_reference() -> None:
