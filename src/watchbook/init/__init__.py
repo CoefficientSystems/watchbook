@@ -18,6 +18,10 @@ from watchbook.store import open_store
 from watchbook.store.sql import parse_store_url
 
 SCHEMA_FILE = Path("schema", "register.yaml")
+MCP_FILE = Path(".mcp.json")
+
+# The entry that starts `watchbook mcp` from the project folder, for agents that read .mcp.json.
+MCP_CONFIG = {"mcpServers": {"watchbook": {"command": "watchbook", "args": ["mcp"]}}}
 
 
 class ProjectExistsError(Exception):
@@ -35,6 +39,9 @@ def init_project(
     Raises ProjectExistsError, ImportFailed or ImportInvalid for the workbook,
     OSError if a file can't be written, SchemaError if the schema is invalid,
     and StoreError.
+    Returns the project and the files made. A ``schema/register.yaml`` or
+    ``.mcp.json`` already there is kept. Raises ProjectExistsError, OSError if a file can't be
+    written, SchemaError if a kept schema is invalid, and StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
     if config.exists(follow_symlinks=False):
@@ -47,7 +54,9 @@ def init_project(
     with ExitStack() as undo:
         made = [_write(config, _template(CONFIG_FILE).replace("$name", json.dumps(name)), undo)]
         if not schema.exists(follow_symlinks=False):
-            made.append(_write(schema, schema_text, undo))
+            made.append(_write(schema, _template(SCHEMA_FILE.name), undo))
+        if not (folder / MCP_FILE).exists(follow_symlinks=False):
+            made.append(_write(folder / MCP_FILE, json.dumps(MCP_CONFIG, indent=2) + "\n", undo))
         project = load_project(folder)
         if from_xlsx is not None:
             read_workbook(project, from_xlsx)

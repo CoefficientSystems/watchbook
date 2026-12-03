@@ -16,21 +16,13 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from watchbook.core import Refused, Violation
+from watchbook.core import STORE_ERROR_CODES, Refused, Violation
 from watchbook.evidence.recorded import RecordedPagesUnreadable
 from watchbook.io.xlsx_import import ImportFailed, ImportInvalid
 from watchbook.schema import Problem, Project, ProjectNotFoundError, SchemaError
 from watchbook.schema.codes import REFUSED_INPUT, ErrorCode
 from watchbook.schema.loader import CONFIG_FILE
 from watchbook.schema.models import did_you_mean
-from watchbook.store import (
-    RegisterNotEmpty,
-    StoreBusy,
-    StoreError,
-    StoreFormatError,
-    StoreNotFound,
-    VersionConflict,
-)
 
 JsonOption = Annotated[bool, typer.Option("--json", help="Print one JSON object.")]
 ProjectOption = Annotated[
@@ -105,12 +97,7 @@ ERROR_CODES: dict[type[Exception], ErrorCode] = {
     UnknownTable: "schema.unknown_table",
     NoReviewer: "project.no_reviewer",
     RecordedPagesUnreadable: "evidence.recorded",
-    StoreNotFound: "store.not_found",
-    StoreBusy: "store.busy",
-    StoreFormatError: "store.format",
-    RegisterNotEmpty: "store.not_empty",
-    VersionConflict: "store.conflict",
-    StoreError: "store.error",
+    **STORE_ERROR_CODES,
 }
 
 

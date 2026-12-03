@@ -40,7 +40,7 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 You need [uv](https://docs.astral.sh/uv/). Then:
 
 ```sh
-uv sync
+uv sync --all-extras
 uv run watchbook --version
 ```
 
@@ -56,6 +56,8 @@ uv run pytest
 CI also builds the package, checks the sdist, runs the CLI from the installed wheel, and runs the tests against the oldest dependency versions `pyproject.toml` allows (`uv pip install --resolution lowest-direct`).
 
 Tests never touch the network: an autouse fixture in `tests/conftest.py` fails any test that opens a network connection. The `pages` and `register` fixtures serve the example's recorded pages instead, through `watchbook.evidence.recorded`, which an implementation can use for its own recorded pages too. Record what a test needs as a fixture. For the example register, add the source to `evidence.yaml` or `fixtures/quote_cases.yaml` and run `uv run python examples/frameworks/fixtures/record.py --new-only`; never edit a recorded page by hand. The [example's README](examples/frameworks/README.md) explains the files.
+
+To try the MCP server's tools by hand, run `uv run fastmcp dev inspector` from the repository root. It opens the MCP Inspector in a browser, with the server running on the example register and its recorded pages, as set in `fastmcp.json`. Proposals made there go into the example's store, `examples/frameworks/data/watchbook.db`, which git ignores.
 
 The domain words used in code and docs are defined in [CONTEXT.md](CONTEXT.md). Coding agents should also read [CLAUDE.md](CLAUDE.md).
 

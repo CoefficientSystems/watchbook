@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "watchbook": {
+      "command": "watchbook",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
