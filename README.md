@@ -99,6 +99,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 | [docs/adr/](https://github.com/CoefficientSystems/watchbook/blob/main/docs/adr/README.md) | The architecture decisions and the reasons behind them |
 | [docs/formats.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/formats.md) | The project config and schema formats (version 1) |
 | [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) | The command line: every command, `--json` output, the quote check, exit codes and error codes |
+| [docs/importing.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/importing.md) | Importing a spreadsheet: step-by-step workflows, a checklist for the workbook, and how to fix a refused import |
 | [docs/store.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
 | [examples/frameworks/](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/README.md) | A worked example register, also the shared test fixture |
 | [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
