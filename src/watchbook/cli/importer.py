@@ -1,7 +1,6 @@
 """``watchbook import``: seed an empty register from a spreadsheet (ADR 5, ADR 9)."""
 
-from collections.abc import Iterator
-from contextlib import closing, contextmanager
+from contextlib import closing
 from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
@@ -9,14 +8,11 @@ from typing import Annotated, Any
 import typer
 
 from watchbook.cli.output import (
-    Exit,
     JsonOption,
     ProjectOption,
     count,
     echo_violation,
     emit_json,
-    fail,
-    fail_on_problems,
     located,
     person,
     reports_errors,
@@ -25,8 +21,6 @@ from watchbook.core import errors
 from watchbook.io.xlsx_import import (
     DEFAULT_HEADER_ROW,
     Flag,
-    ImportFailed,
-    ImportInvalid,
     WorkbookImport,
     check_records,
     read_workbook,
@@ -87,8 +81,7 @@ def import_command(
     """
     sheets = _sheet_options(sheet or [])
     loaded = load_project(project)
-    with _import_failures(as_json):
-        result = read_workbook(loaded, file, sheets=sheets, header_row=header_row)
+    result = read_workbook(loaded, file, sheets=sheets, header_row=header_row)
     flags = _dry_run(loaded, result, replace) if dry_run else _seed(loaded, result, replace)
     _report(loaded, result, flags, dry_run=dry_run, replace=replace, as_json=as_json)
 
@@ -103,22 +96,6 @@ def _sheet_options(values: list[str]) -> dict[str, str]:
             raise typer.BadParameter(f"{table.strip()!r} is named twice", param_hint="--sheet")
         sheets[table.strip()] = sheet.strip()
     return sheets
-
-
-@contextmanager
-def _import_failures(as_json: bool) -> Iterator[None]:
-    """Report a workbook that can't be imported, and exit.
-
-    Problems in the workbook are listed with exit 4; a file or sheet that can't
-    be read carries its own code, with exit 1. Project and store errors go to
-    reports_errors.
-    """
-    try:
-        yield
-    except ImportInvalid as error:
-        fail_on_problems(as_json, error.problems, Exit.DATA_INVALID)
-    except ImportFailed as error:
-        fail(as_json, Exit.ERROR, [{"code": error.code, "message": str(error)}])
 
 
 def _seed(project: Project, result: WorkbookImport, replace: bool) -> list[Flag]:
