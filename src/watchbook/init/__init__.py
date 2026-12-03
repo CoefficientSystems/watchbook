@@ -1,4 +1,4 @@
-"""``watchbook init``: write a project's config and placeholder schema, then create its store.
+"""``watchbook init``: write a project's config, schema and ``.mcp.json``, then create its store.
 
 Like ``uv init`` with ``pyproject.toml``, it refuses a folder that already has a
 ``watchbook.yaml`` and never overwrites a file. If a step fails, it removes
@@ -35,13 +35,10 @@ def init_project(
 
     The schema is a placeholder, or with ``from_xlsx`` a draft read from that
     workbook. Returns the project and the files made. A ``schema/register.yaml``
-    already there is kept, unless ``from_xlsx`` is given, which refuses it.
-    Raises ProjectExistsError, ImportFailed or ImportInvalid for the workbook,
-    OSError if a file can't be written, SchemaError if the schema is invalid,
-    and StoreError.
-    Returns the project and the files made. A ``schema/register.yaml`` or
-    ``.mcp.json`` already there is kept. Raises ProjectExistsError, OSError if a file can't be
-    written, SchemaError if a kept schema is invalid, and StoreError.
+    already there is kept, unless ``from_xlsx`` is given, which refuses it; an
+    ``.mcp.json`` already there is kept. Raises ProjectExistsError, ImportFailed
+    or ImportInvalid for the workbook, OSError if a file can't be written,
+    SchemaError if the schema is invalid, and StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
     if config.exists(follow_symlinks=False):
@@ -54,7 +51,7 @@ def init_project(
     with ExitStack() as undo:
         made = [_write(config, _template(CONFIG_FILE).replace("$name", json.dumps(name)), undo)]
         if not schema.exists(follow_symlinks=False):
-            made.append(_write(schema, _template(SCHEMA_FILE.name), undo))
+            made.append(_write(schema, schema_text, undo))
         if not (folder / MCP_FILE).exists(follow_symlinks=False):
             made.append(_write(folder / MCP_FILE, json.dumps(MCP_CONFIG, indent=2) + "\n", undo))
         project = load_project(folder)

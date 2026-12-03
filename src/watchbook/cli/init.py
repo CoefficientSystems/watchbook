@@ -31,7 +31,7 @@ def init(
     ] = None,
     as_json: JsonOption = False,
 ) -> None:
-    """Write watchbook.yaml and a placeholder schema, and create the store.
+    """Write watchbook.yaml, a placeholder schema and .mcp.json, and create the store.
 
     With --from-xlsx, the schema is a draft read from the workbook: a table per
     sheet and a field per header, with types guessed from the cells.
