@@ -1,6 +1,6 @@
 # Contributing to Watchbook
 
-Thanks for helping. Watchbook is early, so expect things to move. Open an issue before starting anything large.
+Thanks for helping. Watchbook is early, so expect things to move. Check the [roadmap](ROADMAP.md) for what's planned, and [open an issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose) before starting anything large. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md); security problems go to the [security policy](SECURITY.md) instead of an issue.
 
 ## Two rules that are not negotiable
 
@@ -17,6 +17,8 @@ Tests and docs use the synthetic example in [examples/frameworks/](examples/fram
 
 A useful test: if a change mentions one particular organisation's nouns, it belongs in that organisation's own repository, not here.
 
+The same goes for references outsiders can't follow: no internal tracker IDs, private pull request numbers or internal document names in code, tests, docs, ADRs, the changelog or commit messages. The source and the tests are published with every release, so give the reason in plain words, or cite an ADR. Only a pull request's description may name an internal reference, beside its plain-words reason (see [How we plan](#how-we-plan)).
+
 ### 2. Code provenance
 
 Every line in Watchbook must be code we have the right to publish under the BSD 3-Clause licence.
@@ -24,6 +26,14 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 - Write it yourself, or port it from a source whose licence allows BSD-3 redistribution, or from code whose copyright holder agrees to release it under BSD-3. Say where ported code came from in the commit message.
 - Never copy code from projects under copyleft licences (for example AGPL or GPL) or from code owned by a third party, such as work written for a client who owns it. Ideas are fine; reimplement them from scratch.
 - If you are unsure whether something can come in, ask in the issue before you write it.
+
+## How we plan
+
+- **Issues are the way in.** Bugs, questions and ideas all start as a [GitHub issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose). We reply on the issue itself and close it there with a reason.
+- **The [roadmap](ROADMAP.md) is directional.** It says what we're working on now and what comes next, without dates.
+- **The maintainers plan their own work in an internal tracker.** A pull request's description may name an internal reference (`WB-n`), but it still says in plain words what the change does and why. Nothing else in the repository names one: see [No client content](#1-no-client-content).
+- **Pull requests fill in the [template](.github/pull_request_template.md):** what and why, an optional internal reference, and the quality gates.
+- **Everyone follows the [code of conduct](CODE_OF_CONDUCT.md)** in issues, pull requests and anywhere else the project meets.
 
 ## Development
 
@@ -62,6 +72,17 @@ Design decisions are recorded in [docs/adr/](docs/adr/), the config and schema f
 - **The JSON Schemas**: after changing the models, regenerate them with `uv run python -m watchbook.schema.jsonschema`; a test fails if they are stale.
 - **The store's tables** (`src/watchbook/store/tables.py`): until the first release, store format 1 is edited in place; nobody has a register to upgrade yet. From the first release on, every change bumps `STORE_FORMAT` and adds an upgrade step in `src/watchbook/store/format.py`, with a test that upgrades a store made at the old format ([ADR 8](docs/adr/0008-store-guarantees.md)). Keep [docs/store.md](docs/store.md) in step with any change to what the store does.
 - **YAML reading**: tests that touch parsing run on both libyaml and pure-Python PyYAML (the `each_parser` fixture), since their errors and positions differ.
+
+## Releasing
+
+Releases are cut from `main`. Only organisation owners can push release tags.
+
+1. Set `version` in `pyproject.toml`.
+2. In `CHANGELOG.md`, turn `[Unreleased]` into a heading for the new version and today's date, and start a new, empty `[Unreleased]`.
+3. Check that the README's developer-preview note is still true, and update `ROADMAP.md`: take out what shipped, and check that Now and Next still say what comes next.
+4. Merge those changes through a pull request.
+5. Tag the merge commit with `v` and the exact version (for example `v0.1.0a2`), and push the tag. The release workflow checks that the tag matches the package version, builds and smoke-tests the wheel, and publishes to PyPI.
+6. Check the published release in a clean environment with the command the README gives (`pip install --pre watchbook` while in pre-release).
 
 ## Licence
 
