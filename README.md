@@ -2,9 +2,9 @@
 
 Watchbook keeps a research register true over time. A register is a set of typed, linked tables. Agents propose additions and corrections, each backed by a source and a verbatim quote that the engine checks, and nothing changes until a person accepts it. People get a spreadsheet; agents get a CLI now, and an MCP (Model Context Protocol) server is coming.
 
-> **Developer preview (0.1.0a1).** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. Not there yet: the MCP server, the review UI (`watchbook serve`) and the bundled agent skills, all due in v0.1. Formats and commands may still change.
+> **Developer preview.** The loop works from a terminal: load a schema, seed a register from a spreadsheet, take proposals with their quotes checked, review them, keep the history and export the register again. The [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) says what's still to come for v0.1. Formats and commands may still change.
 
-See also the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) and the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md).
+See also the [roadmap](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md), the [changelog](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md), the [security policy](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md) and the [code of conduct](https://github.com/CoefficientSystems/watchbook/blob/main/CODE_OF_CONDUCT.md). Bugs, ideas and questions are welcome as [issues](https://github.com/CoefficientSystems/watchbook/issues/new/choose).
 
 ## Install
 
@@ -100,7 +100,11 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 | [docs/store.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
 | [examples/frameworks/](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/README.md) | A worked example register, also the shared test fixture |
 | [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
-| [CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md) | How to work on Watchbook, and the rules on client content and code provenance |
+| [ROADMAP.md](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) | What's still to come for v0.1, what comes next in v0.2, and later ideas |
+| [CHANGELOG.md](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) | What changed in each release |
+| [CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md) | How to work on Watchbook: the rules on client content, internal references and code provenance, how we plan, and how a release is made |
+| [CODE_OF_CONDUCT.md](https://github.com/CoefficientSystems/watchbook/blob/main/CODE_OF_CONDUCT.md) | How everyone taking part is expected to behave, and how to report a problem |
+| [SECURITY.md](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md) | How to report a vulnerability privately |
 | [CLAUDE.md](https://github.com/CoefficientSystems/watchbook/blob/main/CLAUDE.md) | Notes for coding agents working in this repository |
 
 ## Repository layout
