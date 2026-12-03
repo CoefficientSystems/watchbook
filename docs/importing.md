@@ -5,6 +5,8 @@ description: Turn an Excel workbook into a Watchbook register, step by step, and
 
 # Importing a spreadsheet
 
+> **Note:** this page is written for the Watchbook docs site, which isn't published yet. On GitHub, some formatting shows as plain text, and the links in the table below don't work.
+
 Use this guide to turn an Excel workbook (`.xlsx`) into a Watchbook register. Pick the workflow that matches where you are:
 
 | Where you are | Workflow |
@@ -26,7 +28,7 @@ Watchbook drafts a schema from your workbook, then imports the workbook into it.
 
 1.  **Prepare a copy of the workbook** with the [checklist](#prepare-the-workbook). This guide calls it `register.xlsx`.
 
-2.  **Give every sheet an `ID` column**, including sheets such as a glossary, a lookup list or a change log. `init` turns every sheet into a table, and refuses a sheet with no `ID` column.
+2.  **Give every sheet an `ID` column**, including sheets such as a glossary, a lookup list or a change log. `init` turns every sheet into a table, and refuses a sheet with no `ID` column. It skips sheets named `About` or `Lists`, so [rename those first](#prepare-the-workbook).
 
     === "Keep every sheet (recommended)"
 
@@ -124,7 +126,7 @@ This replaces everything the first import wrote.
 
 ## Add data once work has started { #add-data-later }
 
-After the first proposal, the register can't be imported into again. New data comes in as proposals that a person reviews:
+After the first proposal, the register can't be imported into again. New data comes in as proposals that a person reviews. A field marked `checkable` needs evidence: add `--evidence 'FIELD=URL QUOTE'` to `propose create`, or `--url` and `--quote` to `propose set`.
 
 === "A new record"
 
@@ -153,6 +155,7 @@ If you add a table to the schema later, its rows come in this way too.
 Work on a copy, and check each point:
 
 - [ ] **Every sheet has a column headed `ID`.**
+- [ ] **No sheet is named `About` or `Lists`.** `watchbook export` writes sheets with those names, so `init` skips yours and their data never reaches the register: rename them first.
 - [ ] **IDs are capital letters then digits**, such as `F001`, with one prefix per sheet. No prefix starts another (`F` and `FX` clash), and no ID is used twice.
 - [ ] **Headers are in row 1**, and no two in a sheet differ only in case, such as `Name` and `NAME`.
 - [ ] **Numbers that are really text**, such as versions or codes, are formatted as text and typed again.
@@ -179,25 +182,19 @@ A refused import writes nothing. It lists every problem, with its sheet, row and
 
 | Code | What's wrong | How to fix it |
 |------|--------------|---------------|
-| `import.header` | A sheet has no `ID` column, two of them, or two columns for the same field | Add or rename the column, or remove the duplicate |
+| `import.header` | A sheet's header row is empty, has no `ID` column or two of them, or has two columns for the same field | Add or rename the column, or remove the duplicate |
 | `import.id` | An ID is missing, isn't text, doesn't fit the table's pattern, or is used twice | Fill in or correct the ID |
 | `import.cell` | A cell would need a guess: a number in a text field, a date with a time, text in a TRUE/FALSE field, a formula, an Excel error, an empty item between commas, or a merged cell | Format the column and retype the values, paste as values, or unmerge and fill each cell |
 | `import.link` | A link cell is one record's ID and another record's name | Write the ID instead |
-| `import.sheet` | No sheet is named after a table, `--sheet` names a sheet that isn't there, or two tables would read one sheet | Rename the sheet, or use `--sheet` |
+| `import.sheet` | No sheet is named after a table, `--sheet` names a sheet that isn't there or a chart sheet, or two tables would read one sheet | Rename the sheet, or use `--sheet` |
 | `import.empty` | The sheets match, but no row maps to a record | Check the header row and the headers |
 | `import.unreadable` | The file isn't a readable `.xlsx` | Save it again as `.xlsx` |
 
+`--sheet` naming a table the schema doesn't have is refused with `schema.unknown_table` (exit 1). [cli.md](cli.md#error-codes) has the full list of codes.
+
 ## Values imported with a warning
 
-Some values break the schema but can be fixed later, so they are imported as they are and flagged in the report:
-
-- a value that isn't in the field's `vocab`
-- a missing value in a `required` field
-- a repeated value in a `unique` field
-- text longer than `max_len`
-- a URL that doesn't start `https://`
-- a date that isn't a real day
-- a link that names no record, or a name that two records share
+Some values break the schema but can be fixed later, such as a value outside a field's `vocab` or a missing `required` value. They are imported as they are and flagged in the report. [formats.md](formats.md#seed-import) lists them all.
 
 !!! tip
 
@@ -205,8 +202,6 @@ Some values break the schema but can be fixed later, so they are imported as the
 
 ## Good to know
 
-- **Spaces** at either end of a value are removed.
-- **Empty rows** are skipped.
-- **Links** can name a record by its ID, or by its name if the linked table's name field is `unique`.
+- **How cells are read**, such as trimming spaces, skipping empty rows and reading links by name, is set out in [formats.md](formats.md#seed-import).
 - **Imported values have no evidence yet.** For each field that needs evidence (`checkable`), `watchbook get` shows "no claim yet" until a proposal with a source and a quote is accepted.
 - **A workbook exported from the register is ready to import**, since `watchbook export` writes the `ID` column.
