@@ -1,6 +1,6 @@
 # Contributing to Watchbook
 
-Thanks for helping. Watchbook is early, so expect things to move. Open an issue before starting anything large.
+Thanks for helping. Watchbook is early, so expect things to move. Check the [roadmap](ROADMAP.md) for what's planned, and [open an issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose) before starting anything large. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md); security problems go to the [security policy](SECURITY.md) instead of an issue.
 
 ## Two rules that are not negotiable
 
@@ -17,6 +17,8 @@ Tests and docs use the synthetic example in [examples/frameworks/](examples/fram
 
 A useful test: if a change mentions one particular organisation's nouns, it belongs in that organisation's own repository, not here.
 
+The same goes for references outsiders can't follow: no internal tracker IDs, private pull request numbers or internal document names in code, tests, docs, ADRs, the changelog or commit messages. The source and the tests are published with every release, so give the reason in plain words, or cite an ADR. Only a pull request's description may name an internal reference, beside its plain-words reason (see [How we plan](#how-we-plan)).
+
 ### 2. Code provenance
 
 Every line in Watchbook must be code we have the right to publish under the BSD 3-Clause licence.
@@ -29,7 +31,8 @@ Every line in Watchbook must be code we have the right to publish under the BSD 
 
 - **Issues are the way in.** Bugs, questions and ideas all start as a [GitHub issue](https://github.com/CoefficientSystems/watchbook/issues/new/choose). We reply on the issue itself and close it there with a reason.
 - **The [roadmap](ROADMAP.md) is directional.** It says what we're working on now and what comes next, without dates.
-- **The maintainers plan their own work in an internal tracker.** An internal reference (`WB-12`) may appear in a pull request, a code comment or a test docstring, but a pull request's description still says in plain words what it changes and why. Never put one in anything a user reads: messages, CLI output and help, or the public docs. Say it in plain words there instead.
+- **The maintainers plan their own work in an internal tracker.** A pull request's description may name an internal reference (`WB-n`), but it still says in plain words what the change does and why. Nothing else in the repository names one: see [No client content](#1-no-client-content).
+- **Pull requests fill in the [template](.github/pull_request_template.md):** what and why, an optional internal reference, and the quality gates.
 - **Everyone follows the [code of conduct](CODE_OF_CONDUCT.md)** in issues, pull requests and anywhere else the project meets.
 
 ## Development
