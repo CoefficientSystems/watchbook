@@ -72,13 +72,13 @@ Design decisions are recorded in [docs/adr/](docs/adr/), the config and schema f
 
 ## Releasing
 
-Maintainers release from `main`:
+Releases are cut from `main`. Only organisation owners can push release tags.
 
 1. Set `version` in `pyproject.toml`.
 2. In `CHANGELOG.md`, turn `[Unreleased]` into a heading for the new version and today's date, and start a new, empty `[Unreleased]`.
 3. Check that the README's developer-preview note is still true, and update `ROADMAP.md`: take out what shipped, and check that Now and Next still say what comes next.
 4. Merge those changes through a pull request.
-5. Tag the merge commit `vX.Y.Z` and push the tag. The release workflow checks that the tag matches the package version, builds and smoke-tests the wheel, and publishes to PyPI.
+5. Tag the merge commit with `v` and the exact version (for example `v0.1.0a2`), and push the tag. The release workflow checks that the tag matches the package version, builds and smoke-tests the wheel, and publishes to PyPI.
 6. Check the published release in a clean environment with the command the README gives (`pip install --pre watchbook` while in pre-release).
 
 ## Licence
