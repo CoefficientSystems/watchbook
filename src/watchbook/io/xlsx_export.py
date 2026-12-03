@@ -223,6 +223,7 @@ class _Writer:
             *([spec.label, self.counts[table]] for table, spec in self.schema.tables.items()),
             [],
             ["Retired records aren't included."],
+            *([note] if (note := self._derived_note()) else []),
         ]
         for row, values in enumerate(rows, start=1):
             for column, value in enumerate(values, start=1):
@@ -231,6 +232,22 @@ class _Writer:
             cell.font = _BOLD
         sheet.column_dimensions["A"].width = 20
         sheet.column_dimensions["B"].width = 40
+
+    def _derived_note(self) -> list[str] | None:
+        """The cover's line naming the derived columns left out, as the sheets name them."""
+        left_out = [
+            f"{spec.label}: {spec.export_header(name)}"
+            for spec in self.schema.tables.values()
+            for name, field in spec.fields.items()
+            if field.derived
+        ]
+        if not left_out:
+            return None
+        return [
+            "Derived columns aren't included until derived rules are supported: "
+            + "; ".join(left_out)
+            + "."
+        ]
 
     # A table's sheet.
 

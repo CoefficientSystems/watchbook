@@ -26,7 +26,7 @@ Lives at the root of the project. Every relative path in it is resolved against 
 | `name` | string | required | Short name of the register. |
 | `store` | URL | `sqlite:///data/watchbook.db` | SQLAlchemy URL of the store. A relative SQLite path is relative to the folder holding this file. Only `watchbook init`, the seed import and `watchbook restore` create the store; every other command reports a missing one rather than making an empty register. How the engine uses the store is in [store.md](store.md). |
 | `schema` | list of globs | required | Schema files. Tables from all matching files are merged; a table defined twice is an error. Every glob must match at least one file. `watchbook.yaml` itself is never read as a schema file, even if a glob matches it. |
-| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. Until derived rules are supported, the module isn't loaded and export leaves derived columns out, with a warning; `schema check` says so. |
+| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. Until derived rules are supported, the module isn't loaded and export leaves derived columns out, with a warning; `schema check` warns about both. |
 | `style` | path | none | Style guide shown to agents by the skills. Not parsed. |
 | `evidence.timeout_seconds` | number | `20` | The longest one page may take to fetch for the quote check, start to finish, however slowly it arrives; a slower page gives `fetch_failed`. |
 | `evidence.max_bytes` | int | `5000000` | Bodies larger than this give `fetch_failed`. |
@@ -119,7 +119,7 @@ Each table is one sheet, named by its `label`. The first row holds headers, and 
 
 `watchbook export OUT.xlsx` ([cli.md](cli.md)) writes the register as the workbook people share, replacing any file at `OUT.xlsx` in one step:
 
-- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table.
+- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table. Until derived rules are supported, a last line names the derived columns left out, by sheet and header.
 - **One sheet per table**, in schema order, named by its label, with the `ID` column first and then each field in schema order. Rows are in the order of the number in their ID (`F999` before `F1000`). The header row and the `ID` column are frozen, and each header has a comment holding the field's description and what a cell may hold.
 - **`Lists`**, a hidden sheet holding the values the dropdowns offer: every `enum` column offers its `vocab` and every `bool` column `TRUE` and `FALSE`. A `multienum` cell holds several values, which a dropdown can't, so its header comment lists them instead.
 

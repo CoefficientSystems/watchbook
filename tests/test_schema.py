@@ -654,21 +654,23 @@ def test_missing_config_raises_project_not_found(tmp_path: Path) -> None:
         load_project(tmp_path)
 
 
-RULES_WARNING = (
-    "rules: the module isn't loaded until derived rules are supported, so derived "
-    "fields aren't computed and export leaves them out"
+RULES_WARNING = "the rules module isn't loaded until derived rules are supported"
+DERIVED_WARNING = (
+    "derived fields aren't computed until derived rules are supported, "
+    "so export leaves them out: {fields}"
 )
+EXAMPLE_WARNINGS = [RULES_WARNING, DERIVED_WARNING.format(fields="frameworks.licence_class")]
 
 
 def test_schema_check_passes_on_example() -> None:
     result = runner.invoke(app, ["schema", "check", "--project", str(EXAMPLE)])
     assert result.exit_code == 0, result.output
     assert result.stdout == "frameworks: schema OK, 3 tables in 1 schema file\n"
-    # The example names a rules module, which isn't loaded until rules are supported.
-    assert result.stderr == f"warning: {RULES_WARNING}\n"
+    # The example names a rules module and has a derived field: neither works yet.
+    assert result.stderr == "".join(f"warning: {warning}\n" for warning in EXAMPLE_WARNINGS)
 
 
-def test_schema_check_without_rules_has_no_warning(tmp_path: Path) -> None:
+def test_schema_check_without_rules_or_derived_fields_has_no_warning(tmp_path: Path) -> None:
     make_project(tmp_path)
     result = runner.invoke(app, ["schema", "check", "-p", str(tmp_path)])
     assert result.exit_code == 0, result.output
@@ -684,6 +686,18 @@ def test_a_rules_module_that_doesnt_exist_is_warned_not_refused(tmp_path: Path) 
     assert json.loads(result.stdout)["data"]["warnings"] == [RULES_WARNING]
 
 
+def test_derived_fields_are_warned_with_or_without_a_rules_module(tmp_path: Path) -> None:
+    schema = SCHEMA + (
+        "      band: {type: text, derived: true, description: B.}\n"
+        "      size: {type: text, derived: true, description: S.}\n"
+    )
+    make_project(tmp_path, register=schema)
+    result = runner.invoke(app, ["schema", "check", "-p", str(tmp_path), "--json"])
+    assert result.exit_code == 0, result.output
+    expected = DERIVED_WARNING.format(fields="things.band, things.size")
+    assert json.loads(result.stdout)["data"]["warnings"] == [expected]
+
+
 def test_schema_check_json_on_example() -> None:
     result = runner.invoke(app, ["schema", "check", "--project", str(EXAMPLE), "--json"])
     assert result.exit_code == 0, result.output
@@ -693,7 +707,7 @@ def test_schema_check_json_on_example() -> None:
             "project": "frameworks",
             "schema_files": [str(EXAMPLE / "schema" / "register.yaml")],
             "tables": {"licences": 3, "frameworks": 11, "releases": 4},
-            "warnings": [RULES_WARNING],
+            "warnings": EXAMPLE_WARNINGS,
         },
         "errors": [],
     }

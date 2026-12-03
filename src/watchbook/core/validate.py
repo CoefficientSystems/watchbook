@@ -129,7 +129,7 @@ def validate_records(
                     found.append(Violation("record.required", f"{name} is required", rid, name))
                 continue
             if field.derived:
-                message = f"{name} is derived, so it is never stored"
+                message = f"{name} is derived, so it can't hold a stored value"
                 found.append(Violation("record.derived", message, rid, name))
                 continue
             if field.type in ("link", "multilink"):

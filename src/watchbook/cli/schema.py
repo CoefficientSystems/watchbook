@@ -15,11 +15,13 @@ from watchbook.cli.output import (
 )
 from watchbook.schema import load_project
 
-# The rules module is only named in the config for now: nothing imports it, so
-# a missing or broken module isn't caught. Say so rather than pass silently.
-RULES_NOT_LOADED = (
-    "rules: the module isn't loaded until derived rules are supported, so derived "
-    "fields aren't computed and export leaves them out"
+# Derived rules aren't supported yet: nothing imports the rules module, so a
+# missing or broken one isn't caught, and no derived field is computed. Say so
+# rather than pass silently.
+RULES_NOT_LOADED = "the rules module isn't loaded until derived rules are supported"
+DERIVED_NOT_COMPUTED = (
+    "derived fields aren't computed until derived rules are supported, "
+    "so export leaves them out: {fields}"
 )
 
 app = typer.Typer(
@@ -33,9 +35,10 @@ def check(project: ProjectOption = Path("."), as_json: JsonOption = False) -> No
     """Check watchbook.yaml and every schema file, reporting each problem's file and line.
 
     Problems are reported a layer at a time (config, schema files, rules across
-    tables), so fixing one layer may reveal problems in the next. A config that
-    names a rules module gets a warning: it isn't loaded until derived rules
-    are supported.
+    tables), so fixing one layer may reveal problems in the next. Until derived
+    rules are supported, a config that names a rules module and a schema with
+    derived fields each get a warning: the module isn't loaded and the fields
+    aren't computed.
 
     With --json, data holds: project; schema_files, the files read; tables, the
     number of fields in each table; and warnings.
@@ -43,6 +46,14 @@ def check(project: ProjectOption = Path("."), as_json: JsonOption = False) -> No
     loaded = load_project(project)
     tables = {name: len(table.fields) for name, table in loaded.schema.tables.items()}
     warnings = [RULES_NOT_LOADED] if loaded.config.rules is not None else []
+    derived = [
+        f"{table}.{name}"
+        for table, spec in loaded.schema.tables.items()
+        for name, field in spec.fields.items()
+        if field.derived
+    ]
+    if derived:
+        warnings.append(DERIVED_NOT_COMPUTED.format(fields=", ".join(derived)))
     if as_json:
         files = [str(path) for path in loaded.schema_files]
         emit_json(
