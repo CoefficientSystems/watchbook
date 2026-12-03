@@ -54,6 +54,8 @@ uv run watchbook schema show frameworks -p examples/frameworks
 uv run watchbook schema check -p examples/frameworks --json   # what agents read
 ```
 
+The example names a `rules` module and has a derived field, so `schema check` also warns that, until derived rules are supported, the module isn't loaded and the field isn't computed.
+
 Then break a copy to see how problems are reported, with file, line and a stable code:
 
 ```sh
@@ -100,7 +102,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 | [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
 | [ROADMAP.md](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) | What's still to come for v0.1, what comes next in v0.2, and later ideas |
 | [CHANGELOG.md](https://github.com/CoefficientSystems/watchbook/blob/main/CHANGELOG.md) | What changed in each release |
-| [CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md) | How to work on Watchbook: the rules on client content, internal references and code provenance, how we plan, and how a release is made |
+| [CONTRIBUTING.md](https://github.com/CoefficientSystems/watchbook/blob/main/CONTRIBUTING.md) | How to work on Watchbook: the rules on client content, internal references and code provenance, how we plan, keeping the changelog, and how a release is made |
 | [CODE_OF_CONDUCT.md](https://github.com/CoefficientSystems/watchbook/blob/main/CODE_OF_CONDUCT.md) | How everyone taking part is expected to behave, and how to report a problem |
 | [SECURITY.md](https://github.com/CoefficientSystems/watchbook/blob/main/SECURITY.md) | How to report a vulnerability privately |
 | [CLAUDE.md](https://github.com/CoefficientSystems/watchbook/blob/main/CLAUDE.md) | Notes for coding agents working in this repository |

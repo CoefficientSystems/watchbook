@@ -37,7 +37,7 @@ Watchbook is the engine. A project that uses it (an implementation) lives in its
 - **Undo:** reverting an accepted change by proposing its reverse (origin `undo`), which goes through review like any other proposal, so history is never rewritten.
 - **apply_change:** the only path that writes to the register. Accepting a proposal calls it.
 - **Stale:** a proposal whose target changed after it was made. Staleness is per field: an edit to another field of the same record leaves a proposal valid ([ADR 8](docs/adr/0008-store-guarantees.md)).
-- **Derived field / rule:** a value computed on read by a Python function in the implementation, never by a model and never stored.
+- **Derived field / rule:** a value computed on read by a Python function in the implementation, never by a model and never stored. The engine doesn't compute them yet ([roadmap](ROADMAP.md)): `watchbook schema check` warns about derived fields and a `rules` module, and export leaves derived columns out.
 - **Lint rule:** a style check on text values, such as a banned pattern. (A field's maximum length is a property of the field, not a lint rule.)
 - **History:** the append-only log of every change: who, when, before, after and which proposal. The store writes it with each change, so no record changes without it. The one exception is replacing a seed nobody has built on, which removes the seed event and writes a new one ([ADR 9](docs/adr/0009-replace-an-unused-seed.md)).
 - **Exporter / importer:** a plug-in that writes the register out (for example XLSX) or reads it in.

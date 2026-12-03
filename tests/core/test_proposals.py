@@ -1,4 +1,4 @@
-"""Proposals, decisions and the single write path (WB-8), on the seeded example register."""
+"""Proposals, decisions and the single write path, on the seeded example register."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -163,6 +163,14 @@ def test_an_invalid_value_is_refused_and_nothing_stored(
     assert codes(refused) == [code]
     assert refused.value.problems[0].rid == "F001"
     assert register.store.list_proposals() == []
+
+
+def test_a_derived_field_cant_be_proposed(register: Register) -> None:
+    with pytest.raises(Refused) as refused:
+        propose(register, Draft(kind="set", rid="F001", field="licence_class", value="permissive"))
+
+    [problem] = refused.value.problems
+    assert problem.message == "licence_class is derived, so it can't be proposed"
 
 
 def test_a_set_on_a_missing_or_retired_record_is_refused(register: Register) -> None:

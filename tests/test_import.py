@@ -1,4 +1,4 @@
-"""The XLSX seed import (WB-17): reading a workbook into seed records.
+"""The XLSX seed import: reading a workbook into seed records.
 
 The example workbook must import to exactly the example's records, and a messy
 workbook must give a clear report: what didn't map, and every problem at once
@@ -959,7 +959,7 @@ def test_a_dry_run_reports_without_making_a_store(project: Path) -> None:
     assert result.exit_code == Exit.OK
     assert result.stdout.splitlines() == [
         "Would import 22 records from frameworks.xlsx: licences 4, frameworks 8, releases 10",
-        "Skipped column Frameworks!E ('Licence class'): derived, so computed on read",
+        "Skipped column Frameworks!E ('Licence class'): derived, so never stored",
     ]
     assert not store_file(project).exists()
 

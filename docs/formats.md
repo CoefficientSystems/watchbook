@@ -26,7 +26,7 @@ Lives at the root of the project. Every relative path in it is resolved against 
 | `name` | string | required | Short name of the register. |
 | `store` | URL | `sqlite:///data/watchbook.db` | SQLAlchemy URL of the store. A relative SQLite path is relative to the folder holding this file. Only `watchbook init`, the seed import and `watchbook restore` create the store; every other command reports a missing one rather than making an empty register. How the engine uses the store is in [store.md](store.md). |
 | `schema` | list of globs | required | Schema files. Tables from all matching files are merged; a table defined twice is an error. Every glob must match at least one file. `watchbook.yaml` itself is never read as a schema file, even if a glob matches it. |
-| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. |
+| `rules` | module name | none | Python module holding the project's derived-field rules, importable from the project root. Until derived rules are supported (they are on the [roadmap](../ROADMAP.md)), the module isn't loaded and export leaves derived columns out, with a warning; `schema check` warns about both. |
 | `style` | path | none | Style guide shown to agents by the skills. Not parsed. |
 | `evidence.timeout_seconds` | number | `20` | The longest one page may take to fetch for the quote check, start to finish, however slowly it arrives; a slower page gives `fetch_failed`. |
 | `evidence.max_bytes` | int | `5000000` | Bodies larger than this give `fetch_failed`. |
@@ -95,7 +95,7 @@ Properties for any type:
 | `required` | `false` | A record must have a value. |
 | `unique` | `false` | No two records in the table share a value. Missing values are not compared. Not allowed on `bool`, `multienum` or `multilink`. |
 | `checkable` | `false` | The field only changes with a source URL and a verbatim quote, which the quote check verifies. |
-| `derived` | `false` | The value is computed on read by the project rule registered for `<table>.<field>`. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`: export writes derived columns. |
+| `derived` | `false` | Once derived rules are supported ([roadmap](../ROADMAP.md)), the value will be computed on read by the project rule registered for `<table>.<field>`; until then nothing computes it, and export leaves derived columns out, with a warning. Derived fields are never stored, proposed or imported, so a derived field can't also be `required`, `checkable` or `unique`, or have a `max_len`. It may have `headers`, which name its column once export writes derived columns. |
 | `headers` | none | Extra spreadsheet header names accepted on import (see below). None may be empty or start or end with a space. |
 
 The values in a `vocab` must be distinct. `vocab`, `to` and `max_len` are allowed only on the types listed above.
@@ -113,13 +113,13 @@ Each table is one sheet, named by its `label`. The first row holds headers, and 
 - **Headers.** A field's default header is its name with underscores turned into spaces and the first letter capitalised (`first_pypi_release` becomes `First pypi release`). Export writes the first entry of `headers` if there is one, otherwise the default. Import matches headers without regard to case, accepting the default and every entry in `headers`. Within one table, no two fields may accept the same header (ignoring case), and none may be `ID`.
 - **Multi-value cells** (multienum, multilink) are comma-separated.
 - **Link cells.** Export writes the linked record's `name_field` value when that field is `unique` in its table, otherwise its ID. It also writes the ID when the name wouldn't name that record on import: a name two records share, a name that is another record's ID, or a name with a comma in a multilink cell. Import accepts either a unique name or an ID.
-- **Derived columns** are written on export with their computed values, and ignored on import. Until derived rules are computed (WB-7), export leaves them out, with a warning.
+- **Derived columns** are ignored on import. Until derived rules are supported, export leaves them out, with a warning; once they are, export will write them with their computed values.
 
 ## Export
 
 `watchbook export OUT.xlsx` ([cli.md](cli.md)) writes the register as the workbook people share, replacing any file at `OUT.xlsx` in one step:
 
-- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table.
+- **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table. Until derived rules are supported, it ends by listing the derived columns left out, one row each, with its sheet in the first column and its header in the second.
 - **One sheet per table**, in schema order, named by its label, with the `ID` column first and then each field in schema order. Rows are in the order of the number in their ID (`F999` before `F1000`). The header row and the `ID` column are frozen, and each header has a comment holding the field's description and what a cell may hold.
 - **`Lists`**, a hidden sheet holding the values the dropdowns offer: every `enum` column offers its `vocab` and every `bool` column `TRUE` and `FALSE`. A `multienum` cell holds several values, which a dropdown can't, so its header comment lists them instead.
 

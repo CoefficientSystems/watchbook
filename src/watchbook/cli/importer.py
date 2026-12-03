@@ -79,7 +79,7 @@ def import_command(
     given; records, the number imported per table; sheets, the sheet each table
     was read from; missing_tables, tables with no sheet; unmapped_sheets, sheets
     no table was read from; skipped_columns, each with sheet, column, header and
-    reason (unmapped: its header names no field; derived: computed on read);
+    reason (unmapped: its header names no field; derived: never stored);
     trimmed_cells, the number of cells whose spaces were removed; and lint, the
     values imported although they break the schema, each with code, message,
     rid, field, severity (warnings never count as failures), value (the ID at
@@ -217,7 +217,7 @@ def _report(
             f"into {project.store_url}: {counts}"
         )
     for column in result.skipped_columns:
-        why = "derived, so computed on read" if column.reason == "derived" else "no field"
+        why = "derived, so never stored" if column.reason == "derived" else "no field"
         header = repr(column.header) if column.header else "no header"
         typer.echo(f"Skipped column {column.sheet}!{column.column} ({header}): {why}")
     for name in result.unmapped_sheets:

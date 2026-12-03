@@ -11,7 +11,7 @@ Only live records are written: retired ones stay in the store and the snapshot.
 A link cell holds the linked record's name when that names it on import, and
 its ID otherwise. A link to a retired or missing record holds the ID, which
 import keeps and flags, as lint flags it in the register. Derived fields aren't
-written until derived rules exist (WB-7), and fields or tables the schema
+written until derived rules are supported, and fields or tables the schema
 doesn't name aren't either; each is a warning, so nothing is left out silently.
 A value Excel can't hold stops the export, every one reported.
 
@@ -53,7 +53,7 @@ LAST_ROW = 1_048_576
 # Excel misdates the days before 1900-03-01 (it counts a 29 February 1900 that
 # never was), so earlier dates are written as YYYY-MM-DD text, which import keeps.
 EXCEL_FIRST_DATE = datetime.date(1900, 3, 1)
-# Column widths in characters: the longest value, within these bounds (WB-18 plan, decision 14).
+# Column widths in characters: the longest value, within these bounds.
 WIDTH_MIN = 8
 WIDTH_MAX = 60
 # Header comment box size in points, grown by line for longer descriptions.
@@ -224,13 +224,35 @@ class _Writer:
             [],
             ["Retired records aren't included."],
         ]
+        headings = [6]
+        if derived := self._derived_columns():
+            rows += [
+                [],
+                ["Derived columns aren't included until derived rules are supported."],
+                ["Sheet", "Column"],
+            ]
+            headings.append(len(rows))
+            rows += derived
         for row, values in enumerate(rows, start=1):
             for column, value in enumerate(values, start=1):
                 _put(sheet, row, column, value)
-        for cell in (*sheet["A"][:4], *sheet[6]):
+        for cell in (*sheet["A"][:4], *(cell for row in headings for cell in sheet[row])):
             cell.font = _BOLD
         sheet.column_dimensions["A"].width = 20
         sheet.column_dimensions["B"].width = 40
+
+    def _derived_columns(self) -> list[list[Any]]:
+        """The derived columns left out, one row each: sheet, then header as the sheets name it.
+
+        A row per column means no label or header can run into the next, and no cell
+        grows with the schema.
+        """
+        return [
+            [spec.label, spec.export_header(name)]
+            for spec in self.schema.tables.values()
+            for name, field in spec.fields.items()
+            if field.derived
+        ]
 
     # A table's sheet.
 
@@ -240,7 +262,7 @@ class _Writer:
             if field.derived:
                 self.warnings.append(
                     f"{table}.{name} is derived, so its column isn't exported until "
-                    "derived rules are computed (WB-7)"
+                    "derived rules are supported"
                 )
         unknown = sorted(
             {key for record in self.live[table] for key in record.data} - set(spec.fields)

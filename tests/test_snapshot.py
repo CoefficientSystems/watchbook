@@ -1,4 +1,4 @@
-"""The YAML snapshot and restore (WB-20): byte-for-byte round trips, one-line
+"""The YAML snapshot and restore: byte-for-byte round trips, one-line
 diffs, and a restore that refuses a broken snapshot before touching the store."""
 
 import difflib
