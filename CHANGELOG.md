@@ -13,7 +13,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - The README's documentation table lists the roadmap, the changelog, the code of conduct and the security policy.
 - `watchbook schema check` warns, until derived rules are supported, when the config names a `rules` module (it isn't loaded, so a missing or broken module used to pass without a word) and when the schema has derived fields (they aren't computed, so export leaves them out; the warning lists them). Warnings go to stderr, or to the new `data.warnings` with `--json`, and don't change the exit code.
 - The exported workbook's About sheet ends by listing the derived columns left out, one row each with its sheet and header, so people reading the workbook can see what's missing and why.
-- `watchbook init --from-xlsx FILE` drafts the schema from a workbook: a table per sheet and a field per header, with the ID pattern read from the `ID` column and types guessed from the cells. The draft passes `watchbook schema check`, and `watchbook import` reads the same workbook into it.
+- `watchbook init --from-xlsx FILE` drafts the schema from a workbook: a table per sheet and a field per header, with the ID pattern read from the `ID` column and types guessed from the cells. The draft passes `watchbook schema check`, and `watchbook import` reads the same workbook into it. A workbook import would refuse is refused with the same problems and exit 4, every sheet's at once, and a sheet with no rows yet is drafted too.
 
 ### Changed
 

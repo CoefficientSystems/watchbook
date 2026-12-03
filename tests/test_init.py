@@ -199,37 +199,103 @@ def test_from_xlsx_refuses_a_workbook_import_would_refuse(
     assert not (tmp_path / "p").exists()
 
 
-@pytest.mark.parametrize(
-    ("sheets", "code", "message"),
-    [
-        ({"Things": [["Name"], ["a"]]}, "import.header", "sheet Things has no ID column"),
-        ({"Things": [["ID", "Name"], ["f001", "a"]]}, "import.id", "found 'f001'"),
-        (
-            {"A": [["ID", "N"], ["F001", "a"]], "B": [["ID", "N"], ["FX001", "b"]]},
-            "import.id",
-            "sheet B's ID prefix FX overlaps sheet A's F",
-        ),
-    ],
-    ids=["no ID column", "lower-case IDs", "overlapping prefixes"],
-)
-def test_from_xlsx_refuses_a_sheet_without_usable_ids(
-    tmp_path: Path, sheets: dict[str, list[list[object]]], code: str, message: str
-) -> None:
+def save_sheets(path: Path, sheets: dict[str, list[list[object]]]) -> Path:
     workbook = Workbook()
     for title, rows in sheets.items():
         sheet = workbook.create_sheet(title)
         for row in rows:
             sheet.append(row)
     del workbook["Sheet"]  # the empty sheet every new workbook starts with
-    workbook.save(path := tmp_path / "book.xlsx")
+    workbook.save(path)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("sheets", "code", "message", "line", "where"),
+    [
+        (
+            {"Things": [["Name"], ["a"]]},
+            "import.header",
+            "sheet Things has no ID column",
+            1,
+            "Things",
+        ),
+        (
+            {"Things": [["Id", "Name"], ["T001", "a"], ["f001", "b"]]},
+            "import.id",
+            "found 'f001'",
+            3,
+            "Things.Id",
+        ),
+        (
+            {"Things": [["ID", "Name"], ["T001", "a"], ["U002", "b"]]},
+            "import.id",
+            "'U002' doesn't start T",
+            3,
+            "Things.ID",
+        ),
+        (
+            {"A": [["ID", "N"], ["F001", "a"]], "B": [["ID", "N"], ["FX001", "b"]]},
+            "import.id",
+            "sheet B's ID prefix FX overlaps sheet A's F",
+            2,
+            "B.ID",
+        ),
+    ],
+    ids=["no ID column", "lower-case IDs", "two prefixes", "overlapping prefixes"],
+)
+def test_from_xlsx_refuses_a_sheet_without_usable_ids_as_import_does(
+    tmp_path: Path,
+    sheets: dict[str, list[list[object]]],
+    code: str,
+    message: str,
+    line: int,
+    where: str,
+) -> None:
+    path = save_sheets(tmp_path / "book.xlsx", sheets)
 
     result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path), "--json"])
 
-    assert result.exit_code == 1
+    assert result.exit_code == 4
     [error] = json.loads(result.stdout)["errors"]
-    assert error["code"] == code
+    assert (error["code"], error["line"], error["path"]) == (code, line, where)
     assert message in error["message"]
     assert not (tmp_path / "p").exists()
+
+
+def test_from_xlsx_reports_every_sheet_without_usable_ids(tmp_path: Path) -> None:
+    sheets: dict[str, list[list[object]]] = {
+        "A": [["Name"], ["a"]],
+        "B": [["ID", "Name"], ["b-1", "b"]],
+        "C": [["ID", "Name"], ["C001", "c"]],
+    }
+    path = save_sheets(tmp_path / "book.xlsx", sheets)
+
+    result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path), "--json"])
+
+    assert result.exit_code == 4
+    errors = json.loads(result.stdout)["errors"]
+    assert [(e["code"], e["path"]) for e in errors] == [
+        ("import.header", "A"),
+        ("import.id", "B.ID"),
+    ]
+
+
+def test_from_xlsx_drafts_a_sheet_with_no_rows_yet(tmp_path: Path) -> None:
+    sheets: dict[str, list[list[object]]] = {
+        "Things": [["ID", "Name"], ["T001", "a"]],
+        "Tasks": [["ID", "Name"]],
+    }
+    path = save_sheets(tmp_path / "book.xlsx", sheets)
+
+    result = runner.invoke(app, ["init", str(tmp_path / "p"), "--from-xlsx", str(path)])
+    assert result.exit_code == 0, result.output
+
+    tables = load_project(tmp_path / "p").schema.tables
+    assert tables["tasks"].id_pattern == "A{n:03}"  # T is taken by Things
+    imported = runner.invoke(app, ["import", str(path), "-p", str(tmp_path / "p"), "--json"])
+    assert imported.exit_code == 0, imported.output
+    assert json.loads(imported.stdout)["data"]["records"] == {"things": 1}
 
 
 def test_from_xlsx_links_by_name_to_a_one_row_sheet(tmp_path: Path) -> None:

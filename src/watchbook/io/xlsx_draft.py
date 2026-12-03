@@ -13,13 +13,17 @@ refines it with the user.
 import datetime
 import re
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
+from string import ascii_uppercase
 from typing import Any, ClassVar, cast
 
 import yaml
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 
-from watchbook.io.xlsx_import import ImportFailed, open_workbook
+from watchbook.io.xlsx_import import DEFAULT_HEADER_ROW, ImportFailed, ImportInvalid, open_workbook
+from watchbook.schema import Problem
+from watchbook.schema.codes import ErrorCode
 from watchbook.schema.loader import use_core_schema
 from watchbook.schema.models import ID_HEADER, default_header, is_reserved_sheet
 
@@ -47,7 +51,8 @@ class _Column:
 class _Sheet:
     label: str
     name: str
-    ids: list[str] | None  # None when the sheet has no ID column
+    ids: list[tuple[int, str]] | None  # (row, ID); None when the sheet has no ID column
+    id_header: str
     columns: list[_Column]
     prefix: str = ""
     width: int = 0
@@ -58,7 +63,8 @@ class _Sheet:
 def draft_schema(path: Path) -> str:
     """The text of a draft schema file for the workbook at ``path``.
 
-    Raises ImportFailed if the file can't be read, or no sheet has headers.
+    Raises ImportFailed if the file can't be read, or no sheet has headers, and
+    ImportInvalid, with a problem per sheet, if a sheet's IDs give no ID pattern.
     """
     workbook = open_workbook(path)
     try:
@@ -76,10 +82,10 @@ def draft_schema(path: Path) -> str:
     if not sheets:
         raise ImportFailed("import.sheet", f"no sheet in {path.name} has headers in row 1")
 
-    _set_prefixes(sheets)
+    _set_prefixes(sheets, path)
     for sheet in sheets:
         sheet.name_column = next((c for c in sheet.columns if _names_records(c)), None)
-        sheet.keys = set(sheet.ids or [])
+        sheet.keys = {rid for _, rid in sheet.ids or []}
         if sheet.name_column is not None:
             sheet.keys |= {str(value) for value in sheet.name_column.values}
 
@@ -97,8 +103,9 @@ def draft_schema(path: Path) -> str:
 def _read(worksheet: ReadOnlyWorksheet, taken: set[str]) -> _Sheet | None:
     rows = worksheet.iter_rows(values_only=True)
     header = [_text(cell) for cell in next(rows, ())]
-    body = [[_cell(cell) for cell in row] for row in rows]
-    body = [row for row in body if any(cell is not None for cell in row)]
+    numbered = [(n, [_cell(cell) for cell in row]) for n, row in enumerate(rows, 2)]
+    numbered = [(n, row) for n, row in numbered if any(cell is not None for cell in row)]
+    body = [row for _, row in numbered]
 
     def column(index: int) -> list[object]:
         return [row[index] if index < len(row) else None for row in body]
@@ -106,14 +113,17 @@ def _read(worksheet: ReadOnlyWorksheet, taken: set[str]) -> _Sheet | None:
     folded = {text.casefold() for text in header if text}
     seen: set[str] = set()
     names = {"id"}  # a snapshot can't write a field named id
-    ids: list[str] | None = None
+    ids: list[tuple[int, str]] | None = None
+    id_header = ID_HEADER
     columns: list[_Column] = []
     for index, text in enumerate(header):
         if not text or text.casefold() in seen:
             continue  # import would refuse a second column with this header
         seen.add(text.casefold())
         if text.casefold() == ID_HEADER.casefold():
-            ids = [str(cell) for cell in column(index) if cell is not None]
+            cells = zip(numbered, column(index), strict=True)
+            ids = [(n, str(cell)) for (n, _), cell in cells if cell is not None]
+            id_header = text
             continue
 
         def clashes(name: str, text: str = text) -> bool:
@@ -126,7 +136,8 @@ def _read(worksheet: ReadOnlyWorksheet, taken: set[str]) -> _Sheet | None:
     if not columns:
         return None
     label = worksheet.title
-    return _Sheet(label, _unique(_snake(label, "table"), taken.__contains__), ids, columns)
+    name = _unique(_snake(label, "table"), taken.__contains__)
+    return _Sheet(label, name, ids, id_header, columns)
 
 
 def _text(cell: object) -> str:
@@ -154,34 +165,69 @@ def _unique(name: str, taken: Any) -> str:
     return candidate
 
 
-def _set_prefixes(sheets: list[_Sheet]) -> None:
-    """Read each sheet's ID prefix and width from its IDs, or raise ImportFailed."""
+def _set_prefixes(sheets: list[_Sheet], path: Path) -> None:
+    """Read each sheet's ID prefix and width from its IDs, or raise ImportInvalid.
+
+    A sheet with an ID column but no rows yet gets a prefix no other starts
+    with, from its name's letters if it can, as import reads it with no records.
+    """
+    problems: list[Problem] = []
     used: dict[str, str] = {}  # prefix: the sheet it is read from
+    empty: list[_Sheet] = []
+
+    def problem(code: ErrorCode, message: str, line: int, where: str) -> None:
+        problems.append(Problem(code=code, message=message, file=path, line=line, path=where))
+
     for sheet in sheets:
         if sheet.ids is None:
-            message = f"sheet {sheet.label} has no ID column: add one headed ID"
-            raise ImportFailed("import.header", message)
-        found = [ID.fullmatch(i) for i in sheet.ids]
-        bad = next((i for i, m in zip(sheet.ids, found, strict=True) if m is None), None)
-        prefixes = {m.group(1) for m in found if m}
-        if not sheet.ids or bad is not None or len(prefixes) > 1:
-            example = f"; found {bad!r}" if bad is not None else ""
+            message = f"sheet {sheet.label} has no ID column: add one headed {ID_HEADER}"
+            problem("import.header", message, DEFAULT_HEADER_ROW, sheet.label)
+            continue
+        if not sheet.ids:
+            empty.append(sheet)
+            continue
+        where = f"{sheet.label}.{sheet.id_header}"
+        parsed = [(row, rid, ID.fullmatch(rid)) for row, rid in sheet.ids]
+        if (bad := next(((row, rid) for row, rid, m in parsed if m is None), None)) is not None:
             message = (
                 f"sheet {sheet.label} needs IDs of capital letters then digits, "
-                f"all with one prefix, such as F001{example}"
+                f"such as F001; found {bad[1]!r}"
             )
-            raise ImportFailed("import.id", message)
-        prefix = prefixes.pop()
-        for other, label in used.items():
-            if other.startswith(prefix) or prefix.startswith(other):
-                message = (
-                    f"sheet {sheet.label}'s ID prefix {prefix} overlaps sheet {label}'s "
-                    f"{other}: no prefix may start another"
-                )
-                raise ImportFailed("import.id", message)
+            problem("import.id", message, bad[0], where)
+            continue
+        found = [(row, rid, m) for row, rid, m in parsed if m is not None]
+        prefix = found[0][2].group(1)
+        if (mixed := next(((r, i) for r, i, m in found if m.group(1) != prefix), None)) is not None:
+            message = (
+                f"sheet {sheet.label} needs one ID prefix: {mixed[1]!r} doesn't start {prefix}"
+            )
+            problem("import.id", message, mixed[0], where)
+            continue
+        if other := next((p for p in used if p.startswith(prefix) or prefix.startswith(p)), None):
+            message = (
+                f"sheet {sheet.label}'s ID prefix {prefix} overlaps sheet {used[other]}'s "
+                f"{other}: no prefix may start another"
+            )
+            problem("import.id", message, found[0][0], where)
+            continue
         sheet.prefix = prefix
-        sheet.width = min(len(m.group(2)) for m in found if m)
+        sheet.width = min(len(m.group(2)) for _, _, m in found)
         used[prefix] = sheet.label
+    if problems:
+        raise ImportInvalid(problems)
+
+    for sheet in empty:
+        # The name's own letters first, then any letter, then any pair: once T is
+        # taken nothing starting with T is free, so a longer prefix can't help.
+        letters = re.sub("[^A-Z]", "", sheet.label.upper())
+        pairs = (a + b for a in ascii_uppercase for b in ascii_uppercase)
+        sheet.prefix = next(
+            c
+            for c in chain(letters, ascii_uppercase, pairs)
+            if not any(p.startswith(c) or c.startswith(p) for p in used)
+        )
+        sheet.width = 3
+        used[sheet.prefix] = sheet.label
 
 
 def _names_records(column: _Column) -> bool:
