@@ -1,4 +1,4 @@
-"""The generic XLSX export (WB-18): the register as the workbook people share.
+"""The generic XLSX export: the register as the workbook people share.
 
 The done-when is a round trip: importing an export gives back the same records.
 The awkward values are the point: names that can't stand in for a link, text
@@ -21,6 +21,7 @@ from typing import Any
 
 import pytest
 from openpyxl import load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
 from typer.testing import CliRunner
 
 import watchbook
@@ -155,7 +156,7 @@ def test_awkward_values_round_trip(project: Project, tmp_path: Path) -> None:
 
 
 def test_a_name_two_live_records_share_is_written_as_ids(project: Project, tmp_path: Path) -> None:
-    # Seeding doesn't check unique values (WB-6 flags them), so names can clash.
+    # Seeding doesn't check unique values (lint flags them), so names can clash.
     records = with_changes(example_records(project), {"L001": {"name": "MIT License"}})
     store = seeded(project, records)
 
@@ -278,11 +279,18 @@ def test_the_workbook_layout(project: Project, tmp_path: Path) -> None:
         ("Last history event", 1),
     ]
     assert ("Frameworks", 8) in cover
+    assert cover[-5:] == [
+        ("Retired records aren't included.", None),
+        (None, None),
+        ("Derived columns aren't included until derived rules are supported.", None),
+        ("Sheet", "Column"),
+        ("Frameworks", "Licence class"),
+    ]
     frameworks = workbook["Frameworks"]
     assert frameworks.freeze_panes == "B2"
     header = [cell.value for cell in frameworks[1]]
     assert header[:3] == ["ID", "Framework", "Summary"]
-    assert "Licence class" not in header  # derived: waits on WB-7
+    assert "Licence class" not in header  # derived: waits on derived rules
     assert all(cell.comment is not None and cell.font.bold for cell in frameworks[1])
     comment = frameworks.cell(1, header.index("Tags") + 1).comment
     assert comment is not None
@@ -346,7 +354,7 @@ def test_derived_unknown_fields_and_unknown_tables_are_warned(
         "table 'gone' isn't in the schema, so its records aren't exported; "
         "they stay in the store and the snapshot",
         "frameworks.licence_class is derived, so its column isn't exported until "
-        "derived rules are computed (WB-7)",
+        "derived rules are supported",
         "frameworks: fields 'old_field' aren't in the schema, so they aren't exported; "
         "they stay in the store and the snapshot",
     ]
@@ -354,8 +362,11 @@ def test_derived_unknown_fields_and_unknown_tables_are_warned(
 
 def test_derived_columns_wait_for_derived_rules() -> None:
     assert not hasattr(watchbook, "rule"), (
-        "watchbook.rule exists now (WB-7): write derived columns in xlsx_export with the "
-        "engine's rule lookup, drop the derived warning, and update this test"
+        "watchbook.rule exists now: write derived columns in xlsx_export with the "
+        "engine's rule lookup, drop the derived warning and the About sheet's derived "
+        "rows (xlsx_export.py, docs/formats.md), drop RULES_NOT_LOADED and "
+        "DERIVED_NOT_COMPUTED from watchbook schema check (cli/schema.py, docs/cli.md, "
+        "docs/formats.md, the README) and update this test"
     )
 
 
@@ -445,7 +456,7 @@ def test_export_writes_the_workbook_then_the_snapshot(project: Project, tmp_path
         "records": {"licences": 4, "frameworks": 8, "releases": 10},
         "warnings": [
             "frameworks.licence_class is derived, so its column isn't exported until "
-            "derived rules are computed (WB-7)"
+            "derived rules are supported"
         ],
         "snapshot": str(project.root / "snapshot"),
     }
@@ -548,7 +559,7 @@ def test_the_workbook_gets_the_permissions_a_new_file_gets(
     assert stat.S_IMODE(exported.file.stat().st_mode) == 0o644
 
 
-# Found in review (PR #20)
+# Edge cases
 
 
 def test_a_dangling_link_whose_id_is_a_live_name_is_warned_as_the_wrong_record(
@@ -567,6 +578,71 @@ def test_a_dangling_link_whose_id_is_a_live_name_is_warned_as_the_wrong_record(
     ) in exported.warnings
     # The warning is what stands between this and a wrong link nobody sees.
     assert imported(project, exported.file)["F006"]["licence"] == "L002"
+
+
+def cover_of(tmp_path: Path, fields: dict[str, str]) -> Worksheet:
+    """Export a register whose tables have the given extra fields; give its cover."""
+    root = tmp_path / "project"
+    (root / "schema").mkdir(parents=True)
+    (root / "watchbook.yaml").write_text("watchbook: 1\nname: covers\nschema: [schema/*.yaml]\n")
+    tables = ""
+    for table, extra in fields.items():
+        tables += (
+            f"  {table}:\n    label: {table.title()}\n    description: T.\n"
+            f'    id_pattern: "{table[0].upper()}{{n:03}}"\n    name_field: name\n'
+            f"    fields:\n      name: {{type: text, description: N.}}\n{extra}"
+        )
+    (root / "schema" / "register.yaml").write_text(f"watchbook_schema: 1\ntables:\n{tables}")
+    project = load_project(root)
+    records = [(table, f"{table[0].upper()}001", {"name": table}) for table in fields]
+    exported = write_workbook(project, seeded(project, records), tmp_path / "out.xlsx")
+    return load_workbook(exported.file)["About"]
+
+
+def rows_of(sheet: Worksheet) -> list[tuple[Any, ...]]:
+    return [row[:2] for row in sheet.iter_rows(values_only=True)]
+
+
+def test_the_cover_has_no_derived_rows_without_derived_fields(tmp_path: Path) -> None:
+    cover = rows_of(cover_of(tmp_path, {"things": "", "others": ""}))
+    assert cover[-1] == ("Retired records aren't included.", None)
+
+
+def test_the_cover_names_derived_columns_by_sheet_and_header(tmp_path: Path) -> None:
+    cover = cover_of(
+        tmp_path,
+        {
+            "things": "      band: {type: text, derived: true, description: B.}\n",
+            "others": (
+                '      size: {type: text, derived: true, headers: ["Size label"], '
+                "description: S.}\n"
+            ),
+        },
+    )
+    rows = rows_of(cover)
+    assert rows[-4:] == [
+        ("Derived columns aren't included until derived rules are supported.", None),
+        ("Sheet", "Column"),
+        ("Things", "Band"),
+        ("Others", "Size label"),
+    ]
+    heading = len(rows) - 2
+    assert [cell.font.bold for cell in cover[heading][:2]] == [True, True]
+    assert not any(cell.font.bold for row in cover.iter_rows(min_row=heading + 1) for cell in row)
+
+
+def test_derived_rows_keep_punctuation_in_labels_and_headers_apart(tmp_path: Path) -> None:
+    # A label or header holding ":" or ";" can't run into the next, since each has its cell.
+    cover = rows_of(
+        cover_of(
+            tmp_path,
+            {
+                "sizes": '      band: {type: text, derived: true, headers: ["Class: band; x"], '
+                "description: B.}\n"
+            },
+        )
+    )
+    assert cover[-1] == ("Sizes", "Class: band; x")
 
 
 def test_text_from_the_schema_and_config_is_never_a_formula(tmp_path: Path) -> None:

@@ -305,7 +305,7 @@ def _check_set(register: Register, draft: Draft) -> _Checked:
         )
         raise Refused.one("record.unknown_field", message, rid, name)
     if spec.derived:
-        message = f"{name} is derived: it is computed on read, so it can't be proposed"
+        message = f"{name} is derived, so it can't be proposed"
         raise Refused.one("record.derived", message, rid, name)
     value = draft.value if has_value(draft.value) else None
     data = without_empty({**record.data, name: value})

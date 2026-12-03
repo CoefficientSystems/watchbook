@@ -17,7 +17,7 @@ Tests and docs use the synthetic example in [examples/frameworks/](examples/fram
 
 A useful test: if a change mentions one particular organisation's nouns, it belongs in that organisation's own repository, not here.
 
-The same goes for references outsiders can't follow: no internal tracker IDs, private pull request numbers or internal document names in code, tests, docs, ADRs, the changelog or commit messages. The source and the tests are published with every release, so give the reason in plain words, or cite an ADR. Only a pull request's description may name an internal reference, beside its plain-words reason (see [How we plan](#how-we-plan)).
+The same goes for references outsiders can't follow: no internal tracker IDs, private pull request numbers or internal document names in code, tests, docs, ADRs, the changelog or commit messages. The source and the tests are published with every release, so give the reason in plain words, or cite an ADR. Only a pull request's description may name an internal reference, beside its plain-words reason (see [How we plan](#how-we-plan)). `tests/test_no_internal_references.py` catches tracker and planning IDs; the rest is up to review.
 
 ### 2. Code provenance
 
@@ -72,6 +72,10 @@ Design decisions are recorded in [docs/adr/](docs/adr/), the config and schema f
 - **The JSON Schemas**: after changing the models, regenerate them with `uv run python -m watchbook.schema.jsonschema`; a test fails if they are stale.
 - **The store's tables** (`src/watchbook/store/tables.py`): until the first release, store format 1 is edited in place; nobody has a register to upgrade yet. From the first release on, every change bumps `STORE_FORMAT` and adds an upgrade step in `src/watchbook/store/format.py`, with a test that upgrades a store made at the old format ([ADR 8](docs/adr/0008-store-guarantees.md)). Keep [docs/store.md](docs/store.md) in step with any change to what the store does.
 - **YAML reading**: tests that touch parsing run on both libyaml and pure-Python PyYAML (the `each_parser` fixture), since their errors and positions differ.
+
+## The changelog
+
+Add a line to `CHANGELOG.md` under `[Unreleased]` in the same change, in the [Keep a Changelog](https://keepachangelog.com/) sections. A released entry is a record of what shipped: change it only to fix a fact or to remove an internal or unsafe reference, never to restyle it, and say so under `[Unreleased]`.
 
 ## Releasing
 

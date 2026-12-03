@@ -1,4 +1,4 @@
-"""Bulk accept and spot-checks (WB-10), history and undo (WB-11), on the seeded example."""
+"""Bulk accept and spot-checks, history and undo, on the seeded example."""
 
 import pytest
 

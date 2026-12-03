@@ -1,4 +1,4 @@
-"""The agent-first CLI (WB-12): read, propose and the people-only decisions, offline."""
+"""The agent-first CLI: read, propose and the people-only decisions, offline."""
 
 import json
 from contextlib import closing

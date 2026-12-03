@@ -8,7 +8,7 @@ A register you can keep true over time, from a terminal or an agent. Still to co
 
 - The MCP server, so agents can read the register and propose changes, never accept them.
 - The review UI (`watchbook serve`): a review queue and a record browser in a local web page.
-- Derived values from project rules, computed on read.
+- Derived values from project rules, computed on read. Until then, `watchbook schema check` warns about derived fields and a `rules` module, and export leaves derived columns out ([formats.md](docs/formats.md#fields)).
 - More kinds of configurable style check for text in `watchbook lint`, beyond today's banned patterns.
 - Undo for created and retired records, as well as for changed values.
 - An exporter plug-in interface, for outputs beyond the spreadsheet.

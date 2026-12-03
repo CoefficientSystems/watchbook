@@ -113,6 +113,8 @@ def test_unknown_field_suggests_a_name(store: Store) -> None:
 
 def test_derived_fields_are_never_stored(store: Store) -> None:
     assert codes(store, {"name": "W", "score": "high"}) == [("record.derived", "score")]
+    [violation] = validate_record(SCHEMA, "things", "T002", {"name": "W", "score": "high"}, store)
+    assert violation.message == "score is derived, so it can't hold a stored value"
 
 
 def test_unknown_table_raises(store: Store) -> None:

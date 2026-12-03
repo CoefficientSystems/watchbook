@@ -20,7 +20,7 @@
 - **Eligibility tightens.** A proposal is eligible for bulk accept only if, besides being verified, valid, unconflicted and not stale:
   - every quote matched exactly, not only when case and punctuation were ignored.
   - for a short, closed value (an enum or multienum value, a date, or a link), the value appears in the passage the quote matched: the vocabulary value; the date in ISO form or a common written form; or the linked record's ID or name. Every value of a multi-value field must appear. Text, long text, URL and bool fields keep the rule as it was, and so does clearing a field.
-  - it is a set. A create or a retire can't be undone until the store can un-retire a record (V01-D3-S5), and a retire has no value to look for in its quote, so a person decides each one. Revisit this when undo covers them.
+  - it is a set. A create or a retire can't be undone until the store can un-retire a record, and a retire has no value to look for in its quote, so a person decides each one. Revisit this when undo covers them.
   - it isn't an undo, whose quote check, if any, is a copy from an earlier claim.
 
   The proposer's confidence still never decides.
