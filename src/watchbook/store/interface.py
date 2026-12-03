@@ -289,6 +289,7 @@ class Store(Protocol):
         """Records in ``table`` whose fields match every ``where`` entry.
 
         A field matches when it equals the value or, for a list field, holds it.
+        None matches an empty field: absent, null, empty text or an empty list.
         """
         ...
 
@@ -434,7 +435,18 @@ class Store(Protocol):
         table: str | None = None,
         rid: str | None = None,
         field: str | None = None,
-    ) -> list[Proposal]: ...
+        origin: Origin | None = None,
+        run: str | None = None,
+        confidence: Confidence | None = None,
+        quote_result: str | None = None,
+    ) -> list[Proposal]:
+        """Proposals matching every filter given.
+
+        ``confidence`` is the confidence the proposer gave, not the one shown to
+        a reviewer, which the core caps. ``quote_result`` matches the ``result``
+        in a proposal's ``quote_check``, such as ``verified`` or ``not_found``.
+        """
+        ...
 
     def set_proposal_status(self, proposal_id: int, status: ProposalStatus) -> Proposal:
         """Raises ProposalNotFound if there is no such proposal."""

@@ -11,7 +11,7 @@ import stat
 import sys
 from collections.abc import Callable, Iterator
 from contextlib import closing
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -777,19 +777,14 @@ def test_restore_fills_an_existing_empty_store(
 
 
 @pytest.mark.parametrize("on", [True, False], ids=["on", "off"])
-def test_snapshot_after_export_follows_the_config(tmp_path: Path, on: bool) -> None:
-    config = (EXAMPLE / "watchbook.yaml").read_text()
-    config = config.replace(
-        "snapshot_after_export: true", f"snapshot_after_export: {str(on).lower()}"
-    )
-    project = new_project(tmp_path / "project", config)
-    store = seeded(project)
+def test_snapshot_after_export_follows_the_config(project: Project, store: Store, on: bool) -> None:
+    export = project.config.export.model_copy(update={"snapshot_after_export": on})
+    project = replace(project, config=project.config.model_copy(update={"export": export}))
 
     written = snapshot_after_export(project, store)
 
     assert (written is not None) is on
     assert (project.root / "snapshot" / MANIFEST).exists() is on
-    store.close()
 
 
 def test_snapshot_after_export_fails_loudly(project: Project, store: Store) -> None:

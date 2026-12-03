@@ -11,6 +11,30 @@ from typing import Any
 
 from watchbook.core.validate import Violation
 from watchbook.schema.codes import ErrorCode
+from watchbook.store.interface import (
+    RegisterNotEmpty,
+    StoreBusy,
+    StoreError,
+    StoreFormatError,
+    StoreNotFound,
+    VersionConflict,
+)
+
+# The store's errors and their codes, for the CLI and MCP alike (docs/cli.md).
+# The first match wins, so a subclass comes before its base: store.error is last.
+STORE_ERROR_CODES: dict[type[StoreError], ErrorCode] = {
+    StoreNotFound: "store.not_found",
+    StoreBusy: "store.busy",
+    StoreFormatError: "store.format",
+    RegisterNotEmpty: "store.not_empty",
+    VersionConflict: "store.conflict",
+    StoreError: "store.error",
+}
+
+
+def store_error_code(error: StoreError) -> ErrorCode:
+    """The code a store error is reported with."""
+    return next(code for kind, code in STORE_ERROR_CODES.items() if isinstance(error, kind))
 
 
 @dataclass(frozen=True)

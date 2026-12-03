@@ -1,6 +1,6 @@
-# Project config for the example register: config format 1, specified in docs/formats.md.
-watchbook: 1                       # config format version
-name: frameworks
+# Project config, format 1. Every key is described in Watchbook's docs/formats.md.
+watchbook: 1
+name: "frameworks"
 store: sqlite:///data/watchbook.db
 schema:
   - schema/*.yaml

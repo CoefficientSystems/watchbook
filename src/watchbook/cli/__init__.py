@@ -6,7 +6,18 @@ import typer
 from typer.core import TyperGroup
 
 from watchbook import __version__
-from watchbook.cli import export, importer, init, lint, propose, records, review, schema, snapshot
+from watchbook.cli import (
+    export,
+    importer,
+    init,
+    lint,
+    mcp,
+    propose,
+    records,
+    review,
+    schema,
+    snapshot,
+)
 
 
 class _InOrder(TyperGroup):
@@ -40,6 +51,7 @@ ORDER = [
     "export",
     "snapshot",
     "restore",
+    "mcp",
     "init",
 ]
 
@@ -103,4 +115,5 @@ app.command("import", short_help="Seed an empty register from XLSX.")(importer.i
 app.command("export", short_help="Write the register to an XLSX workbook.")(export.export_command)
 app.command("snapshot", short_help="Write the full state as YAML.")(snapshot.snapshot)
 app.command("restore", short_help="Rebuild the store from a snapshot.")(snapshot.restore_command)
+app.command("mcp", short_help="Run the MCP server for chat agents.")(mcp.mcp)
 app.command("init", short_help="Start a project: config, schema, store.")(init.init)
