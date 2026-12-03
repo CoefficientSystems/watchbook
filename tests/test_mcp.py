@@ -1,4 +1,4 @@
-"""The MCP server (WB-13): read and propose tools, and none that decides."""
+"""The MCP server: read and propose tools, and none that decides."""
 
 import asyncio
 import json
