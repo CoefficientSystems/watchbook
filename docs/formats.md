@@ -132,7 +132,7 @@ The same data gives the same workbook: the times inside it are the time of the r
 
 ## Seed import
 
-The first import of a spreadsheet into an empty register writes records directly and is logged as one seed event. Seeded values carry no claim and show as "no claim yet" until a proposal with evidence is accepted for them. Every later import produces proposals instead. See [ADR 5](adr/0005-agents-propose-people-accept.md).
+The first import of a spreadsheet into an empty register writes records directly and is logged as one seed event. Seeded values carry no claim and show as "no claim yet" until a proposal with evidence is accepted for them. A later import is refused once the register has records (`store.not_empty`), unless `--replace` can still replace the seed ([ADR 9](adr/0009-replace-an-unused-seed.md)); new data comes in as proposals. See [ADR 5](adr/0005-agents-propose-people-accept.md).
 
 `watchbook import FILE.xlsx` ([cli.md](cli.md)) reads each table from the sheet named by its label, ignoring case, or from the sheet `--sheet TABLE=SHEET` names. Headers are read from row 1, or the row `--header-row` gives, and matched to fields as described in [Spreadsheets](#spreadsheets). Rows above the header row are ignored, and so are rows with every mapped cell empty. A table with no sheet gets no records, and a chart sheet named like a table counts as no sheet (a chart sheet named with `--sheet` is refused); but a workbook in which no sheet is named after any table is refused, with the sheets it has and the labels expected.
 
