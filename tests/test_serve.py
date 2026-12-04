@@ -22,7 +22,7 @@ from fastapi.testclient import TestClient
 import watchbook.web.app as web_app
 from watchbook.cli import app as cli
 from watchbook.cli import serve as serve_command
-from watchbook.cli.serve import PortInUse, bind, is_loopback, run, warning
+from watchbook.cli.serve import CannotListen, PortInUse, bind, is_loopback, run, warning
 from watchbook.core import Draft, propose
 from watchbook.core.register import Register
 from watchbook.mcp import TOOLS
@@ -207,6 +207,59 @@ def test_allow_remote_answers_any_host_but_still_refuses_other_sites(register: R
         assert browser.post("/", headers=cross).status_code == 403
 
 
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+@pytest.mark.parametrize("origin", ["http://evil.example", "http://localhost:3000", "null"])
+def test_mcp_refuses_a_request_from_another_site(
+    register: Register, path: str, origin: str
+) -> None:
+    # FastMCP's own check is off by default, and would let a page on another local port through.
+    with client(create_app(register.project)) as browser:
+        refused = browser.post(path, json=HELLO, headers={**MCP_ACCEPT, "origin": origin})
+        _, hello = mcp_call(browser, path, HELLO, origin=LOCAL)  # this server's own pages pass
+
+    assert refused.status_code == 403
+    assert hello["result"]["serverInfo"]["name"] == "watchbook"
+
+
+def test_allow_remote_serves_mcp_to_any_host_but_not_to_other_sites(register: Register) -> None:
+    remote = {"host": "watchbook.lan:8000"}
+    with client(create_app(register.project, host="0.0.0.0", allow_remote=True)) as browser:
+        _, hello = mcp_call(browser, "/mcp", HELLO, **remote)
+        cross = {**MCP_ACCEPT, **remote, "origin": "http://evil.example"}
+        refused = browser.post("/mcp", json=HELLO, headers=cross)
+
+    assert hello["result"]["serverInfo"]["name"] == "watchbook"
+    assert refused.status_code == 403
+
+
+# Building on the app
+
+
+def test_a_page_defined_outside_the_app_reads_the_register_and_renders(register: Register) -> None:
+    # The way the review queue and record browser add pages: a router in their own module.
+    from fastapi import APIRouter, Request
+
+    from watchbook.web.app import TEMPLATES, OpenRegister
+
+    pages = APIRouter()
+
+    @pages.get("/count")
+    def count(request: Request, open_register: OpenRegister) -> Any:
+        detail = f"{len(open_register.store.list_proposals())} proposals"
+        context = {"status": 200, "title": "Count", "detail": detail}
+        return TEMPLATES.TemplateResponse(request, "error.html", context)
+
+    some_proposals(register)
+    app = create_app(register.project)
+    app.include_router(pages)
+    with client(app) as browser:
+        page = browser.get("/count")
+
+    assert page.status_code == 200
+    assert "2 proposals" in page.text
+    assert '<span class="project">frameworks</span>' in page.text  # in the site's layout
+
+
 # Error pages
 
 
@@ -369,10 +422,10 @@ def test_a_port_in_use_is_refused_before_the_server_starts(
 ) -> None:
     ran: list[Any] = []
     monkeypatch.setattr(serve_command, "run", lambda app, _sock: ran.append(app))
-    # The one real socket in these tests: on loopback, and nothing connects to it.
+    # A real socket, on loopback, that nothing connects to.
     with socket.create_server(("127.0.0.1", 0)) as taken:
         port = taken.getsockname()[1]
-        with pytest.raises(PortInUse, match=f"port {port} on 127.0.0.1 is in use"):
+        with pytest.raises(PortInUse, match=re.escape(f"port {port} on 127.0.0.1 is in use")):
             bind("127.0.0.1", port)
 
         result = serve(register.project.root, "--port", str(port), "--json")
@@ -382,6 +435,40 @@ def test_a_port_in_use_is_refused_before_the_server_starts(
     assert error["code"] == "serve.port_in_use"
     assert "--port" in error["message"]
     assert ran == []
+
+
+UNASSIGNED = "192.0.2.1"  # TEST-NET-1 (RFC 5737): no machine has it, so binding it fails locally
+
+
+def test_any_other_reason_it_cant_listen_is_reported_with_its_code(
+    register: Register, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[Any] = []
+    monkeypatch.setattr(serve_command, "run", lambda app, _sock: ran.append(app))
+
+    with pytest.raises(CannotListen, match=re.escape(f"can't listen on {UNASSIGNED} port 8000: ")):
+        bind(UNASSIGNED, 8000)
+    result = serve(register.project.root, "--host", UNASSIGNED, "--allow-remote", "--json")
+
+    assert result.exit_code == 1
+    [error] = json.loads(result.stdout)["errors"]
+    assert error["code"] == "serve.cannot_listen"
+    assert UNASSIGNED in error["message"]
+    assert ran == []
+
+
+def test_a_host_that_doesnt_resolve_is_reported_with_its_code(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unresolvable(*_: Any, **_kwargs: Any) -> Any:
+        raise socket.gaierror(socket.EAI_NONAME, "nodename nor servname provided, or not known")
+
+    monkeypatch.setattr(socket, "getaddrinfo", unresolvable)  # so no DNS lookup is made
+
+    with pytest.raises(
+        CannotListen, match=re.escape("can't listen on nowhere.invalid port 8000: nodename")
+    ):
+        bind("nowhere.invalid", 8000)
 
 
 def test_a_missing_project_or_store_is_reported_before_binding(
@@ -435,3 +522,45 @@ def test_the_running_server_logs_to_stderr_never_stdout(monkeypatch: pytest.Monk
     [config] = started
     streams = {handler["stream"] for handler in config.log_config["handlers"].values()}
     assert streams == {"ext://sys.stderr"}
+
+
+def test_the_real_server_serves_pages_and_mcp_over_a_socket(
+    register: Register, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The one test that runs uvicorn, the lifespan and a real socket, on loopback only."""
+    import _socket
+    import threading
+    import time
+
+    import httpx
+    import uvicorn
+
+    real_connect = _socket.socket.connect
+
+    def loopback_only(self: socket.socket, address: Any) -> Any:
+        if address[0] != "127.0.0.1":
+            raise RuntimeError(f"a test tried to reach the network: {address!r}")
+        return real_connect(self, address)
+
+    monkeypatch.setattr(socket.socket, "connect", loopback_only)
+    some_proposals(register)
+    sock = bind("127.0.0.1", 0)
+    port = sock.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(create_app(register.project), log_level="warning"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    try:
+        deadline = time.monotonic() + 10
+        while not server.started:
+            assert time.monotonic() < deadline, "the server didn't start"
+            time.sleep(0.05)
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}") as http:
+            page = http.get("/")
+            hello = http.post("/mcp", json=HELLO, headers=MCP_ACCEPT)
+    finally:
+        server.should_exit = True
+        thread.join(10)
+        sock.close()
+
+    assert page.status_code == 200 and "2 pending" in page.text
+    assert hello.status_code == 200 and '"name":"watchbook"' in hello.text

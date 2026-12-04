@@ -38,6 +38,10 @@ class PortInUse(Exception):
     """Another process is listening on the port."""
 
 
+class CannotListen(Exception):
+    """The server can't listen on the host and port, for a reason other than a port in use."""
+
+
 def resolve(host: str) -> list[str]:
     """Every address ``host`` resolves to, through the local resolver."""
     return [str(info[4][0]) for info in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)]
@@ -70,16 +74,23 @@ def _loopback_address(text: str) -> bool:
 
 
 def bind(host: str, port: int) -> socket.socket:
-    """A socket listening on ``host`` and ``port``, so a busy port is reported before start."""
+    """A socket listening on ``host`` and ``port``, so a failure is reported before start.
+
+    ``socket.create_server`` sets SO_REUSEADDR, so a restart right after the last
+    one doesn't wait for old connections to time out. On macOS it also lets this
+    bind a loopback address while another process listens on the same port on
+    every address (0.0.0.0), which then goes undetected; docs/cli.md says so.
+    """
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
         family, _, _, _, address = infos[0]
         return socket.create_server(address, family=family)
-    except OSError as error:
+    except OSError as error:  # socket.gaierror, from resolving the host, is one too
         if error.errno == errno.EADDRINUSE:
             message = f"port {port} on {host} is in use: choose another with --port"
             raise PortInUse(message) from None
-        raise
+        reason = error.strerror or str(error)
+        raise CannotListen(f"can't listen on {host} port {port}: {reason}") from None
 
 
 def run(app: Any, sock: socket.socket) -> None:
@@ -111,6 +122,7 @@ def warning(url: str) -> str:
         NotInstalled: "serve.not_installed",
         NotLoopback: "serve.not_loopback",
         PortInUse: "serve.port_in_use",
+        CannotListen: "serve.cannot_listen",
     }
 )
 def serve(
