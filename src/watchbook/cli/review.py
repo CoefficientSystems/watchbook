@@ -7,16 +7,26 @@ the bundled skills never offer accept.
 """
 
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
-from watchbook.cli.output import JsonOption, ProjectOption, count, emit_json, person, reports_errors
+from watchbook.cli.output import (
+    JsonOption,
+    ProjectOption,
+    count,
+    echo_violation,
+    emit_json,
+    person,
+    reports_errors,
+)
 from watchbook.cli.records import open_register, summary_line
 from watchbook.core import Refused, Register, parse_value, plan, shown_confidence, why_not_eligible
 from watchbook.core.decide import UNSET, accept, bulk_accept, reject
 from watchbook.core.shapes import proposal_json
+from watchbook.core.validate import validate_record
 from watchbook.store import Proposal
 
 HumanOption = Annotated[
@@ -60,8 +70,9 @@ def accept_command(
     """Accept a proposal and write it to the register. For people only.
 
     Refused if the record has changed since (proposal.stale). With --json,
-    data holds proposal (as it now is) and superseded (the IDs of competing
-    proposals for the same field).
+    data holds proposal (as it now is), superseded (the IDs of competing
+    proposals for the same field), already, and lint: for an un-retire, how the
+    record breaks the schema as it is now (empty otherwise).
     """
     require_person(i_am_human)
     with open_register(project, busy_timeout=INTERACTIVE_BUSY_TIMEOUT) as register:
@@ -76,9 +87,12 @@ def accept_command(
                 "proposal": proposal_json(decision.proposal),
                 "superseded": decision.superseded,
                 "already": decision.already,
+                "lint": [asdict(violation) for violation in decision.lint],
             }
         )
         return
+    for violation in decision.lint:
+        echo_violation(violation)
     typer.echo(f"Accepted {summary_line(decision.proposal)}")
     if decision.superseded:
         typer.echo("Superseded " + ", ".join(f"#{i}" for i in decision.superseded))
@@ -337,9 +351,21 @@ def _card(out: _Screen, register: Register, proposal: Proposal) -> None:
         _evidence(out, "  ", evidence, checks)
     if proposal.note:
         out.say(f"  note: {proposal.note}")
+    if proposal.kind == "unretire" and proposal.rid is not None:
+        _against_the_schema_now(out, register, proposal.rid)
     reasons = why_not_eligible(register, proposal)
     if reasons:
         out.say(f"  needs a person because {'; '.join(reasons)}")
+
+
+def _against_the_schema_now(out: _Screen, register: Register, rid: str) -> None:
+    """How a retired record breaks the schema as it is now, before bringing it back."""
+    record = register.store.get(rid)
+    if record is None or record.table not in register.schema.tables:
+        return
+    store = register.store
+    for violation in validate_record(register.schema, record.table, rid, record.data, store):
+        out.say(f"  against the schema now: {violation}")
 
 
 def _evidence(out: _Screen, indent: str, item: dict[str, Any], check: dict[str, Any]) -> None:

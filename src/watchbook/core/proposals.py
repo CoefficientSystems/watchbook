@@ -20,7 +20,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
-from typing import Any, get_args
+from typing import Any, Literal, get_args
 
 from watchbook.core.links import refuse_if_linked
 from watchbook.core.refused import Problem, Refused
@@ -41,7 +41,9 @@ from watchbook.store import Proposal, retry_busy
 from watchbook.store.interface import JSON, Confidence, Origin, ProposalKind
 
 CONFIDENCES: tuple[Confidence, ...] = get_args(Confidence)
-KINDS: tuple[ProposalKind, ...] = get_args(ProposalKind)
+# The kinds a proposer may give. An unretire is only ever an undo (ADR 15).
+DraftKind = Literal["set", "create", "retire"]
+KINDS: tuple[DraftKind, ...] = get_args(DraftKind)
 
 
 @dataclass(frozen=True)
@@ -70,7 +72,7 @@ class Draft:
     ``evidence`` key holds either form.
     """
 
-    kind: ProposalKind
+    kind: DraftKind
     rid: str | None = None
     table: str | None = None
     field: str | None = None
@@ -134,6 +136,10 @@ def draft_from_json(data: object) -> Draft:
             f"unknown key {unknown[0]!r}{hint}; keys are: {', '.join(sorted(_DRAFT_KEYS))}"
         )
     kind = data.get("kind")
+    if kind == "unretire":
+        raise invalid(
+            "only an undo proposes an unretire: run `watchbook undo` on the accepted retire"
+        )
     if kind not in KINDS:
         raise invalid(f"kind must be one of {', '.join(KINDS)}, not {kind!r}")
     for key in ("rid", "table", "field", "reason", "run", "note"):

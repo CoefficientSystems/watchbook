@@ -171,7 +171,8 @@ def get(
             mark = "" if name in claimed or not spec.fields[name].checkable else "  (no claim yet)"
             typer.echo(f"  {name}: {_shown(record.data[name])}{mark}")
     for claim in claims:
-        if claim.field is None:  # evidence for retiring the record
+        # Evidence for retiring the record; still a claim once an undo brings it back.
+        if claim.field is None and record.retired_at is not None:
             typer.echo(f"Retired with evidence: {_shown(claim.quote)}")
     if links:
         typer.echo("Linked from: " + ", ".join(str(link) for link in links))
@@ -240,6 +241,8 @@ def summary_line(proposal: Proposal) -> str:
             change = f"create {proposal.rid} in {proposal.table}"
         case "retire":
             change = f"retire {proposal.rid}"
+        case "unretire":
+            change = f"un-retire {proposal.rid}"
     undoes = proposal.proposer_meta.get("undoes") if proposal.origin == "undo" else None
     label = f" (undo of #{undoes})" if undoes is not None else ""
     return f"#{proposal.id} {change}{label}{shown} {proposal.status}"

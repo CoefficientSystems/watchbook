@@ -1,0 +1,11 @@
+- id: 1
+  text_hash: sha256:01
+  text: |-
+    Django is now in maintenance mode.
+
+    A second paragraph.
+  first_seen: 2026-11-23T09:00:07.000000Z
+- id: 2
+  text_hash: sha256:02
+  text: Another page.
+  first_seen: 2026-11-23T09:00:08.000000Z

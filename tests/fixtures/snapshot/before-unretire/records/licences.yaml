@@ -1,0 +1,16 @@
+- id: L001
+  name: BSD 3-Clause "New" or "Revised" License
+  spdx_id: BSD-3-Clause
+  permissive: true
+- id: L002
+  name: MIT License
+  spdx_id: MIT
+  permissive: true
+- id: L003
+  name: Apache License 2.0
+  spdx_id: Apache-2.0
+  permissive: true
+- id: L004
+  name: GNU Lesser General Public License v3.0 only
+  spdx_id: LGPL-3.0-only
+  permissive: false

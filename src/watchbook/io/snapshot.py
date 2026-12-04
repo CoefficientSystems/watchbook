@@ -238,7 +238,6 @@ def _render(
                 f"record {record.rid} has a field named 'id', which a record file keeps for the "
                 "record's ID, so it can't be written; rename or remove that field",
             )
-    retired = {e.rid: e.at for e in state.events if e.op == "retire" and e.rid is not None}
     counts: dict[str, int] = {}
     for table, records in by_table.items():
         if not NAME.fullmatch(table):
@@ -254,7 +253,7 @@ def _render(
             listed = ", ".join(repr(name) for name in unknown)
             warnings.append(f"{table}: fields {listed} aren't in the schema; they are kept")
         files[f"{RECORDS}/{table}.yaml"] = _records_text(
-            sorted(records, key=lambda r: r.rid), [*order, *unknown], retired
+            sorted(records, key=lambda r: r.rid), [*order, *unknown]
         )
         counts[table] = len(records)
     cited = cited_hashes(state.claims, state.proposals)
@@ -266,14 +265,14 @@ def _render(
     return files, counts, sorted(set(warnings), key=warnings.index)
 
 
-def _records_text(records: list[Record], order: list[str], retired: Mapping[str, datetime]) -> str:
+def _records_text(records: list[Record], order: list[str]) -> str:
     if not records:
         return "[]\n"
     parts: list[str] = []
     for record in records:
-        if record.rid in retired:
-            # Shown for people; restore ignores it and reads the retire event.
-            parts.append(f"# retired {retired[record.rid]:%Y-%m-%d}\n")
+        if record.retired_at is not None:
+            # Shown for people; restore ignores it and reads the history.
+            parts.append(f"# retired {record.retired_at:%Y-%m-%d}\n")
         item = {"id": record.rid, **{k: record.data[k] for k in order if k in record.data}}
         parts.append(_dump([item]))
     return "".join(parts)
@@ -863,14 +862,21 @@ class _Integrity:
             if e.row.table != record.table:
                 self._problem(e, "table", f"{record.rid} is in {record.table}, not {e.row.table}")
                 return None
-        # Retiring a retired record does nothing and nothing un-retires, so the store
-        # never logs two. A change after a retire is allowed: a retired record can
-        # still be updated (docs/store.md). Event times aren't checked for order: the
-        # store reads the wall clock, which a clock correction can move backwards.
-        retires = [e for e in events if e.row.op == "retire"]
-        for extra in retires[1:]:
-            self._problem(extra, "op", f"{record.rid} is retired twice")
-            return None
+        # Retiring a retired record and un-retiring a live one do nothing, so the store
+        # never logs either: retires and unretires alternate, starting with a retire
+        # (ADR 15). A change after a retire is allowed: a retired record can still be
+        # updated (docs/store.md). Event times aren't checked for order: the store
+        # reads the wall clock, which a clock correction can move backwards.
+        retire: Event | None = None
+        for e in events:
+            if e.row.op == "retire" and retire is not None:
+                self._problem(e, "op", f"{record.rid} is retired twice without an unretire")
+                return None
+            if e.row.op == "unretire" and retire is None:
+                self._problem(e, "op", f"{record.rid} is un-retired while it isn't retired")
+                return None
+            if e.row.op in ("retire", "unretire"):
+                retire = e.row if e.row.op == "retire" else None
         # Versions: 1 at creation, then up by one per change; events of one change share it.
         version, at = 1, origin.at
         if created and created.version != 1:
@@ -890,7 +896,6 @@ class _Integrity:
                 return None
             version, at = new, e.row.at
         self._check_values(located, created, events)
-        retire = next((e.row for e in events if e.row.op == "retire"), None)
         return Record(
             table=record.table,
             rid=record.rid,

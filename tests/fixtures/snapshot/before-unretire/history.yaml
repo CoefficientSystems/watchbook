@@ -1,0 +1,52 @@
+- id: 1
+  at: 2026-11-23T09:00:01.000000Z
+  actor: preethi
+  op: seed
+  after:
+    records:
+      frameworks: 8
+      licences: 4
+      releases: 10
+- id: 2
+  at: 2026-11-23T09:00:03.000000Z
+  actor: reviewer
+  op: set
+  table: frameworks
+  rid: F001
+  field: status
+  before: active
+  after: maintenance
+  proposal_id: 1
+  version: 2
+- id: 3
+  at: 2026-11-23T09:00:03.000000Z
+  actor: reviewer
+  op: set
+  table: frameworks
+  rid: F001
+  field: summary
+  before: A high-level Python web framework that encourages rapid development and clean, pragmatic design.
+  after: |-
+    Line one.
+    Line two, with ünïcödé and a: colon.
+  proposal_id: 1
+  version: 2
+- id: 4
+  at: 2026-11-23T09:00:09.000000Z
+  actor: reviewer
+  op: retire
+  table: frameworks
+  rid: F007
+  version: 2
+- id: 5
+  at: 2026-11-23T09:00:10.000000Z
+  actor: agent
+  op: create
+  table: frameworks
+  rid: F009
+  after:
+    name: "true"
+    summary: "6.0"
+    status: "null"
+    tags: ["", yes, '#hash', '- dash', "a\Nb", 'x         y', ' lead', 'trail ', "a\r\nb"]
+  version: 1

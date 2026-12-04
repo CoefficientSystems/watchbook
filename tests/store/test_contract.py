@@ -378,6 +378,97 @@ def test_retire_from_an_old_version_is_refused(store: Store) -> None:
     assert stored.retired_at is None
 
 
+def test_unretire_brings_a_record_back_as_it_was(frameworks: Store) -> None:
+    frameworks.retire_record("F004", expected_version=1, actor="test")
+
+    back = frameworks.unretire_record("F004", expected_version=2, actor="reviewer")
+
+    assert back.version == 3
+    assert back.retired_at is None
+    assert back.data == STARLETTE
+    assert back.updated_at > back.created_at
+    assert frameworks.get("F004") == back
+    assert rids(frameworks.list_records("frameworks")) == ["F001", "F003", "F004"]
+    assert rids(frameworks.search("starlette")) == ["F004"]
+    unretire = frameworks.list_events()[-1]
+    assert (unretire.op, unretire.rid, unretire.field, unretire.actor) == (
+        "unretire",
+        "F004",
+        None,
+        "reviewer",
+    )
+    assert (unretire.before, unretire.after, unretire.version) == (None, None, 3)
+    assert unretire.at == back.updated_at
+
+
+def test_unretiring_a_live_record_does_nothing(store: Store) -> None:
+    created = store.create_record("frameworks", "F001", DJANGO, actor="test")
+
+    again = store.unretire_record("F001", expected_version=1, actor="test")
+
+    assert again == created
+    assert [e.op for e in store.list_events(rid="F001")] == ["create"]
+
+
+def test_unretire_from_an_old_version_is_refused(store: Store) -> None:
+    store.create_record("frameworks", "F001", DJANGO, actor="test")
+    store.retire_record("F001", expected_version=1, actor="test")
+
+    with pytest.raises(VersionConflict):
+        store.unretire_record("F001", expected_version=1, actor="test")
+    stored = store.get("F001")
+    assert stored is not None
+    assert stored.retired_at is not None
+    assert [e.op for e in store.list_events(rid="F001")] == ["create", "retire"]
+
+
+def test_unretire_refuses_a_missing_record_or_proposal(store: Store) -> None:
+    store.create_record("frameworks", "F001", DJANGO, actor="test")
+    store.retire_record("F001", expected_version=1, actor="test")
+
+    with pytest.raises(RecordNotFound, match="F999"):
+        store.unretire_record("F999", expected_version=1, actor="test")
+    with pytest.raises(ProposalNotFound, match="99"):
+        store.unretire_record("F001", expected_version=2, actor="test", proposal_id=99)
+    stored = store.get("F001")
+    assert stored is not None and stored.retired_at is not None
+
+
+def test_an_unretire_and_its_event_roll_back_together(store: Store) -> None:
+    store.create_record("frameworks", "F001", DJANGO, actor="test")
+    store.retire_record("F001", expected_version=1, actor="test")
+
+    with pytest.raises(RuntimeError), store.transaction():
+        store.unretire_record("F001", expected_version=2, actor="test")
+        raise RuntimeError("the core fails before the transaction ends")
+
+    stored = store.get("F001")
+    assert stored is not None
+    assert (stored.version, stored.retired_at is not None) == (2, True)
+    assert [e.op for e in store.list_events()] == ["create", "retire"]
+
+
+def test_a_record_can_be_retired_again_after_an_unretire(store: Store, tmp_path: Path) -> None:
+    store.create_record("frameworks", "F001", DJANGO, actor="test")
+    store.retire_record("F001", expected_version=1, actor="test")
+    store.unretire_record("F001", expected_version=2, actor="test")
+
+    again = store.retire_record("F001", expected_version=3, actor="test")
+
+    assert (again.version, again.retired_at) == (4, again.updated_at)
+    assert [e.op for e in store.list_events(rid="F001")] == [
+        "create",
+        "retire",
+        "unretire",
+        "retire",
+    ]
+    other = STORES["sqlite-memory"](tmp_path, Clock())
+    other.load(store.dump())
+    assert other.dump() == store.dump()
+    assert other.get("F001") == again
+    other.close()
+
+
 # Listing and filtering
 
 

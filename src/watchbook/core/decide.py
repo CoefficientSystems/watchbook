@@ -20,7 +20,7 @@ from watchbook.core.policy import why_not_eligible
 from watchbook.core.refused import Refused
 from watchbook.core.register import Register
 from watchbook.core.staleness import judge
-from watchbook.core.validate import has_value
+from watchbook.core.validate import Violation, has_value, validate_record
 from watchbook.core.values import same_value, without_empty
 from watchbook.store import Proposal, Record, Review, StoreError, retry_busy
 from watchbook.store.interface import JSON
@@ -37,7 +37,10 @@ class Decision:
     to be stale or already done: its status changed, and the caller raises the
     refusal once that change is committed. ``superseded`` lists the competing
     proposals for the same field that the accept made superseded; ``already``
-    those that proposed the very value written.
+    those that proposed the very value written. ``lint`` lists how a record
+    brought back by an unretire breaks the schema as it is now: only a unique
+    value taken since refuses one (ADR 15), so the rest is reported here, as
+    ``watchbook lint`` would report it.
     """
 
     proposal: Proposal
@@ -46,6 +49,7 @@ class Decision:
     superseded: list[int] = field(default_factory=list[int])
     already: list[int] = field(default_factory=list[int])
     refused: Refused | None = None
+    lint: list[Violation] = field(default_factory=list[Violation])
 
 
 def accept(
@@ -151,6 +155,18 @@ def accept_in_transaction(
                 proposal_id=proposal.id,
                 claims=_claims(proposal, {}),
             )
+        case "unretire":
+            record = apply_change(
+                register,
+                kind="unretire",
+                table=proposal.table,
+                rid=proposal.rid,
+                actor=reviewer,
+                proposal_id=proposal.id,
+            )
+    lint: list[Violation] = []
+    if proposal.kind == "unretire":
+        lint = validate_record(register.schema, record.table, record.rid, record.data, store)
     review = store.add_review(
         proposal_id=proposal.id,
         decision="edit" if edited else "accept",
@@ -169,7 +185,7 @@ def accept_in_transaction(
             done = same_value(other.value, final)
             store.set_proposal_status(other.id, "already" if done else "superseded")
             (already if done else superseded).append(other.id)
-    return Decision(accepted, review, record, superseded, already)
+    return Decision(accepted, review, record, superseded, already, lint=lint)
 
 
 def reject(

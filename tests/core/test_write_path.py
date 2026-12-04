@@ -14,6 +14,7 @@ WRITES = {
     "create_record": {"core/apply.py"},
     "update_record": {"core/apply.py"},
     "retire_record": {"core/apply.py"},
+    "unretire_record": {"core/apply.py"},
     # The seed import (ADR 5); the dry run seeds a throwaway in-memory store.
     "seed_records": {"cli/importer.py"},
     "replace_seed": {"cli/importer.py"},

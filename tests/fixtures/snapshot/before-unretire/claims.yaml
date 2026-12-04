@@ -1,0 +1,13 @@
+- id: 1
+  table: frameworks
+  rid: F001
+  field: status
+  value: maintenance
+  source_id: 1
+  quote: now in maintenance mode
+  quote_check:
+    result: verified
+    text_hash: sha256:01
+  confidence: high
+  proposal_id: 1
+  recorded_at: 2026-11-23T09:00:06.000000Z

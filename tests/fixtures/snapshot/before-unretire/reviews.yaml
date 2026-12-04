@@ -1,0 +1,8 @@
+- id: 1
+  proposal_id: 1
+  decision: accept
+  reviewer: reviewer
+  note: ""
+  spot_check: false
+  bulk: false
+  decided_at: 2026-11-23T09:00:04.000000Z

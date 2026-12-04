@@ -475,6 +475,35 @@ class SqlStore:
             )
             return _require(connection, rid)
 
+    def unretire_record(
+        self,
+        rid: str,
+        *,
+        expected_version: int,
+        actor: str,
+        proposal_id: int | None = None,
+    ) -> Record:
+        with self._connect() as connection:
+            current = _at_version(connection, rid, expected_version, proposal_id)
+            if current.retired_at is None:
+                return current
+            now = self._clock()
+            _bump(connection, current, now, retired_at=None)
+            _log(
+                connection,
+                now,
+                actor,
+                "unretire",
+                current.table,
+                rid,
+                None,
+                None,
+                None,
+                proposal_id,
+                current.version + 1,
+            )
+            return _require(connection, rid)
+
     def seed_records(
         self, records: Sequence[tuple[str, str, Mapping[str, JSON]]], *, actor: str
     ) -> Event:
