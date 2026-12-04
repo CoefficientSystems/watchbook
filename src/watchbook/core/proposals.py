@@ -214,14 +214,16 @@ def propose(
     *,
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
+    dry_run: bool = False,
 ) -> Proposal:
     """Check ``draft``, check its quotes, and store it as a proposal. Raises Refused.
 
     The proposal is ``pending``, or ``already`` when the record already holds
     the value and no evidence came with it (or, for a retire, the record is
     already retired). Pass ``checker`` to share fetches across several calls.
+    With ``dry_run``, every check runs and nothing is kept.
     """
-    return propose_many(register, [draft], origin=origin, checker=checker)[0]
+    return propose_many(register, [draft], origin=origin, checker=checker, dry_run=dry_run)[0]
 
 
 def propose_many(
@@ -230,12 +232,16 @@ def propose_many(
     *,
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
+    dry_run: bool = False,
 ) -> list[Proposal]:
     """Propose every draft, or none. Raises Refused listing every bad draft.
 
     Problems carry the draft's position as ``line``, counting from 1, when
     there is more than one draft. Each page is fetched once, however many
-    drafts cite it; the proposals are stored in one transaction.
+    drafts cite it; the proposals are stored in one transaction. With
+    ``dry_run``, every check and quote check runs and the proposals are
+    returned as they would be stored, but the transaction is rolled back, so
+    nothing is kept, not even page text.
     """
     checked: list[_Checked] = []
     problems: list[Problem] = []
@@ -248,26 +254,44 @@ def propose_many(
         raise Refused(problems)
     if checker is None:
         with register.quote_checker() as own:
-            return _check_and_store(register, checked, origin, own)
-    return _check_and_store(register, checked, origin, checker)
+            return _check_and_store(register, checked, origin, own, dry_run)
+    return _check_and_store(register, checked, origin, checker, dry_run)
 
 
 def _check_and_store(
-    register: Register, checked: list["_Checked"], origin: Origin, checker: QuoteChecker
+    register: Register,
+    checked: list["_Checked"],
+    origin: Origin,
+    checker: QuoteChecker,
+    dry_run: bool,
 ) -> list[Proposal]:
     """Fetch every cited page (in parallel, before any write lock), then store the batch."""
     checker.prefetch(e.url for c in checked for e in c.evidence.values())
     results = [_quote_checks(c.draft.kind, c.evidence, checker) for c in checked]
 
     def store_all() -> list[Proposal]:
-        with register.store.transaction():
-            checker.store_texts()
-            return [
-                _store(register, c, result, origin, checked)
-                for c, result in zip(checked, results, strict=True)
-            ]
+        try:
+            with register.store.transaction():
+                if not dry_run:
+                    checker.store_texts()
+                made = [
+                    _store(register, c, result, origin, checked)
+                    for c, result in zip(checked, results, strict=True)
+                ]
+                if dry_run:
+                    raise _DryRun(made)
+                return made
+        except _DryRun as rolled_back:
+            return rolled_back.made
 
     return retry_busy(store_all)
+
+
+class _DryRun(Exception):
+    """Raised to roll a dry run's transaction back, carrying what it would have stored."""
+
+    def __init__(self, made: list[Proposal]) -> None:
+        self.made = made
 
 
 def _check(register: Register, draft: Draft, earlier: Iterable[_Checked]) -> _Checked:
