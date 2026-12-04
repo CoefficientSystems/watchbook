@@ -21,6 +21,7 @@ from watchbook.store.interface import (
     StoreError,
     StoreFormatError,
     StoreNotFound,
+    StoreReader,
     StoreState,
     VersionConflict,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "StoreError",
     "StoreFormatError",
     "StoreNotFound",
+    "StoreReader",
     "StoreState",
     "VersionConflict",
     "open_store",

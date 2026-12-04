@@ -424,13 +424,14 @@ def xlsx_parts(path: Path) -> dict[str, bytes]:
         return {name: archive.read(name) for name in archive.namelist()}
 
 
-def test_xlsx_is_reproducible(tmp_path: Path) -> None:
-    target = tmp_path / "frameworks.xlsx"
-    load_module("build_xlsx").build(target)
-    built, committed = xlsx_parts(target), xlsx_parts(EXAMPLE / "frameworks.xlsx")
+@pytest.mark.parametrize(
+    ("name", "builder"), [("frameworks", "build"), ("template", "build_template")]
+)
+def test_xlsx_is_reproducible(tmp_path: Path, name: str, builder: str) -> None:
+    target = tmp_path / f"{name}.xlsx"
+    getattr(load_module("build_xlsx"), builder)(target)
+    built, committed = xlsx_parts(target), xlsx_parts(EXAMPLE / f"{name}.xlsx")
     stale = sorted(
-        name for name in built.keys() | committed.keys() if built.get(name) != committed.get(name)
+        part for part in built.keys() | committed.keys() if built.get(part) != committed.get(part)
     )
-    assert not stale, (
-        f"frameworks.xlsx is out of date ({stale}): run examples/frameworks/build_xlsx.py"
-    )
+    assert not stale, f"{name}.xlsx is out of date ({stale}): run examples/frameworks/build_xlsx.py"

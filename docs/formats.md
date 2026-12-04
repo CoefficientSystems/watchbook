@@ -34,8 +34,9 @@ Lives at the root of the project. Every relative path in it is resolved against 
 | `evidence.allow_hosts` | list of strings | `[]` | Internal hosts the quote check may fetch, which it otherwise refuses ([ADR 12](adr/0012-fetcher-network-policy.md)): a host name (`wiki.example.org`), a domain and its subdomains (`.example.org`), or an IP address or network (`10.20.0.0/16`). An IPv4 network also allows the IPv6 forms of its addresses (such as `::ffff:10.20.0.5`). No scheme, port or path. |
 | `review.reviewer` | string | the OS user name | Name recorded on accepted and rejected proposals. |
 | `review.spot_check_rate` | number, 0 to 1 | `0.1` | Share of bulk-accept-eligible proposals held back for one-by-one review. |
-| `export.default` | string | `xlsx` | Default exporter. |
-| `export.snapshot_after_export` | bool | `true` | Write the YAML snapshot to `snapshot/` after each export (see [Snapshot](#snapshot)). |
+| `export.default` | string | `xlsx` | The exporter `watchbook export` runs when `--exporter` isn't given: `xlsx`, the built-in workbook, or the name of a plug-in ([exporters.md](exporters.md)). |
+| `export.exporters` | mapping | `{}` | Plug-in exporters by name, each `module` or `module:attribute` (the module may be a file in the project folder). A name is lowercase letters, digits, `-` and `_`, starting with a letter, and may not be `xlsx`. Only the form is checked here: the code is imported when an export uses it. |
+| `export.snapshot_after_export` | bool | `true` | Write the YAML snapshot to `snapshot/` after each export that succeeds, whichever exporter ran (see [Snapshot](#snapshot)). |
 
 A SQLite file store runs in WAL mode, so `<name>.db-wal` and `<name>.db-shm` sit beside the database file. To copy the database by hand, close Watchbook first or copy all three files. The YAML snapshot is the intended backup ([ADR 3](adr/0003-sqlite-sqlalchemy-store-interface.md)). Keep the store on a local disk: WAL needs every process to share memory on one machine, so a network drive (SMB, NFS) or a folder that a sync service copies (Dropbox, iCloud, OneDrive) can corrupt it. Share the register through its exports and snapshot instead.
 
@@ -117,7 +118,7 @@ Each table is one sheet, named by its `label`. The first row holds headers, and 
 
 ## Export
 
-`watchbook export OUT.xlsx` ([cli.md](cli.md)) writes the register as the workbook people share, replacing any file at `OUT.xlsx` in one step:
+`watchbook export OUT.xlsx` ([cli.md](cli.md)) runs the built-in exporter, `xlsx`, unless `export.default` or `--exporter` names another (other exporters are plug-ins, described in [exporters.md](exporters.md)). It writes the register as the workbook people share, replacing any file at `OUT.xlsx` in one step:
 
 - **`About`**, the cover sheet: the register's name, the Watchbook version that wrote it, the date of the last change and the ID of the last history event, and the number of records in each table. Until derived rules are supported, it ends by listing the derived columns left out, one row each, with its sheet in the first column and its header in the second.
 - **One sheet per table**, in schema order, named by its label, with the `ID` column first and then each field in schema order. Rows are in the order of the number in their ID (`F999` before `F1000`). The header row and the `ID` column are frozen, and each header has a comment holding the field's description and what a cell may hold.
