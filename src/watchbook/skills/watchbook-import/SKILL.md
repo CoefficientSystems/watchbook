@@ -1,11 +1,11 @@
 ---
 name: watchbook-import
-description: Use when bringing an Excel workbook (.xlsx) into an empty Watchbook register, or when an import is refused. Prepares the workbook, checks it with a dry run, and hands the real import to a person.
+description: Use when bringing an Excel workbook (.xlsx) into an empty Watchbook register, or when an import is refused. Prepares the workbook, checks it with a dry run, and imports it once the person agrees.
 ---
 
 # Watchbook import
 
-The first import of a workbook seeds an empty register: it writes records directly, the one write in Watchbook that no person reviews. It runs once. So your job is to get the workbook right and prove it with a dry run; a person runs the real import.
+The first import of a workbook seeds an empty register: it writes records directly, the one write in Watchbook that no person reviews. So your job is to get the workbook right, prove it with a dry run, and import only once the person has seen the result and said yes.
 
 ## Before you start
 
@@ -31,11 +31,13 @@ The first import of a workbook seeds an empty register: it writes records direct
    - `records`: how many records each table will get.
    - `unmapped_sheets`, `missing_tables` and `skipped_columns`: what won't be imported. Their data won't be in the register, and `watchbook export` won't write it. Ask whether anything there was wanted. A column skipped with the reason `derived` is one the schema works out itself, so it is never stored; it isn't computed until derived rules are supported.
    - `lint`: values that break the schema but will be imported and flagged, to fix later with proposals.
-5. **Hand over.** Ask the person to run the import themselves:
+5. **Ask, then import.** Ask the person whether to go ahead. Only on a clear yes, run:
 
    ```sh
    watchbook import FILE -p DIR
    ```
+
+   If they'd rather run it themselves, give them that command.
 
 6. **Afterwards**, flagged values are fixed with proposals: use `watchbook-research`. `watchbook lint -p DIR` lists them at any time.
 
@@ -65,8 +67,12 @@ The first import of a workbook seeds an empty register: it writes records direct
 
 A register that already has records is refused with `store.not_empty`; see "Before you start".
 
+## Fixing a seed
+
+While nobody has proposed, reviewed or added a source, a wrong seed can be replaced: fix the workbook, dry-run it, show the person the report, and only on a clear yes run `watchbook import FILE -p DIR --replace`. Once anyone has started work, `--replace` is refused and new data comes in as proposals: use `watchbook-research`.
+
 ## Never
 
-- Run the real import or `--replace` yourself. The seed skips review, so a person runs it.
-- Suggest `--replace` once anyone has proposed, reviewed or added a source: it's refused then, and new data comes in as proposals.
+- Import or `--replace` without the person's clear yes to the dry-run report you showed them.
+- Import a scratch copy that holds placeholder values.
 - Edit the person's original workbook.
