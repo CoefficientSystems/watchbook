@@ -15,20 +15,17 @@ Summarise it in a few lines: how many, by run and table, and how many quotes are
 
 ## What needs a close look
 
-`watchbook review` offers to accept some proposals in one go (bulk accept), after showing a random sample of them one by one (spot-checks). Each pending proposal's `bulk` says whether it will be offered: `{"offered": true, "reasons": []}`, or `offered` false with the `reasons` why not. Which offered ones become spot-checks is drawn when review starts, so nothing can tell you that in advance.
+`watchbook review` offers to accept some proposals in one go (bulk accept), after showing a random sample of them one by one (spot-checks). Each pending proposal's `bulk.offered` is true when review would offer it in one go or hold it back as a spot-check, and false when review shows it one by one; which become spot-checks is drawn when review starts. A person decides either way.
 
-List every proposal that isn't offered, with its reasons. Add what the person needs to act on them:
+List every proposal whose `offered` is false, with its `bulk.reasons` word for word: they are the engine's own sentences. Don't act on their wording. Add what the person needs, from the proposal's fields:
 
-| Reason | What to tell the person |
-|--------|-------------------------|
-| its quote isn't verified | `quote_check.result` is `not_found` or `fetch_failed`, and its `reason` says why. They should open the page before accepting. |
-| its quote check hasn't finished | Run `watchbook evidence recheck -p DIR`: it only reruns the quote check. |
-| its quote matched only when case and punctuation are ignored | Show the quote beside `quote_check.matched_passage`. |
-| its quote doesn't mention the value it gives a field | The quote may not support the value. Show both, and open the page if it can settle it. |
-| another pending proposal competes for the same field | Name the others (same `rid` and `field`, another value): accepting one supersedes the rest. |
-| stale: the record has changed, been retired or gone, or the ID is taken | Accepting it will be refused. It needs a fresh proposal, with `watchbook-research`. |
-| already: the change has happened since | There's nothing left to change. |
-| a new record, a retire, an undo or bringing back a record | Decided one by one. For a retire, `linked_by` in `watchbook get RID -p DIR --json` shows what would block it. |
+| Field | What to add |
+|-------|-------------|
+| `quote_check.result` is `not_found` or `fetch_failed` | Its `reason`. They should open the page before accepting. |
+| `quote_check.result` is `pending` | Run `watchbook evidence recheck -p DIR`: it only reruns the quote check. |
+| `quote_check.exact` is `false` | The quote beside `quote_check.matched_passage`. |
+| Other pending proposals with the same `rid` and `field` | Name them: accepting one supersedes the rest. |
+| `kind` is `retire` | `linked_by` in `watchbook get RID -p DIR --json`: live links block it. |
 
 A `set` whose `value` equals its `current_value`, with evidence, is a confirmation: accepting it backs the current value with a claim. Say so, since it changes no value.
 
