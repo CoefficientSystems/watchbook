@@ -213,8 +213,9 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         description=(
             f"List proposals with their quote-check results. `status` is {', '.join(STATUSES)} "
             "or all (default pending); `run` keeps those made in one run. A proposal's "
-            "`confidence` is capped at low when a quote didn't verify. `bulk` says whether "
-            "review would offer a pending proposal in one go, and why not."
+            "`confidence` is capped at low when a quote didn't verify. `bulk.offered` says whether "
+            "review would offer a pending proposal in one go or as a spot-check, and "
+            "`bulk.reasons` why not; a person still decides."
         ),
     )
     @_reports_errors

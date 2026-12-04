@@ -209,7 +209,8 @@ def proposals(
     rid, field, current_value, value, fields, evidence, quote_check,
     confidence (capped at low when a quote didn't verify), confidence_given,
     reason, origin, run, note, proposer_meta, record_version, created_at and
-    bulk (whether review would offer a pending proposal in one go, and why not).
+    bulk (whether review would offer a pending proposal in one go or as a
+    spot-check, and why not; a person still decides).
     """
     if status != "all" and status not in STATUSES:
         raise typer.BadParameter(

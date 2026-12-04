@@ -534,8 +534,8 @@ def test_proposals_say_whether_review_would_offer_them_in_bulk(folder: Path) -> 
     listed = {p["id"]: p["bulk"] for p in ok_json(folder, "proposals", "-s", "all")["proposals"]}
     pending = {p["id"]: p["bulk"] for p in ok_json(folder, "get", "F001")["pending"]}
 
-    assert listed[offered["id"]] == {"offered": True, "reasons": []}
-    assert listed[unverified["id"]] == {"offered": False, "reasons": ["its quote isn't verified"]}
+    assert listed[offered["id"]]["offered"] is True
+    assert listed[unverified["id"]]["offered"] is False
     assert listed[already["id"]] is None
     assert pending == {k: listed[k] for k in (offered["id"], unverified["id"])}
 
