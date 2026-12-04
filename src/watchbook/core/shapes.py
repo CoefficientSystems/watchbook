@@ -44,6 +44,11 @@ def proposal_json(proposal: Proposal) -> dict[str, Any]:
     }
 
 
+def dry_run_proposal_json(proposal: Proposal) -> dict[str, Any]:
+    """A proposal from a dry run: its ID and creation time were never kept, so both are null."""
+    return {**proposal_json(proposal), "id": None, "created_at": None}
+
+
 def claim_json(claim: Claim) -> dict[str, Any]:
     return {
         "field": claim.field,

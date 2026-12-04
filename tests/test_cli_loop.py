@@ -279,6 +279,32 @@ def test_propose_jsonl_is_all_or_nothing_and_reports_lines(folder: Path, tmp_pat
     )
 
 
+def test_propose_dry_run_reports_the_quote_check_and_stores_nothing(
+    folder: Path, tmp_path: Path
+) -> None:
+    args = ["propose", "set", "F001", "summary", "New.", "--url", README, "--quote", SUMMARY]
+    file = tmp_path / "proposals.jsonl"
+    file.write_text(
+        json.dumps({"kind": "set", "rid": "F001", "field": "status", "value": "maintenance"}) + "\n"
+    )
+
+    data = ok_json(folder, *args, "--dry-run")
+    text = run(folder, *args[:-1], "Not on the page at all, word for word.", "--dry-run")
+    batch = ok_json(folder, "propose", "--jsonl", str(file), "--dry-run")
+
+    assert data["dry_run"] is True
+    proposal = data["proposals"][0]
+    assert (proposal["id"], proposal["created_at"]) == (None, None)
+    assert (proposal["status"], proposal["quote_check"]["result"]) == ("pending", "verified")
+    assert text.exit_code == 0
+    assert "(dry run) set F001.summary:" in text.stdout
+    assert "quote check: not_found" in text.stdout
+    assert "Dry run: would propose 1 change; nothing stored." in text.stdout
+    assert batch["proposals"][0]["value"] == "maintenance"
+    assert ok_json(folder, "proposals", "--status", "all")["proposals"] == []
+    assert run(folder, "propose", "--dry-run", "set", "F001", "status", "active").exit_code == 2
+
+
 def test_proposals_filters_by_status_and_table(folder: Path) -> None:
     first = propose_summary(folder)
     ok_json(folder, "propose", "set", "F001", "status", "active")  # already
