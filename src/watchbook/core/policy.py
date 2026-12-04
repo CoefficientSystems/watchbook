@@ -3,8 +3,9 @@
 A pending proposal is eligible for bulk accept only on signals the engine
 checks itself: its quote is ``verified`` (every quote, for a create), its value
 is still valid, no other pending proposal competes for the same field, and it
-isn't stale. The proposer's confidence is shown to the reviewer but never
-decides anything (ADR 5, D24).
+isn't stale. Only a set qualifies: a person decides each create, retire and
+unretire, and each undo (ADR 10, ADR 15). The proposer's confidence is shown to
+the reviewer but never decides anything (ADR 5, D24).
 
 A random sample of the eligible proposals, ``review.spot_check_rate`` of them
 (10% by default, rounded up), is held back for a person to look at one by one,
@@ -57,9 +58,15 @@ def why_not_eligible(register: Register, proposal: Proposal) -> list[Reason]:
     if proposal.origin == "undo":
         # Its quote check, if any, is a copy from an earlier claim (ADR 10).
         reasons.append("an undo is reviewed on its own")
-    if proposal.kind in ("create", "retire"):
-        # Neither can be undone until the store can un-retire a record (ADR 10).
-        reasons.append(f"a {proposal.kind} can't be undone yet")
+    # A person decides each create, retire and unretire (ADR 15, revisiting ADR 10).
+    if proposal.kind == "create":
+        # Fields given without a quote would go in unread, and nothing checks yet
+        # whether the record is already in the register under another ID.
+        reasons.append("a new record is decided one by one")
+    elif proposal.kind == "retire":
+        reasons.append("a retire has no value to look for in its quote, so a person decides")
+    elif proposal.kind == "unretire":
+        reasons.append("bringing back a retired record is decided one by one")
     check = proposal.quote_check or {}
     result = check.get("result")
     if result == "pending":
@@ -76,7 +83,10 @@ def why_not_eligible(register: Register, proposal: Proposal) -> list[Reason]:
     if verdict != "current":
         reasons.append(why)
     elif not _still_valid(register, proposal):
-        reasons.append("its value no longer passes the schema")
+        if proposal.kind == "unretire":
+            reasons.append("a live record has taken one of its unique values since")
+        else:
+            reasons.append("its value no longer passes the schema")
     if conflicts(register, proposal):
         reasons.append("another pending proposal competes for the same field")
     return reasons
@@ -164,6 +174,12 @@ def _still_valid(register: Register, proposal: Proposal) -> bool:
     assert proposal.rid is not None
     if proposal.kind == "retire":
         return True
+    if proposal.kind == "unretire":
+        # Only a unique value taken since refuses an unretire (ADR 15).
+        record = store.get(proposal.rid)
+        assert record is not None
+        found = validate_record(register.schema, record.table, record.rid, record.data, store)
+        return not [v for v in errors(found) if v.code == "record.unique"]
     if proposal.kind == "create":
         data = without_empty(dict(proposal.fields or {}))
         return not errors(

@@ -42,7 +42,7 @@ class ClaimEvidence:
 def apply_change(
     register: Register,
     *,
-    kind: Literal["set", "create", "retire"],
+    kind: Literal["set", "create", "retire", "unretire"],
     table: str,
     rid: str,
     values: Mapping[str, JSON] | None = None,
@@ -55,8 +55,13 @@ def apply_change(
     ``set`` writes ``values`` over the record's current data (a value of None,
     "" or [] clears the field); ``create`` makes a record of ``values``;
     ``retire`` retires the record, refusing while live records link to it, and
-    does nothing to one already retired. Only the fields changed are validated
+    does nothing to one already retired; ``unretire`` brings a retired record
+    back, and does nothing to a live one. Only the fields changed are validated
     on a set, so a problem the record already had elsewhere never blocks it.
+    For the same reason an un-retire is refused only for what bringing the
+    record back breaks: a unique value a live record has taken since (ADR 15).
+    Its other problems against the schema as it is now are the caller's to
+    report, as ``watchbook lint`` reports them.
     """
     store = register.store
     values = dict(values or {})
@@ -74,6 +79,16 @@ def apply_change(
                     return record
                 refuse_if_linked(register, rid)
                 written = store.retire_record(
+                    rid, expected_version=record.version, actor=actor, proposal_id=proposal_id
+                )
+            elif kind == "unretire":
+                if record.retired_at is None:
+                    return record
+                found = validate_record(register.schema, record.table, rid, record.data, store)
+                taken = [v for v in errors(found) if v.code == "record.unique"]
+                if taken:
+                    raise Refused.from_violations(taken)
+                written = store.unretire_record(
                     rid, expected_version=record.version, actor=actor, proposal_id=proposal_id
                 )
             else:

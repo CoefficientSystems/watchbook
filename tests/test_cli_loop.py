@@ -846,3 +846,94 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "mcp",
         "init",
     ]
+
+
+# Undoing a create or a retire (ADR 15)
+
+
+def test_undo_of_a_retire_through_the_cli(folder: Path) -> None:
+    retire = ok_json(folder, "propose", "retire", "L004", "--url", README, "--quote", SUMMARY)
+    retire_id = retire["proposals"][0]["id"]
+    ok_json(folder, "accept", str(retire_id), "--i-am-human")
+
+    listed = run(folder, "undo", str(retire_id)).stdout
+    [undo] = ok_json(folder, "proposals", "--status", "pending")["proposals"]
+    accepted = ok_json(folder, "accept", str(undo["id"]), "--i-am-human")
+
+    assert f"un-retire L004 (undo of #{retire_id})" in listed
+    assert (undo["kind"], undo["origin"], undo["rid"]) == ("unretire", "undo", "L004")
+    assert undo["proposer_meta"]["undoes"] == retire_id
+    assert (accepted["proposal"]["status"], accepted["lint"]) == ("accepted", [])
+    shown = ok_json(folder, "get", "L004")
+    assert shown["record"]["retired"] is False
+    assert [c["field"] for c in shown["claims"]] == [None], "the retire's evidence stays a claim"
+    assert "Retired with evidence" not in run(folder, "get", "L004").stdout
+    timeline = ok_json(folder, "history", "L004")["timeline"]
+    assert [(e["op"], e["origin"]) for e in timeline][1:] == [
+        ("retire", "cli"),
+        ("unretire", "undo"),
+    ]
+
+
+def test_undo_of_a_create_through_the_cli(folder: Path) -> None:
+    created = ok_json(
+        folder,
+        "propose",
+        "--jsonl",
+        "-",
+        input=json.dumps(
+            {
+                "kind": "create",
+                "table": "releases",
+                "fields": {"framework": "F002", "version": "3.1.1", "date": "2025-05-13"},
+                "evidence": {
+                    "date": {"url": README, "quote": SUMMARY},
+                },
+            }
+        ),
+    )["proposals"][0]
+    ok_json(folder, "accept", str(created["id"]), "--i-am-human")
+
+    undo = ok_json(folder, "undo", str(created["id"]))["proposals"][0]
+    ok_json(folder, "accept", str(undo["id"]), "--i-am-human")
+
+    assert (undo["kind"], undo["origin"], undo["rid"]) == ("retire", "undo", created["rid"])
+    assert ok_json(folder, "get", created["rid"])["record"]["retired"] is True
+    again = failed(folder, "undo", str(created["id"]), code=Exit.ERROR)
+    assert again[0]["code"] == "review.undo"
+    assert f"already undone by #{undo['id']}" in again[0]["message"]
+
+
+def test_an_unretire_cant_be_proposed_directly(folder: Path) -> None:
+    errors = failed(
+        folder,
+        "propose",
+        "--jsonl",
+        "-",
+        input=json.dumps({"kind": "unretire", "rid": "L004"}),
+        code=Exit.DATA_INVALID,
+    )
+
+    assert errors[0]["code"] == "proposal.invalid"
+    assert "only an undo proposes an unretire" in errors[0]["message"]
+
+
+def test_review_shows_how_a_record_to_bring_back_breaks_the_schema_now(folder: Path) -> None:
+    retire = ok_json(folder, "propose", "retire", "L004")["proposals"][0]
+    ok_json(folder, "accept", str(retire["id"]), "--i-am-human")
+    ok_json(folder, "undo", str(retire["id"]))
+    schema = folder / "schema" / "register.yaml"
+    schema.write_text(
+        schema.read_text().replace(
+            "      permissive:\n        type: bool\n",
+            "      osi_approved:\n        type: bool\n        required: true\n"
+            "        description: Added after L004 was retired.\n"
+            "      permissive:\n        type: bool\n",
+        )
+    )
+
+    shown = run(folder, "review", "--i-am-human", input="s\n").stdout
+
+    assert "un-retire L004" in shown
+    assert "against the schema now: L004.osi_approved" in shown
+    assert "bringing back a retired record is decided one by one" in shown

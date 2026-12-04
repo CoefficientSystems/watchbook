@@ -3,10 +3,9 @@
 Record data is one JSON column (ADR 2): there is no table per register table,
 so a schema change needs no migration.
 
-Changing these tables is different. Until the first release, format 1 is
-edited in place, because no register exists yet that would need upgrading.
-From the first release on, every change bumps STORE_FORMAT and adds an upgrade
-step in watchbook.store.format (ADR 8).
+Changing these tables is different: every change bumps STORE_FORMAT and adds
+an upgrade step in watchbook.store.format (ADR 8). Format 1 was edited in place
+until the first release, 0.1.0a1; format 2 is the first change since (ADR 15).
 """
 
 from datetime import UTC, datetime
@@ -37,7 +36,7 @@ from watchbook.store.interface import (
     ProposalStatus,
 )
 
-STORE_FORMAT = 1
+STORE_FORMAT = 2
 
 
 def one_of(column: str, values: Any) -> CheckConstraint:

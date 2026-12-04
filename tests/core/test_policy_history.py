@@ -342,13 +342,10 @@ def test_undo_is_refused_when_it_cant_apply(register: Register) -> None:
     apply_change(
         register, kind="set", table="frameworks", rid="F002", values={"status": "active"}, actor="t"
     )
-    retire = propose(register, Draft(kind="retire", rid="L004"))
-    accept(register, retire.id, reviewer="r")
 
     for proposal_id, message in [
         (pending.id, "only an accepted change can be undone"),
         (moved.id, "has changed again since"),
-        (retire.id, "is a retire, which can't be undone yet"),
     ]:
         with pytest.raises(Refused) as refused:
             propose_undo(register, proposal_id, by="r")

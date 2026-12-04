@@ -622,3 +622,139 @@ def test_the_seed_guard_covers_every_table_that_holds_work() -> None:
     guarded = {table.name for table in sql_module.WORK_TABLES}
 
     assert guarded == set(metadata.tables) - {"meta", "records", "events"}
+
+
+FORMAT_1 = Path(__file__).parents[1] / "fixtures" / "store" / "format-1.sql"
+
+
+def format_1_store(path: Path, *extra: str) -> None:
+    """A store as 0.1.0a1 and 0.1.0a2 made it, holding a retired record and a proposal
+    that an event, a review and a claim refer to, then running ``extra`` statements."""
+    with closing(sqlite3.connect(path)) as connection:
+        connection.executescript(FORMAT_1.read_text())
+        connection.executescript(
+            """
+            INSERT INTO records VALUES (1, 'frameworks', 'F001', '{"name": "Flask"}', 2,
+                '2026-11-20T09:00:00.000000Z', '2026-11-21T09:00:00.000000Z',
+                '2026-11-21T09:00:00.000000Z');
+            INSERT INTO proposals VALUES (1, 'retire', 'frameworks', 'F001', NULL, 1, NULL,
+                NULL, NULL, 'cli', NULL, 'high', 'archived', NULL, NULL, '{}', '', 'accepted',
+                '2026-11-21T08:00:00.000000Z');
+            INSERT INTO events VALUES (1, '2026-11-20T09:00:00.000000Z', 'preethi', 'create',
+                'frameworks', 'F001', NULL, NULL, '{"name": "Flask"}', NULL, 1);
+            INSERT INTO events VALUES (2, '2026-11-21T09:00:00.000000Z', 'preethi', 'retire',
+                'frameworks', 'F001', NULL, NULL, NULL, 1, 2);
+            INSERT INTO reviews VALUES (1, 1, 'accept', NULL, 'preethi', '', 0, 0, NULL,
+                '2026-11-21T09:00:00.000000Z');
+            INSERT INTO sources VALUES (1, 'https://example.org/flask', NULL,
+                '2026-11-21T08:00:00.000000Z');
+            INSERT INTO claims VALUES (1, 'frameworks', 'F001', NULL, NULL, 1,
+                'Flask is no longer maintained here.', NULL, 'high', 1,
+                '2026-11-21T09:00:00.000000Z');
+            """
+        )
+        for statement in extra:
+            connection.execute(statement)
+        connection.commit()
+
+
+def schema_of(path: Path) -> dict[str, str]:
+    """Every table and index definition, with the quotes SQLite adds to a renamed
+    table's name taken out, so an upgraded store compares with a new one."""
+    with closing(sqlite3.connect(path)) as connection:
+        rows = connection.execute("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL")
+        return {
+            name: sql.replace(f'CREATE TABLE "{name}"', f"CREATE TABLE {name}")
+            for name, sql in rows
+        }
+
+
+def test_a_format_1_store_upgrades_to_format_2_keeping_every_row(tmp_path: Path) -> None:
+    old = tmp_path / "old.db"
+    format_1_store(old)
+    with closing(sqlite3.connect(old)) as connection:
+        before = {t: connection.execute(f"SELECT * FROM {t}").fetchall() for t in TABLES}
+
+    store = SqlStore(url_for(old))
+    flask = store.get("F001")
+    assert flask is not None and flask.retired_at is not None
+    assert [e.op for e in store.list_events(rid="F001")] == ["create", "retire"]
+    store.close()
+
+    with closing(sqlite3.connect(old)) as connection:
+        after = {t: connection.execute(f"SELECT * FROM {t}").fetchall() for t in TABLES}
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert after == {**before, "meta": [("store_format", "2")]}
+    new = tmp_path / "new.db"
+    SqlStore(url_for(new), create=True).close()
+    assert schema_of(old) == schema_of(new)
+
+
+def test_an_upgraded_store_takes_the_new_op_and_kind_and_still_refuses_others(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "w.db"
+    format_1_store(path)
+    SqlStore(url_for(path)).close()
+
+    with closing(sqlite3.connect(path)) as connection:
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute(
+            'INSERT INTO events (at, actor, op, "table", rid, version) '
+            "VALUES ('2026-11-22T09:00:00.000000Z', 'preethi', 'unretire', 'frameworks', 'F001', 3)"
+        )
+        connection.execute("UPDATE proposals SET kind = 'unretire' WHERE id = 1")
+        with pytest.raises(sqlite3.IntegrityError, match="CHECK"):
+            connection.execute("UPDATE proposals SET kind = 'delete' WHERE id = 1")
+        with pytest.raises(sqlite3.IntegrityError, match="FOREIGN KEY"):
+            connection.execute("UPDATE events SET proposal_id = 99 WHERE id = 1")
+
+
+def test_foreign_keys_are_on_again_after_an_upgrade(engine_for: EngineFor) -> None:
+    """The in-memory store has one connection, so the one the upgrade used is reused."""
+    engine = engine_for("sqlite://")
+    with engine.connect() as connection:
+        driver = connection.connection.dbapi_connection
+        assert driver is not None
+        driver.executescript(FORMAT_1.read_text())
+    prepare(engine)
+
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar() == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "DROP TABLE events; CREATE TABLE events (id INTEGER PRIMARY KEY, op TEXT)",
+        "DROP TABLE proposals; CREATE TABLE proposals (id INTEGER PRIMARY KEY, kind TEXT)",
+    ],
+    ids=["events", "proposals"],
+)
+def test_a_store_whose_tables_arent_format_1_is_refused_and_left_alone(
+    tmp_path: Path, change: str
+) -> None:
+    path = tmp_path / "w.db"
+    with closing(sqlite3.connect(path)) as connection:
+        connection.executescript(FORMAT_1.read_text())
+        connection.executescript(change)
+    before = schema_of(path)
+
+    with pytest.raises(StoreFormatError, match="isn't the one format 1 makes"):
+        SqlStore(url_for(path))
+    assert schema_of(path) == before
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT value FROM meta").fetchall() == [("1",)]
+
+
+def test_an_upgrade_that_would_leave_a_broken_reference_is_refused(tmp_path: Path) -> None:
+    """A row pointing at a proposal that isn't there can only come from damage: the
+    upgrade refuses it rather than carry it into format 2."""
+    path = tmp_path / "w.db"
+    format_1_store(path, "UPDATE events SET proposal_id = 99 WHERE id = 2")
+
+    with pytest.raises(StoreFormatError, match="events row 2 -> proposals"):
+        SqlStore(url_for(path))
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT value FROM meta").fetchall() == [("1",)]
+        assert "'unretire'" not in schema_of(path)["events"]

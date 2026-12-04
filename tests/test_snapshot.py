@@ -407,6 +407,9 @@ SECOND_RETIRE = (
     f"- id: 6\n{LATER}  actor: a\n  op: retire\n  table: frameworks\n  rid: F007\n  version: 3\n"
 )
 SECOND_SEED = f"- id: 6\n{LATER}  actor: a\n  op: seed\n"
+UNRETIRE_LIVE = (
+    f"- id: 6\n{LATER}  actor: a\n  op: unretire\n  table: frameworks\n  rid: F009\n  version: 2\n"
+)
 SEED_EVENT = (
     "- id: 1\n  at: 2026-11-23T09:00:01.000000Z\n  actor: preethi\n  op: seed\n  after:\n"
     "    records:\n      frameworks: 8\n      licences: 4\n      releases: 10\n"
@@ -577,7 +580,13 @@ BREAKS: list[tuple[str, Callable[[Path], object], str, str]] = [
         "record retired twice",
         lambda f: appended(f, "history.yaml", SECOND_RETIRE),
         "snapshot.integrity",
-        "F007 is retired twice",
+        "F007 is retired twice without an unretire",
+    ),
+    (
+        "live record un-retired",
+        lambda f: appended(f, "history.yaml", UNRETIRE_LIVE),
+        "snapshot.integrity",
+        "F009 is un-retired while it isn't retired",
     ),
     (
         "event in the wrong table",
@@ -1016,3 +1025,56 @@ def test_only_cited_page_text_is_written(project: Project, store: Store) -> None
     assert "sha256:01" in written  # a claim cites it
     assert "sha256:02" in written  # a pending proposal cites it
     assert "sha256:03" not in written
+
+
+# Un-retiring (ADR 15)
+
+OLD_SNAPSHOT = Path(__file__).parent / "fixtures" / "snapshot" / "before-unretire"
+
+
+def test_an_unretire_survives_a_round_trip(project: Project, store: Store, tmp_path: Path) -> None:
+    store.unretire_record("F007", expected_version=2, actor="reviewer")
+    first = write_snapshot(project, store).folder
+    assert "# retired" not in (first / "records/frameworks.yaml").read_text()
+    other = new_project(tmp_path / "other")
+
+    restore(other, first)
+
+    with closing(open_store(other)) as restored:
+        assert restored.get("F007") == store.get("F007")
+        assert [e.op for e in restored.list_events(rid="F007")] == ["retire", "unretire"]
+        second = write_snapshot(other, restored, tmp_path / "second").folder
+    assert files(second) == files(first)
+
+
+def test_a_record_retired_again_keeps_its_last_retire(
+    project: Project, store: Store, tmp_path: Path
+) -> None:
+    store.unretire_record("F007", expected_version=2, actor="reviewer")
+    again = store.retire_record("F007", expected_version=3, actor="reviewer")
+    folder = write_snapshot(project, store).folder
+    other = new_project(tmp_path / "other")
+
+    restore(other, folder)
+
+    with closing(open_store(other)) as restored:
+        assert restored.get("F007") == again
+    assert (
+        f"# retired {again.retired_at:%Y-%m-%d}\n- id: F007"
+        in (folder / "records/frameworks.yaml").read_text()
+    )
+
+
+def test_a_snapshot_from_before_unretire_restores_unchanged(tmp_path: Path) -> None:
+    """Written by the release before unretire existed, from the busy register."""
+    folder = tmp_path / "old"
+    shutil.copytree(OLD_SNAPSHOT, folder)
+    other = new_project(tmp_path / "other")
+
+    restore(other, folder)
+
+    with closing(open_store(other)) as restored:
+        f007 = restored.get("F007")
+        assert f007 is not None and f007.retired_at is not None
+        write_snapshot(other, restored, tmp_path / "again")
+    assert files(tmp_path / "again") == files(OLD_SNAPSHOT)

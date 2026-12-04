@@ -28,9 +28,11 @@ from typing import Any, Literal, Protocol
 # Any value json.dumps accepts: the field values, evidence and quote checks.
 type JSON = Any
 
-# An undo is a reverse proposal (ADR 5), so it shows in history as ordinary set events.
-EventOp = Literal["seed", "create", "set", "retire"]
-ProposalKind = Literal["set", "create", "retire"]
+# An undo is a reverse proposal (ADR 5), so it shows in history as ordinary events:
+# undoing a set logs set events, a create's undo a retire and a retire's undo an
+# unretire (ADR 15). Only an undo proposes an unretire.
+EventOp = Literal["seed", "create", "set", "retire", "unretire"]
+ProposalKind = Literal["set", "create", "retire", "unretire"]
 ProposalStatus = Literal["pending", "accepted", "rejected", "stale", "superseded", "already"]
 Origin = Literal["cli", "mcp", "undo", "import", "ingest", "rule", "lint", "watch"]
 """Where a proposal came in, set by the engine, never claimed by the proposer (ADR 10)."""
@@ -65,7 +67,7 @@ class Event:
 
     A record's events are written by the store as the record changes: one
     ``create`` event holding the data, one ``set`` event per changed field, or
-    one ``retire`` event. An event with no ``table`` or ``rid`` covers the whole
+    one ``retire`` or ``unretire`` event. An event with no ``table`` or ``rid`` covers the whole
     register, such as the seed import.
 
     ``version`` is the record's version after the change, so a record's version
@@ -362,6 +364,25 @@ class Store(StoreReader, Protocol):
         """Mark a record retired, bump its version and log a ``retire`` event.
 
         Nothing is ever deleted. Retiring a retired record does nothing.
+        """
+        ...
+
+    def unretire_record(
+        self,
+        rid: str,
+        *,
+        expected_version: int,
+        actor: str,
+        proposal_id: int | None = None,
+    ) -> Record:
+        """Bring a retired record back, bump its version and log an ``unretire`` event.
+
+        Its data is as it was when retired. Un-retiring a live record does
+        nothing. Only an undo asks for this (ADR 15); whether the record still
+        fits the schema is for the core to decide.
+
+        Raises RecordNotFound, ProposalNotFound, or VersionConflict if the
+        record isn't at ``expected_version``.
         """
         ...
 

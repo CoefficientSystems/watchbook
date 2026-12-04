@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-01
 - Supersedes: [ADR 5](0005-agents-propose-people-accept.md), in part: the bulk-accept consequence, and who sets a proposal's origin
+- Superseded in part by: [ADR 15](0015-undoing-a-create-or-a-retire.md) (proposed), which revisits why creates and retires stay out of bulk accept now that they can be undone
 
 ## Context
 

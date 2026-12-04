@@ -68,7 +68,7 @@ flask = store.create_record("frameworks", "F002", {"name": "Flask"}, actor="pree
 store.retire_record("F002", expected_version=flask.version, actor="reviewer")
 ```
 
-Nothing is ever deleted: retiring a record keeps its data and hides it from lists and search. A retired record can still be updated; whether it should be is for the core to decide.
+Nothing is ever deleted: retiring a record keeps its data and hides it from lists and search. A retired record can still be updated; whether it should be is for the core to decide. `unretire_record` brings a retired record back as it was, with the same `expected_version` check; un-retiring a live record does nothing. Only an undo asks for it ([ADR 15](adr/0015-undoing-a-create-or-a-retire.md)): the core checks that no live record has taken one of its unique values since.
 
 ### History is written for you
 
@@ -79,6 +79,7 @@ The store writes the history itself, in the same transaction as the change, so n
 | `create_record` | one `create` event, with the data as `after` |
 | `update_record` | one `set` event per changed field, with its `before` and `after` (a missing field counts as `None`) |
 | `retire_record` | one `retire` event |
+| `unretire_record` | one `unretire` event |
 | a change that changes nothing | none: the version is still checked, but nothing is bumped or logged |
 
 Each record event also carries `version`, the version the change gave the record, so a record's version and times can be rebuilt from its history (the snapshot relies on this). The events of one change share it. The seed event, which covers the whole register, has none.
@@ -184,7 +185,7 @@ last  # ('F001', 'status', 2): the change that made F001's version 2 set its sta
 The store records these; the rules about them live in the core ([ADR 5](adr/0005-agents-propose-people-accept.md)).
 
 - **Proposals** (`add_proposal`, `get_proposal`, `list_proposals`, `set_proposal_status`, `set_quote_check`) start as `pending`. A set proposal carries `field`, `value`, the `current_value` it expects to replace and the `record_version` it was made against; a create carries `fields`. `list_proposals` filters by `status` (one or a list), `table`, `rid`, `field`, `origin`, `run`, `confidence` (as the proposer gave it, not as the core caps it for a reviewer) and `quote_result` (the `result` in its `quote_check`, such as `verified`).
-- **Staleness is per field** ([ADR 8](adr/0008-store-guarantees.md)). A set proposal is stale only when its record has moved on *and* its field no longer holds `current_value`, or the record has been retired. An unchanged `record_version` is the quick check that nothing is stale. The core decides and sets the status; the store keeps the version.
+- **Staleness is per field** ([ADR 8](adr/0008-store-guarantees.md)). A set proposal is stale only when its record has moved on *and* its field no longer holds `current_value`, or the record has been retired. A retire or unretire proposal is stale when its record has moved on at all ([ADR 15](adr/0015-undoing-a-create-or-a-retire.md)). An unchanged `record_version` is the quick check that nothing is stale. The core decides and sets the status; the store keeps the version.
 - **Reviews** (`add_review`, `list_reviews`) record each decision on a proposal; a proposal can have several (spot checks). A review records `spot_check` for a decision on a proposal held back from bulk accept, `bulk` for one accepted in one go without being looked at on its own, and the `seed` that drew the spot-check sample for either ([ADR 10](adr/0010-reviewing-in-bulk.md)). `list_reviews()` with no proposal lists every review in the register, for the spot-check report.
 - **Sources** (`source_for`, `get_source`) are stored once per normalised URL; the core normalises it first. A known URL keeps the title it was first stored with.
 - **Claims** (`add_claim`, `list_claims`) hold the evidence behind an accepted value and point at a source. A claim with no `field` (and no value) holds the evidence for retiring a record.
@@ -225,7 +226,7 @@ Every error the store raises on purpose is a `StoreError`. None of its methods l
 | Error | When |
 |-------|------|
 | `StoreNotFound` | Opening a store that doesn't exist, or an empty database, without `create=True` |
-| `StoreFormatError` | The database was made by a newer Watchbook, belongs to another app, isn't a SQLite database, or lacks a table or column this Watchbook uses (made by an earlier build, before store format 1 last changed) |
+| `StoreFormatError` | The database was made by a newer Watchbook, belongs to another app, isn't a SQLite database, lacks a table or column this Watchbook uses (made by a build from before store format 1 last changed), or can't be upgraded because its tables aren't the ones its format makes or its rows don't refer to each other properly |
 | `StoreBusy` | A write couldn't get the write lock, a read stayed blocked, or every connection was busy, for longer than the busy timeout |
 | `VersionConflict` | The record isn't at the version the change expected |
 | `RecordExists` | Creating or seeding an ID that is already taken, in any table |
@@ -237,7 +238,14 @@ A filter on a list or object, or on an integer too large for SQLite, raises `Val
 
 ## The store format and upgrades
 
-A store records its format number in its `meta` table. Opening an older store upgrades it one step at a time, in one transaction; a newer one is refused. Until the first release, store format 1 is edited in place, because no register exists yet that would need upgrading; from the first release on, every change to the tables bumps the format and adds an upgrade step ([ADR 8](adr/0008-store-guarantees.md), and the checklist in [CONTRIBUTING.md](../CONTRIBUTING.md#changing-the-formats-or-the-cli-contract)). Because format 1 changes in place, opening a store at the current format also checks it has every table and column this Watchbook uses, and refuses one that doesn't with a `StoreFormatError` naming what is missing, rather than failing later on a raw SQLite error.
+A store records its format number in its `meta` table. Opening an older store upgrades it one step at a time, in one transaction; a newer one is refused. Store format 1 was edited in place until the first release, 0.1.0a1; since then every change to the tables bumps the format and adds an upgrade step ([ADR 8](adr/0008-store-guarantees.md), and the checklist in [CONTRIBUTING.md](../CONTRIBUTING.md#changing-the-formats-or-the-cli-contract)). Because format 1 changed in place, opening a store at the current format also checks it has every table and column this Watchbook uses, and refuses one that doesn't with a `StoreFormatError` naming what is missing, rather than failing later on a raw SQLite error.
+
+| Format | Since | Change | Upgrade step |
+|--------|-------|--------|--------------|
+| 1 | 0.1.0a1 | The first release's tables | |
+| 2 | after 0.1.0a2 | `unretire` joins the event ops and proposal kinds ([ADR 15](adr/0015-undoing-a-create-or-a-retire.md)) | Rebuilds `events` and `proposals`, whose closed lists are CHECK constraints SQLite can't alter, from their own definitions with the list widened, keeping every row |
+
+An upgrade step runs with foreign keys off, as SQLite requires to rebuild a table that others refer to, and the upgrade checks every reference before it commits; if one is broken, or a table isn't the one its format makes, the store is refused and left as it was.
 
 ## Capacity
 

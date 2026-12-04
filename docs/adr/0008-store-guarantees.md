@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-21
-- Superseded in part by: [ADR 9](0009-replace-an-unused-seed.md) (proposed), which lets the store replace a seed nobody has built on without logging it, an exception to guarantee 1; and by [ADR 13](0013-page-text-in-the-snapshot.md), which keeps only cited page text in the snapshot, under guarantee 7
+- Superseded in part by: [ADR 9](0009-replace-an-unused-seed.md) (proposed), which lets the store replace a seed nobody has built on without logging it, an exception to guarantee 1; by [ADR 13](0013-page-text-in-the-snapshot.md), which keeps only cited page text in the snapshot, under guarantee 7; and by [ADR 15](0015-undoing-a-create-or-a-retire.md) (proposed), which adds the `unretire` event to guarantee 1, its staleness to guarantee 4, and ends guarantee 6's in-place edits with store format 2
 
 ## Context
 

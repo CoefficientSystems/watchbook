@@ -111,7 +111,7 @@ def test_a_create_is_checked_field_by_field_and_listed_with_its_fields(register:
 
     # name and spdx_id are text fields, so no value is looked for in their quotes;
     # a create still needs a person until it can be undone.
-    assert why_not_eligible(register, proposal) == ["a create can't be undone yet"]
+    assert why_not_eligible(register, proposal) == ["a new record is decided one by one"]
     assert _bulk_lines(proposal) == [
         f"  #{proposal.id} create {proposal.rid} in licences [verified] pending",
         "      name: ISC License",
@@ -128,5 +128,7 @@ def test_a_retire_with_a_verified_quote_still_needs_a_person(register: Register)
     proposal = propose(register, draft)
 
     assert proposal.quote_check["result"] == "verified"
-    assert why_not_eligible(register, proposal) == ["a retire can't be undone yet"]
+    assert why_not_eligible(register, proposal) == [
+        "a retire has no value to look for in its quote, so a person decides"
+    ]
     assert proposal.id not in plan(register, rate=0, seed=1).eligible

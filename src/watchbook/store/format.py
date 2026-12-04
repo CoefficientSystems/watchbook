@@ -8,10 +8,10 @@ a database that isn't a Watchbook store, is refused. The steps are plain
 functions; Alembic can come in if they ever get complicated.
 
 A store at the current format is also checked for every table and column this
-Watchbook uses. Until the first release, format 1 is edited in place (ADR 8),
-so a store made by an earlier build can say format 1 and still lack a column;
-without the check it would fail on its first read of that column with a raw
-SQLite error.
+Watchbook uses. Format 1 was edited in place until the first release (ADR 8),
+so a store made by a build from before then can say format 1 and still lack a
+column; without the check it would fail on its first read of that column with
+a raw SQLite error, rather than be refused before its upgrade.
 """
 
 from collections.abc import Callable, Mapping
@@ -37,8 +37,9 @@ READ_ONLY = "watchbook_read_only"
 
 type Upgrade = Callable[[Connection], None]
 
-# UPGRADES[n] turns a format n store into a format n + 1 store.
-UPGRADES: Mapping[int, Upgrade] = {}
+# UPGRADES[n] turns a format n store into a format n + 1 store. Each runs inside
+# the upgrade's one transaction, with foreign keys off until it commits.
+UPGRADES: Mapping[int, Upgrade] = {1: lambda connection: _to_format_2(connection)}
 
 
 def prepare(
@@ -64,22 +65,94 @@ def prepare(
                 return
     _check(found, current, create)
     # Work to do: take the write lock, then look again, as another process may
-    # have created or upgraded the store since the read.
-    with engine.begin() as connection:
-        found = _format_of(connection)
-        if found == current:
-            _check_columns(connection, current)  # made by another process meanwhile
-            return
-        _check(found, current, create)
-        if found is None:
-            metadata.create_all(connection)
-            connection.execute(insert(meta).values(key=FORMAT_KEY, value=str(current)))
-            return
-        for version in range(found, current):
-            if version not in upgrades:
-                raise StoreFormatError(f"no upgrade step from store format {version}")
-            upgrades[version](connection)
-        connection.execute(update(meta).where(meta.c.key == FORMAT_KEY).values(value=str(current)))
+    # have created or upgraded the store since the read. A step may rebuild a
+    # table that others refer to, which SQLite allows only with foreign keys off,
+    # and they can't be switched inside a transaction; so they are off for this
+    # connection, and checked before the commit instead.
+    with engine.connect() as connection:
+        _foreign_keys(connection, on=False)
+        try:
+            with connection.begin():
+                found = _format_of(connection)
+                if found == current:
+                    _check_columns(connection, current)  # made by another process meanwhile
+                    return
+                _check(found, current, create)
+                if found is None:
+                    metadata.create_all(connection)
+                    connection.execute(insert(meta).values(key=FORMAT_KEY, value=str(current)))
+                    return
+                for version in range(found, current):
+                    if version not in upgrades:
+                        raise StoreFormatError(f"no upgrade step from store format {version}")
+                    upgrades[version](connection)
+                _check_foreign_keys(connection)
+                connection.execute(
+                    update(meta).where(meta.c.key == FORMAT_KEY).values(value=str(current))
+                )
+        finally:
+            _foreign_keys(connection, on=True)
+
+
+def _foreign_keys(connection: Connection, *, on: bool) -> None:
+    """Switch foreign keys on or off for this connection, outside any transaction.
+
+    Run on the driver's connection: SQLAlchemy would begin a transaction first,
+    and SQLite ignores this pragma inside one.
+    """
+    driver = connection.connection.dbapi_connection
+    assert driver is not None
+    driver.execute(f"PRAGMA foreign_keys = {'ON' if on else 'OFF'}")
+
+
+def _check_foreign_keys(connection: Connection) -> None:
+    """Refuse an upgrade that leaves a row pointing at one that isn't there."""
+    broken = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    if broken:
+        listed = ", ".join(f"{table} row {rowid} -> {parent}" for table, rowid, parent, _ in broken)
+        raise StoreFormatError(f"the store's rows don't refer to each other properly: {listed}")
+
+
+# Format 2 adds ``unretire`` to the closed lists of event ops and proposal kinds
+# (ADR 15). The lists are in CHECK constraints, which SQLite can't alter, so the
+# two tables are rebuilt from their own stored definitions with the list
+# widened, by SQLite's documented procedure: create the new table, copy the
+# rows, drop the old one, rename the new one and make its indexes again. The
+# old and new lists are spelled out, not read from the interface, so this step
+# stays what format 2 was whatever later formats change.
+_FORMAT_2_LISTS = {
+    "events": (
+        "\"op\" IN ('seed', 'create', 'set', 'retire')",
+        "\"op\" IN ('seed', 'create', 'set', 'retire', 'unretire')",
+    ),
+    "proposals": (
+        "\"kind\" IN ('set', 'create', 'retire')",
+        "\"kind\" IN ('set', 'create', 'retire', 'unretire')",
+    ),
+}
+
+
+def _to_format_2(connection: Connection) -> None:
+    for table, (old, new) in _FORMAT_2_LISTS.items():
+        rows = connection.exec_driver_sql(
+            "SELECT type, sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL",
+            (table,),
+        ).all()
+        [create] = [sql for kind, sql in rows if kind == "table"]
+        indexes = [sql for kind, sql in rows if kind == "index"]
+        head = f"CREATE TABLE {table} ("
+        if not create.startswith(head) or create.count(old) != 1:
+            raise StoreFormatError(
+                f"this store says format 1, but its {table} table isn't the one format 1 "
+                f"makes, so it can't be upgraded. {RECREATE}"
+            )
+        rebuilt = f"CREATE TABLE {table}_new (" + create.removeprefix(head).replace(old, new)
+        connection.exec_driver_sql(rebuilt)
+        connection.exec_driver_sql(f"INSERT INTO {table}_new SELECT * FROM {table}")
+        connection.exec_driver_sql(f"DROP TABLE {table}")
+        connection.exec_driver_sql(f"ALTER TABLE {table}_new RENAME TO {table}")
+        for index in indexes:
+            connection.exec_driver_sql(index)
 
 
 def _check(found: int | None, current: int, create: bool) -> None:
