@@ -17,7 +17,7 @@ uv tool install --prerelease allow watchbook
 watchbook --version
 ```
 
-The MCP server for chat agents (`watchbook mcp`) is an extra, as it brings many packages: install `'watchbook[mcp]'` instead.
+The MCP server for chat agents (`watchbook mcp`) is an extra, as it brings many packages: install `'watchbook[mcp]'` instead. The review UI (`watchbook serve`), which serves the MCP server too, is the `web` extra: install `'watchbook[web]'`.
 
 ## Quickstart
 
@@ -115,7 +115,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 | Path | What it holds |
 |------|---------------|
-| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; and `mcp` has the MCP server. `web` and `skills` are placeholders until v0.1 fills them |
+| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `web` has `watchbook serve`'s app, with a read-only list of pending proposals until the review queue and record browser land. `skills` is a placeholder until v0.1 fills it |
 | `tests/` | The test suite |
 | `examples/frameworks/` | The example register and its recorded source pages |
 | `docs/` | The format spec, the CLI contract, the store guide and the ADRs |

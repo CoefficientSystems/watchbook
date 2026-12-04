@@ -18,7 +18,19 @@ ROOT = Path(__file__).parents[1]
 # Inside a git checkout, files git ignores are skipped: they are local, and
 # releases are built in CI from a fresh checkout, where they don't exist.
 FOLDERS = ["src", "tests", "docs", "examples", ".github"]
-SUFFIXES = {".py", ".md", ".yaml", ".yml", ".toml", ".txt", ".jsonl", ".rst", ".json"}
+SUFFIXES = {
+    ".py",
+    ".md",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".txt",
+    ".jsonl",
+    ".rst",
+    ".json",
+    ".html",
+    ".css",
+}
 # Reviews are never committed; recorded pages are third-party copies, never edited.
 SKIPPED = [
     ROOT / "docs" / "reviews",

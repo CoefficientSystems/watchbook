@@ -13,7 +13,7 @@ uv run pytest
 
 ## Layout
 
-`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; and `mcp` has the MCP server. `web` and `skills` are empty placeholders until the v0.1 stories fill them.
+`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `web` has the app `watchbook serve` runs (base templates, static files, the Host and cross-site guards of ADR 16), with a read-only list of pending proposals until the review queue and record browser fill it. `skills` is an empty placeholder until the v0.1 stories fill it.
 
 ```
 src/watchbook/

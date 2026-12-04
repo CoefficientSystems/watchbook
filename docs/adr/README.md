@@ -23,3 +23,4 @@ The formats these decisions rest on are specified in [docs/formats.md](../format
 | [0013](0013-page-text-in-the-snapshot.md) | Only cited page text goes in the snapshot (supersedes part of ADR 8) |
 | [0014](0014-exporter-plug-ins.md) | Exporter plug-ins: one interface for the built-in workbook and project exporters, names defined once (proposed) |
 | [0015](0015-undoing-a-create-or-a-retire.md) | Undoing a create or a retire: an `unretire` in the store, store format 2, and bulk accept revisited (proposed; supersedes part of ADRs 8 and 10) |
+| [0016](0016-serving-the-review-ui.md) | Serving the review UI locally: loopback by default, Host and cross-site checks, and what `--allow-remote` exposes (proposed) |

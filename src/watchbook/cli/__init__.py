@@ -16,6 +16,7 @@ from watchbook.cli import (
     records,
     review,
     schema,
+    serve,
     snapshot,
 )
 
@@ -51,6 +52,7 @@ ORDER = [
     "export",
     "snapshot",
     "restore",
+    "serve",
     "mcp",
     "init",
 ]
@@ -115,5 +117,6 @@ app.command("import", short_help="Seed an empty register from XLSX.")(importer.i
 app.command("export", short_help="Write the register to an XLSX workbook.")(export.export_command)
 app.command("snapshot", short_help="Write the full state as YAML.")(snapshot.snapshot)
 app.command("restore", short_help="Rebuild the store from a snapshot.")(snapshot.restore_command)
+app.command("serve", short_help="Run the review UI and MCP server locally.")(serve.serve)
 app.command("mcp", short_help="Run the MCP server for chat agents.")(mcp.mcp)
 app.command("init", short_help="Start a project: config, schema, store.")(init.init)
