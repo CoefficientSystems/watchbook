@@ -1,4 +1,4 @@
-"""``watchbook init``: write a project's config, schema and ``.mcp.json``, then create its store.
+"""``watchbook init``: write a project's config, schema, ``.mcp.json`` and skills; make its store.
 
 Like ``uv init`` with ``pyproject.toml``, it refuses a folder that already has a
 ``watchbook.yaml`` and never overwrites a file. If a step fails, it removes
@@ -19,6 +19,8 @@ from watchbook.store.sql import parse_store_url
 
 SCHEMA_FILE = Path("schema", "register.yaml")
 MCP_FILE = Path(".mcp.json")
+# Where agents such as Claude Code look for a project's skills (ADR 7).
+SKILLS_DIR = Path(".claude", "skills")
 
 # The entry that starts `watchbook mcp` from the project folder, for agents that read .mcp.json.
 MCP_CONFIG = {"mcpServers": {"watchbook": {"command": "watchbook", "args": ["mcp"]}}}
@@ -36,9 +38,10 @@ def init_project(
     The schema is a placeholder, or with ``from_xlsx`` a draft read from that
     workbook. Returns the project and the files made. A ``schema/register.yaml``
     already there is kept, unless ``from_xlsx`` is given, which refuses it; an
-    ``.mcp.json`` already there is kept. Raises ProjectExistsError, ImportFailed
-    or ImportInvalid for the workbook, OSError if a file can't be written,
-    SchemaError if the schema is invalid, and StoreError.
+    ``.mcp.json`` or a skill's ``SKILL.md`` already there is kept. Raises
+    ProjectExistsError, ImportFailed or ImportInvalid for the workbook, OSError
+    if a file can't be written, SchemaError if the schema is invalid, and
+    StoreError.
     """
     config, schema = folder / CONFIG_FILE, folder / SCHEMA_FILE
     if config.exists(follow_symlinks=False):
@@ -54,6 +57,10 @@ def init_project(
             made.append(_write(schema, schema_text, undo))
         if not (folder / MCP_FILE).exists(follow_symlinks=False):
             made.append(_write(folder / MCP_FILE, json.dumps(MCP_CONFIG, indent=2) + "\n", undo))
+        for skill in sorted(files("watchbook.skills").iterdir(), key=lambda s: s.name):
+            target = folder / SKILLS_DIR / skill.name / "SKILL.md"
+            if (skill / "SKILL.md").is_file() and not target.exists(follow_symlinks=False):
+                made.append(_write(target, (skill / "SKILL.md").read_text(encoding="utf-8"), undo))
         project = load_project(folder)
         if from_xlsx is not None:
             read_workbook(project, from_xlsx)

@@ -13,6 +13,9 @@ from watchbook.store import StoreError, open_store
 
 runner = CliRunner()
 
+SKILLS = Path(watchbook.init.__file__).parents[1] / "skills"
+SKILL_NAMES = sorted(p.parent.name for p in SKILLS.glob("*/SKILL.md"))
+
 
 def files_in(folder: Path) -> set[str]:
     return {path.relative_to(folder).as_posix() for path in folder.rglob("*")}
@@ -32,6 +35,7 @@ def test_init_writes_a_project_that_checks_and_opens(tmp_path: Path) -> None:
         "  created watchbook.yaml",
         "  created schema/register.yaml",
         "  created .mcp.json",
+        *(f"  created .claude/skills/{name}/SKILL.md" for name in SKILL_NAMES),
         "  created data/watchbook.db",
     ]
     check = runner.invoke(app, ["schema", "check", "-p", str(folder)])
@@ -68,6 +72,7 @@ def test_json_lists_the_files_made(tmp_path: Path) -> None:
             str(tmp_path / "watchbook.yaml"),
             str(tmp_path / "schema" / "register.yaml"),
             str(tmp_path / ".mcp.json"),
+            *(str(tmp_path / ".claude" / "skills" / name / "SKILL.md") for name in SKILL_NAMES),
             str(tmp_path / "data" / "watchbook.db"),
         ],
     }
@@ -84,6 +89,23 @@ def test_an_existing_mcp_config_is_kept(tmp_path: Path) -> None:
     payload = json.loads(runner.invoke(app, ["init", str(tmp_path), "--json"]).stdout)
     assert str(tmp_path / ".mcp.json") not in payload["data"]["created"]
     assert (tmp_path / ".mcp.json").read_text() == '{"mcpServers": {}}\n'
+
+
+def test_init_copies_every_bundled_skill(tmp_path: Path) -> None:
+    assert runner.invoke(app, ["init", str(tmp_path)]).exit_code == 0
+    assert SKILL_NAMES  # found the bundled skills
+    for name in SKILL_NAMES:
+        copied = tmp_path / ".claude" / "skills" / name / "SKILL.md"
+        assert copied.read_text() == (SKILLS / name / "SKILL.md").read_text()
+
+
+def test_an_existing_skill_is_kept(tmp_path: Path) -> None:
+    mine = tmp_path / ".claude" / "skills" / SKILL_NAMES[0] / "SKILL.md"
+    mine.parent.mkdir(parents=True)
+    mine.write_text("my edits\n")
+    payload = json.loads(runner.invoke(app, ["init", str(tmp_path), "--json"]).stdout)
+    assert str(mine) not in payload["data"]["created"]
+    assert mine.read_text() == "my edits\n"
 
 
 def test_init_refuses_an_initialised_folder(tmp_path: Path) -> None:
