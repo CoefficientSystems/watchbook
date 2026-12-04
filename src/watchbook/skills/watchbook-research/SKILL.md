@@ -21,6 +21,7 @@ Before proposing, look at what's there:
 - `watchbook schema show TABLE -p DIR`: the fields, which need evidence (`checkable`), and each field's description, which may say what source to use.
 - `watchbook get ID -p DIR --json`: the record, its claims and its pending proposals. Don't propose a change that a pending proposal already makes.
 - `watchbook search TABLE -p DIR --json`: other records you may need, such as the record a link points to, or a related table that holds versions or dates.
+- The style guide, if `watchbook.yaml` names one under `style`: follow it in every text value you propose.
 
 ## Sources and quotes
 
