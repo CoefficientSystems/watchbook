@@ -27,7 +27,7 @@ from watchbook.core import (
     recheck,
 )
 from watchbook.core.proposals import CONFIDENCES
-from watchbook.core.shapes import proposal_json
+from watchbook.core.shapes import dry_run_proposal_json, proposal_json
 from watchbook.store import Proposal
 from watchbook.store.interface import Confidence, Origin
 
@@ -314,9 +314,7 @@ def _confidence(value: str | None) -> Confidence | None:
 def _report(made: list[Proposal], as_json: bool, dry_run: bool = False) -> None:
     if as_json:
         if dry_run:
-            # Nothing was stored, so there is no ID or creation time to give.
-            shown = [{**proposal_json(p), "id": None, "created_at": None} for p in made]
-            emit_json({"dry_run": True, "proposals": shown})
+            emit_json({"dry_run": True, "proposals": [dry_run_proposal_json(p) for p in made]})
         else:
             emit_json({"proposals": [proposal_json(p) for p in made]})
         return

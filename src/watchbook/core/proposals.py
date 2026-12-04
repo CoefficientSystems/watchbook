@@ -241,7 +241,9 @@ def propose_many(
     drafts cite it; the proposals are stored in one transaction. With
     ``dry_run``, every check and quote check runs and the proposals are
     returned as they would be stored, but the transaction is rolled back, so
-    nothing is kept, not even page text.
+    nothing is kept, not even page text. Their IDs and creation times were
+    never kept and the next proposal may reuse them, so show them with
+    ``dry_run_proposal_json``.
     """
     checked: list[_Checked] = []
     problems: list[Problem] = []
