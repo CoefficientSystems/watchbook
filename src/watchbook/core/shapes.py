@@ -46,6 +46,11 @@ def proposal_json(proposal: Proposal) -> dict[str, Any]:
     }
 
 
+def dry_run_proposal_json(proposal: Proposal) -> dict[str, Any]:
+    """A proposal from a dry run: its ID and creation time were never kept, so both are null."""
+    return {**proposal_json(proposal), "id": None, "created_at": None}
+
+
 def listed_proposal_json(register: Register, proposal: Proposal) -> dict[str, Any]:
     """A proposal with ``bulk``: whether review would offer it in one go, and why not."""
     reasons = why_not_eligible(register, proposal) if proposal.status == "pending" else None
