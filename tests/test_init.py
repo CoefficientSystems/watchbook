@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 import watchbook.init
 from watchbook.cli import app
-from watchbook.init import init_project
+from watchbook.init import init_project, install_skills
 from watchbook.schema import load_project
 from watchbook.store import StoreError, open_store
 
@@ -106,6 +106,26 @@ def test_an_existing_skill_is_kept(tmp_path: Path) -> None:
     payload = json.loads(runner.invoke(app, ["init", str(tmp_path), "--json"]).stdout)
     assert str(mine) not in payload["data"]["created"]
     assert mine.read_text() == "my edits\n"
+
+
+def test_skills_install_adds_missing_skills_and_keeps_edited_ones(tmp_path: Path) -> None:
+    init_project(tmp_path, "things")
+    missing = tmp_path / ".claude" / "skills" / SKILL_NAMES[0] / "SKILL.md"
+    edited = tmp_path / ".claude" / "skills" / SKILL_NAMES[1] / "SKILL.md"
+    missing.unlink()
+    edited.write_text("my edits\n")
+
+    assert install_skills(tmp_path) == ([missing], [edited])
+    assert edited.read_text() == "my edits\n"
+    assert install_skills(tmp_path, force=True) == ([edited], [])
+    assert edited.read_text() == (SKILLS / SKILL_NAMES[1] / "SKILL.md").read_text()
+    up_to_date = runner.invoke(app, ["skills", "install", "-p", str(tmp_path)])
+    assert up_to_date.stdout == "The skills are up to date.\n"
+
+
+def test_skills_install_needs_a_project(tmp_path: Path) -> None:
+    assert errors(["skills", "install", "-p", str(tmp_path)]) == ["project.not_found"]
+    assert files_in(tmp_path) == set()
 
 
 def test_init_refuses_an_initialised_folder(tmp_path: Path) -> None:

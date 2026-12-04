@@ -74,7 +74,7 @@ uv run watchbook init my-register    # then edit my-register/schema/register.yam
 uv run watchbook schema check -p my-register
 ```
 
-Start your agent in the register's folder (`my-register` here), so it loads the skills and the MCP server from the start. From a folder above it, Claude Code loads the skills only once it works on a file in the register, and may not find `.mcp.json` at all.
+For a register made before `init` installed the skills, or to refresh them after an upgrade, run `watchbook skills install`. Start your agent in the register's folder (`my-register` here), so it loads the skills and the MCP server from the start. From a folder above it, Claude Code loads the skills only once it works on a file in the register, and may not find `.mcp.json` at all.
 
 [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) lists every error code and exit code.
 

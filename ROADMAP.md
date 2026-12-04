@@ -9,7 +9,6 @@ A register you can keep true over time, from a terminal or an agent. Still to co
 - The review UI (`watchbook serve`): a review queue and a record browser in a local web page.
 - Derived values from project rules, computed on read. Until then, `watchbook schema check` warns about derived fields and a `rules` module, and export leaves derived columns out ([formats.md](docs/formats.md#fields)).
 - More kinds of configurable style check for text in `watchbook lint`, beyond today's banned patterns.
-- `watchbook skills install`, to add the bundled agent skills to an existing register, or refresh them after an upgrade.
 - A worked example: a register of PyData meetups, with a static web page built by an exporter plug-in.
 - A docs site with a quickstart and tutorials.
 
