@@ -83,6 +83,10 @@ ErrorCode = Literal[
     "import.link",
     "import.empty",
     "export.io",
+    "export.unknown",
+    "export.duplicate",
+    "export.plugin",
+    "export.failed",
     "export.cell",
     "mcp.not_installed",
 ]

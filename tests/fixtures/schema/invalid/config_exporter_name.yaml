@@ -1,0 +1,8 @@
+# expect: 8 schema.name export.exporters.Site Page: exporter name 'Site Page' must start
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+export:
+  exporters:
+    Site Page: site_page

@@ -46,6 +46,15 @@
           "description": "xlsx or the name of a registered exporter.",
           "title": "Default"
         },
+        "exporters": {
+          "additionalProperties": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": "Exporters by name, each 'module' or 'module:attribute'; the module may be a file in the project folder.",
+          "title": "Exporters",
+          "type": "object"
+        },
         "snapshot_after_export": {
           "default": true,
           "title": "Snapshot After Export",
@@ -161,6 +170,7 @@
       "$ref": "#/$defs/ExportConfig",
       "default": {
         "default": "xlsx",
+        "exporters": {},
         "snapshot_after_export": true
       }
     }

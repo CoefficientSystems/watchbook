@@ -1,11 +1,13 @@
-"""Write frameworks.xlsx from records/*.yaml.
+"""Write frameworks.xlsx from records/*.yaml, and template.xlsx.
 
-The workbook is the spreadsheet a team would start from, used by import tests.
+frameworks.xlsx is the spreadsheet a team would start from, used by import tests.
 It follows the spreadsheet rules in docs/formats.md: one sheet per table named
 by its label, headers from the schema (read with the engine's loader), names in
 link cells where the target's name field is unique, comma-separated multi-value
-cells, and derived columns computed by rules.py. Rebuilding writes the same
-workbook parts every time (no timestamps). Re-run after changing a record:
+cells, and derived columns computed by rules.py. template.xlsx is the template
+the licence_summary exporter plug-in fills (docs/exporters.md). Rebuilding
+writes the same workbook parts every time (no timestamps). Re-run after
+changing a record or the template:
 
     uv run python examples/frameworks/build_xlsx.py
 """
@@ -18,7 +20,7 @@ from typing import Any
 
 import yaml
 from openpyxl import Workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Border, Font, PatternFill, Side
 
 from watchbook.io.xlsx_export import reproducible
 from watchbook.schema import FieldSpec, Schema, load_project
@@ -110,6 +112,35 @@ def build(path: Path) -> None:
             for cell in cells:
                 if isinstance(cell.value, datetime.date):
                     cell.number_format = "yyyy-mm-dd"
+    save(workbook, path)
+
+
+def build_template(path: Path) -> None:
+    """A designed workbook for the licence_summary exporter: its rows 1 to 3, no data."""
+    workbook = Workbook()
+    workbook.properties.creator = "watchbook example"
+    workbook.properties.created = FIXED_TIME
+    sheet = workbook.active
+    assert sheet is not None
+    sheet.title = "Licence summary"
+    sheet["A1"] = "Python web frameworks and their licences"
+    sheet["A1"].font = Font(bold=True, size=14)
+    sheet.merge_cells("A1:C1")
+    sheet["A2"] = "Rows from 4 down are filled in by the licence-summary exporter."
+    sheet["A2"].font = Font(italic=True)
+    header = PatternFill("solid", start_color="DDE4EE")
+    for column, title in enumerate(["Framework", "Licence", "Permissive"], start=1):
+        cell = sheet.cell(3, column, title)
+        cell.font = Font(bold=True)
+        cell.fill = header
+        cell.border = Border(bottom=Side(style="thin"))
+    for column, width in zip("ABC", (20, 40, 12), strict=True):
+        sheet.column_dimensions[column].width = width
+    sheet.freeze_panes = "A4"
+    save(workbook, path)
+
+
+def save(workbook: Workbook, path: Path) -> None:
     buffer = io.BytesIO()
     workbook.save(buffer)
     path.write_bytes(reproducible(buffer.getvalue(), FIXED_TIME))
@@ -117,3 +148,4 @@ def build(path: Path) -> None:
 
 if __name__ == "__main__":
     build(HERE / "frameworks.xlsx")
+    build_template(HERE / "template.xlsx")

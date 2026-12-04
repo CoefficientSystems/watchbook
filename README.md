@@ -101,6 +101,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 | [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) | The command line: every command, `--json` output, the quote check, exit codes and error codes |
 | [docs/importing.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/importing.md) | Importing a spreadsheet: step-by-step workflows, a checklist for the workbook, and how to fix a refused import |
 | [docs/store.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
+| [docs/exporters.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/exporters.md) | Exporter plug-ins: writing the register out in your own layout, with a worked example that fills a template |
 | [examples/frameworks/](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/README.md) | A worked example register, also the shared test fixture |
 | [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
 | [ROADMAP.md](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) | What's still to come for v0.1, what comes next in v0.2, and later ideas |

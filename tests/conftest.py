@@ -2,6 +2,7 @@
 
 import shutil
 import socket
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -39,6 +40,21 @@ def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
         return real_connect(self, address)
 
     monkeypatch.setattr(socket.socket, "connect", connect)
+
+
+@pytest.fixture(autouse=True)
+def forget_test_modules(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Drop modules a test imported from a temporary folder, such as a project's plug-in.
+
+    Python keeps one module per name for the whole run, so without this a module
+    one test wrote would stand in for another test's module of the same name.
+    """
+    yield
+    base = tmp_path_factory.getbasetemp()
+    for name, module in list(sys.modules.items()):
+        file = getattr(module, "__file__", None)
+        if file and Path(file).is_relative_to(base):
+            del sys.modules[name]
 
 
 @pytest.fixture

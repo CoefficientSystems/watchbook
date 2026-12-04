@@ -454,6 +454,7 @@ def test_export_writes_the_workbook_then_the_snapshot(project: Project, tmp_path
 
     assert code == Exit.OK
     assert payload["data"] == {
+        "exporter": "xlsx",
         "file": str(target),
         "records": {"licences": 4, "frameworks": 8, "releases": 10},
         "warnings": [

@@ -18,6 +18,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - `watchbook init` writes an `.mcp.json` entry that starts `watchbook mcp`, unless the folder already has one.
 - The store's `list_proposals` filters by `origin`, `run`, `confidence` and `quote_result` too.
 - `docs/importing.md`, a guide to importing a spreadsheet: step-by-step workflows for starting a register from one, importing into a schema, fixing a mistake and adding data later, with a checklist for the workbook and how to fix a refused import.
+- Exporter plug-ins ([ADR 14](docs/adr/0014-exporter-plug-ins.md), [docs/exporters.md](docs/exporters.md)): `watchbook export OUT --exporter NAME` runs an exporter from `export.exporters` in `watchbook.yaml` (a name and `module` or `module:attribute`, which may be a file in the project folder) or from an installed package's `watchbook.exporters` entry point; `export.default` now chooses one too. The built-in workbook is the exporter `xlsx`. An exporter reads the register through a read-only view and may write a file or a folder. `--json` output gains `data.exporter`. New error codes `export.unknown`, `export.duplicate`, `export.plugin` and `export.failed`, and `schema.name` now covers exporter names too. The example register has a worked exporter that fills a template (`licence_summary.py`, `template.xlsx`).
 
 ### Changed
 

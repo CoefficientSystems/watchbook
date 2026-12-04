@@ -1,0 +1,8 @@
+# expect: 8 schema.wrong_type export.exporters.site:
+watchbook: 1
+name: things
+schema:
+  - schema/*.yaml
+export:
+  exporters:
+    site: [site_page]
