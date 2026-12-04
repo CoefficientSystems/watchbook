@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Pending proposals{% endblock %}
+{% block content %}
+<h1>Pending proposals</h1>
+{% if not proposals %}
+<p class="empty">Nothing to review.</p>
+{% else %}
+<p class="count">{{ total }} pending. Review them with <code>watchbook review</code>; this page only lists them.</p>
+<table>
+  <thead>
+    <tr><th>ID</th><th>Record</th><th>Change</th><th>Origin</th><th>Quote check</th></tr>
+  </thead>
+  <tbody>
+    {% for p in proposals %}
+    <tr>
+      <td>{{ p.id }}</td>
+      <td>{{ p.rid or p.table }}</td>
+      <td>
+        {% if p.kind == "set" %}<span class="field">{{ p.field }}</span>: {{ p.value | shown }}
+        {% elif p.kind == "create" %}new record in {{ p.table }}
+        {% else %}{{ p.kind }}{% endif %}
+      </td>
+      <td>{{ p.origin }}</td>
+      <td>{{ p.quote_check.result if p.quote_check is mapping else "" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if more %}<p class="count">And {{ more }} more.</p>{% endif %}
+{% endif %}
+{% endblock %}

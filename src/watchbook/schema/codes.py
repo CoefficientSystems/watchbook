@@ -89,6 +89,9 @@ ErrorCode = Literal[
     "export.failed",
     "export.cell",
     "mcp.not_installed",
+    "serve.not_installed",
+    "serve.not_loopback",
+    "serve.port_in_use",
 ]
 
 CODES: frozenset[str] = frozenset(get_args(ErrorCode))
