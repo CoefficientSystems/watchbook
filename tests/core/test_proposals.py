@@ -310,6 +310,35 @@ def test_two_creates_in_a_batch_get_different_ids(register: Register) -> None:
     assert (first.rid, second.rid) == ("L005", "L006")
 
 
+def test_a_dry_run_checks_everything_and_stores_nothing(register: Register) -> None:
+    drafts = [
+        Draft(
+            kind="set",
+            rid="F001",
+            field="summary",
+            value="New.",
+            evidence=Evidence(README, SUMMARY),
+        ),
+        Draft(kind="set", rid="F001", field="status", value="active"),
+        new_licence(),
+        new_licence(spdx="0BSD", name="BSD Zero Clause License"),
+    ]
+
+    verified, already, first, second = propose_many(register, drafts, dry_run=True)
+
+    assert verified.status == "pending"
+    assert verified.quote_check["result"] == "verified"
+    assert already.status == "already"
+    assert (first.rid, second.rid) == ("L005", "L006")
+    assert register.store.list_proposals() == []
+    assert register.store.get_page_text(verified.quote_check["text_hash"]) is None
+    with pytest.raises(Refused) as refused:
+        propose(register, Draft(kind="set", rid="F001", field="status", value="x"), dry_run=True)
+    assert codes(refused) == ["record.vocab"]
+    stored = propose(register, drafts[0])
+    assert stored.quote_check["matched_passage"] == verified.quote_check["matched_passage"]
+
+
 # Reading drafts from JSON
 
 

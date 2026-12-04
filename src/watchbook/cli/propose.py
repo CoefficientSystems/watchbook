@@ -27,7 +27,7 @@ from watchbook.core import (
     recheck,
 )
 from watchbook.core.proposals import CONFIDENCES
-from watchbook.core.shapes import proposal_json
+from watchbook.core.shapes import dry_run_proposal_json, proposal_json
 from watchbook.store import Proposal
 from watchbook.store.interface import Confidence, Origin
 
@@ -59,6 +59,12 @@ RunOption = Annotated[
     str | None, typer.Option("--run", help="A name grouping proposals made together.")
 ]
 NoteOption = Annotated[str, typer.Option("--note", help="A note for the reviewer.")]
+DryRunOption = Annotated[
+    bool,
+    typer.Option(
+        "--dry-run", help="Check everything, the quote too, and report, but store nothing."
+    ),
+]
 
 
 @app.callback()
@@ -72,6 +78,7 @@ def propose_group(
             help="Propose every line of a JSON Lines file, or of stdin with -. All or none.",
         ),
     ] = None,
+    dry_run: DryRunOption = False,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
 ) -> None:
@@ -85,25 +92,29 @@ def propose_group(
     With --jsonl, each line is one proposal as a JSON object (docs/cli.md has
     the shape). Every line is checked first; if any is wrong, none is stored
     and each problem is reported with its line.
+
+    With --dry-run, every check runs, the quote check too, and nothing is
+    stored: the report shows each proposal as it would be stored, without an
+    ID (id is null with --json, and data has dry_run true).
     """
     if ctx.invoked_subcommand is not None:
         if jsonl is not None:
             raise typer.BadParameter("use --jsonl on its own, without a subcommand")
-        if as_json or project != Path("."):
-            # The subcommand has its own --json and --project; these would be ignored.
+        if as_json or dry_run or project != Path("."):
+            # The subcommand has its own --json, --dry-run and --project; these would be ignored.
             raise typer.BadParameter(
-                "put --json and --project after the subcommand, as in "
+                "put --json, --dry-run and --project after the subcommand, as in "
                 f"`watchbook propose {ctx.invoked_subcommand} ... --json`"
             )
         return
     if jsonl is None:
         typer.echo(ctx.get_help())
         raise typer.Exit()
-    _propose_jsonl(jsonl, project=project, as_json=as_json)
+    _propose_jsonl(jsonl, project=project, as_json=as_json, dry_run=dry_run)
 
 
 @reports_errors()
-def _propose_jsonl(jsonl: Path, *, project: Path, as_json: bool) -> None:
+def _propose_jsonl(jsonl: Path, *, project: Path, as_json: bool, dry_run: bool) -> None:
     text = sys.stdin.read() if str(jsonl) == "-" else _read(jsonl)
     drafts: list[Draft] = []
     problems: list[Problem] = []
@@ -124,8 +135,8 @@ def _propose_jsonl(jsonl: Path, *, project: Path, as_json: bool) -> None:
     if not drafts:
         raise Refused.one("proposal.invalid", "the input holds no proposals")
     with open_register(project) as register:
-        made = propose_many(register, drafts, origin=SURFACE)
-    _report(made, as_json)
+        made = propose_many(register, drafts, origin=SURFACE, dry_run=dry_run)
+    _report(made, as_json, dry_run)
 
 
 def _read(path: Path) -> str:
@@ -154,6 +165,7 @@ def propose_set(
     reason: ReasonOption = "",
     run: RunOption = None,
     note: NoteOption = "",
+    dry_run: DryRunOption = False,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
 ) -> None:
@@ -177,8 +189,8 @@ def propose_set(
             run=run,
             note=note,
         )
-        made = propose(register, draft, origin=SURFACE)
-    _report([made], as_json)
+        made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
+    _report([made], as_json, dry_run)
 
 
 @app.command("create", short_help="Propose a new record.")
@@ -209,6 +221,7 @@ def propose_create(
     reason: ReasonOption = "",
     run: RunOption = None,
     note: NoteOption = "",
+    dry_run: DryRunOption = False,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
 ) -> None:
@@ -245,8 +258,8 @@ def propose_create(
             run=run,
             note=note,
         )
-        made = propose(register, draft, origin=SURFACE)
-    _report([made], as_json)
+        made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
+    _report([made], as_json, dry_run)
 
 
 @app.command("retire", short_help="Propose retiring a record.")
@@ -262,6 +275,7 @@ def propose_retire(
     reason: ReasonOption = "",
     run: RunOption = None,
     note: NoteOption = "",
+    dry_run: DryRunOption = False,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
 ) -> None:
@@ -280,8 +294,8 @@ def propose_retire(
             run=run,
             note=note,
         )
-        made = propose(register, draft, origin=SURFACE)
-    _report([made], as_json)
+        made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
+    _report([made], as_json, dry_run)
 
 
 def _evidence(url: str | None, quote: str | None, title: str | None) -> Evidence | None:
@@ -297,12 +311,17 @@ def _confidence(value: str | None) -> Confidence | None:
     return value  # pyright: ignore[reportReturnType]
 
 
-def _report(made: list[Proposal], as_json: bool) -> None:
+def _report(made: list[Proposal], as_json: bool, dry_run: bool = False) -> None:
     if as_json:
-        emit_json({"proposals": [proposal_json(p) for p in made]})
+        if dry_run:
+            emit_json({"dry_run": True, "proposals": [dry_run_proposal_json(p) for p in made]})
+        else:
+            emit_json({"proposals": [proposal_json(p) for p in made]})
         return
     for proposal in made:
-        typer.echo(summary_line(proposal))
+        line = summary_line(proposal)
+        # A dry run keeps nothing, so its proposal has no ID to show.
+        typer.echo(f"(dry run) {line.partition(' ')[2]}" if dry_run else line)
         check = proposal.quote_check or {}
         if check.get("result") in ("verified", "not_required", None):
             continue
@@ -313,7 +332,10 @@ def _report(made: list[Proposal], as_json: bool) -> None:
                     typer.echo(f"    {name}: {result['result']}: {result.get('reason', '')}")
         else:
             typer.echo(f"    quote check: {check['result']}: {check.get('reason', '')}")
-    typer.echo(f"Proposed {count(len(made), 'change')} for review.")
+    if dry_run:
+        typer.echo(f"Dry run: would propose {count(len(made), 'change')}; nothing stored.")
+    else:
+        typer.echo(f"Proposed {count(len(made), 'change')} for review.")
 
 
 evidence_app = typer.Typer(
