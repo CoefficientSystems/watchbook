@@ -28,7 +28,7 @@ Before proposing, look at what's there:
 - **Copy the quote word for word** from the page as a reader sees it, at least 16 characters. Don't paraphrase, join separate sentences or fix typos. A quote may run across a line break: Watchbook treats any run of spaces and line breaks as one space.
 - **Show the value.** Prefer a passage that states it. When the source shows it only through its content, such as a licence file that holds the licence's text but not its name, quote the passage that identifies it, and say in the `note` why that passage proves the value.
 - **For a link**, the value is the other record's ID, and the quote should support that record, such as its name.
-- **Check it before proposing.** Fetch the page yourself and confirm the exact text is on it. Watchbook reads the page's text without running JavaScript, so text a script fills in, or text in an image, won't be found: use a page that has it in its text, such as a raw file in a repository or a release page.
+- **Check it before proposing**, with `--dry-run` (see below): Watchbook runs its own quote check and stores nothing. It reads the page's text without running JavaScript, so text a script fills in, or text in an image, won't be found: use a page that has it in its text, such as a raw file in a repository or a release page.
 - **Prefer a stable URL**, such as a tagged release or a versioned file, over one whose text will change.
 - If you can't find a primary source that states or clearly shows the fact, don't propose it. Tell the person what you couldn't confirm.
 
@@ -48,7 +48,9 @@ watchbook propose create TABLE --set FIELD=VALUE --evidence 'FIELD=URL QUOTE' --
 watchbook propose retire ID --url URL --quote 'QUOTE' --reason 'WHY' --run RUN -p DIR --json
 ```
 
-Each also takes `--note 'TEXT'`.
+Each also takes `--note 'TEXT'` and `--dry-run`.
+
+**Dry-run first, every time.** Add `--dry-run` to the same command (or to `propose --jsonl FILE`): every check runs, the quote check too, and nothing is stored. Fix anything that isn't `verified`, or a refusal, then run the same command without `--dry-run`. A dry run stores nothing, so repeat it as often as you need; the real proposal can't be withdrawn.
 
 - **Values:** a bool is `true` or `false`; a date is `YYYY-MM-DD`; a list field (`multienum`, `multilink`) takes a comma-separated list; a link takes the other record's ID. An empty string clears a field.
 - **Confidence** is how sure you are, `high`, `medium` or `low`. It's shown to the reviewer; Watchbook shows it as low when the quote doesn't verify.
