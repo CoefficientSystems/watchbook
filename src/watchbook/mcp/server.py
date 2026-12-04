@@ -33,7 +33,13 @@ from watchbook.core import (
     propose,
     store_error_code,
 )
-from watchbook.core.shapes import claim_json, link_json, proposal_json, record_json
+from watchbook.core.shapes import (
+    claim_json,
+    link_json,
+    listed_proposal_json,
+    proposal_json,
+    record_json,
+)
 from watchbook.schema import Project
 from watchbook.schema.models import FieldSpec, Table
 from watchbook.store import (
@@ -189,12 +195,13 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
             claims = store.list_claims(rid=rid)
             links = linking_to(schema, store, rid)
             pending = store.list_proposals(status="pending", rid=rid)
+            shown = [listed_proposal_json(register, p) for p in pending]
         fields = schema.tables[record.table].fields
         return {
             "record": record_json(record),
             "claims": [claim_json(c) for c in claims],
             "linked_by": [link_json(link) for link in links],
-            "pending": [proposal_json(p) for p in pending],
+            "pending": shown,
             "fields": {
                 name: spec.model_dump(mode="json", exclude_none=True)
                 for name, spec in fields.items()
@@ -206,7 +213,8 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         description=(
             f"List proposals with their quote-check results. `status` is {', '.join(STATUSES)} "
             "or all (default pending); `run` keeps those made in one run. A proposal's "
-            "`confidence` is capped at low when a quote didn't verify."
+            "`confidence` is capped at low when a quote didn't verify. `bulk` says whether "
+            "review would offer a pending proposal in one go, and why not."
         ),
     )
     @_reports_errors
@@ -219,7 +227,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
                 status=None if status == "all" else status,  # pyright: ignore[reportArgumentType]
                 run=run,
             )
-        return {"proposals": [proposal_json(p) for p in found]}
+            return {"proposals": [listed_proposal_json(register, p) for p in found]}
 
     @server.tool(
         annotations=PROPOSE,
