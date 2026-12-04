@@ -24,7 +24,7 @@ def export(project: Project, store: StoreReader, out: Path) -> Exported:
 ```
 
 - `project` is the loaded project: `project.schema` (the tables and fields), `project.config` (`watchbook.yaml`) and `project.root` (the folder holding it, so files beside it, such as a template, are `project.root / "template.xlsx"`).
-- `store` reads the register, and only reads it: `get(rid)`, `list_records(table)` (live records; `include_retired=True` adds the rest), `search(text)` and `dump()` (everything, history and evidence included). Records change only through proposals a person accepts ([ADR 5](adr/0005-agents-propose-people-accept.md)), so an exporter that tries to write fails with `export.failed`. Derived values aren't computed yet ([roadmap](../ROADMAP.md)).
+- `store` reads the register, and only reads it: `get(rid)`, `list_records(table)` (live records; `include_retired=True` adds the rest), `search(text)` and `dump()` (everything, history and evidence included). Records change only through proposals a person accepts ([ADR 5](adr/0005-agents-propose-people-accept.md)), so an exporter that tries to write fails with `export.failed`. Records hold no derived values until derived rules are supported ([roadmap](../ROADMAP.md)).
 - `out` is the path given on the command line, made absolute. It may not exist yet. Whether it is a file or a folder is up to the exporter: a web page exporter might write `out/index.html`.
 - Return an `Exported`: the `file` (or folder) written, the number of `records` written per table, and `warnings`, one line each, about anything left out. `watchbook export --json` reports them in `data` ([cli.md](cli.md)), and prints the warnings on stderr otherwise.
 
@@ -33,7 +33,9 @@ When something goes wrong, raise:
 - `ExportFailed("export.io", message)` for a target it can't write: a name it doesn't accept, a missing folder, a full disk, a missing template;
 - `ExportInvalid(violations)` for values the output can't hold, each a `watchbook.core.Violation` with code `export.cell` and its record and field; the command exits with 4 and lists them all.
 
-Anything else the exporter raises is reported as `export.failed`, naming the exporter, the error and the line in your code where it happened, and so is returning anything that isn't an `Exported`. Use codes from the list in [cli.md](cli.md#error-codes) only: `ExportFailed` with any other code is reported as `export.failed`.
+Those two codes are the only ones an exporter reports itself: an `ExportFailed` or a violation with any other code is reported as `export.failed`. So is anything else the exporter raises, naming the exporter, the error and the last line in your exporter's file it passed through (not a line inside a library it called), and so is returning anything that isn't an `Exported`.
+
+The arguments are passed by position, so you can name them as you like. While `export` runs, the project folder is on Python's import path, so an exporter in the project folder can import its own modules, at the top of its file or inside `export`.
 
 ### What a failure leaves behind
 
@@ -105,15 +107,22 @@ def export(project: Project, store: StoreReader, out: Path) -> Exported:
     warnings: list[str] = []
     frameworks = sorted(store.list_records("frameworks"), key=lambda record: record.rid)
     for row, framework in enumerate(frameworks, start=FIRST_ROW):
-        licence_id = str(framework.data["licence"])
+        sheet.cell(row, 1, str(framework.data.get("name", framework.rid)))
+        # A register can hold a value that breaks the schema (import keeps it and
+        # flags it), so a required licence may be missing: warn, don't crash.
+        licence_id = framework.data.get("licence")
+        if not isinstance(licence_id, str):
+            warnings.append(f"{framework.rid} has no licence")
+            continue
         licence = store.get(licence_id)
-        sheet.cell(row, 1, str(framework.data["name"]))
         if licence is None:
             warnings.append(f"{framework.rid}.licence names {licence_id}, which doesn't exist")
             sheet.cell(row, 2, licence_id)
         else:
-            sheet.cell(row, 2, str(licence.data["name"]))
-            sheet.cell(row, 3, "yes" if licence.data["permissive"] else "no")
+            sheet.cell(row, 2, str(licence.data.get("name", licence_id)))
+            permissive = licence.data.get("permissive")
+            if isinstance(permissive, bool):
+                sheet.cell(row, 3, "yes" if permissive else "no")
 
     # Write beside the target, then rename over it: a failure leaves the old
     # file as it was, never half a workbook (Watchbook never touches out itself).
@@ -152,7 +161,7 @@ The same pattern fits any template: open it, find where the rows go, fill them f
 | `export.unknown` | No exporter has the name. The message lists the names there are. |
 | `export.duplicate` | The name is defined in more than one place. |
 | `export.plugin` | The code won't import, lacks the named attribute, is hidden by a module of the same name, or isn't an exporter (a class rather than an instance, or no `export` method). |
-| `export.failed` | The exporter raised an error, tried to write to the store, or returned something other than an `Exported`. |
+| `export.failed` | The exporter raised an error, tried to write to the store, reported a code other than `export.io` or `export.cell`, or returned something other than an `Exported`. |
 | `export.io`, `export.cell` | The exporter couldn't write its target, or found values its output can't hold. |
 
 All exit with 1, except `export.cell`, which exits with 4. [cli.md](cli.md#error-codes) has the full list.

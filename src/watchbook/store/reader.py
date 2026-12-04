@@ -2,35 +2,15 @@
 
 Only ``apply_change`` writes records (ADR 5), so project code the engine runs
 gets the store through ``ReadOnlyStore``, which offers only the methods of
-``StoreReader``. A write is then an AttributeError at once, for every author,
-not only those who run a type checker. It guards against accidents, not
-attackers: code that means to can still reach the store behind it.
+``StoreReader`` (store/interface.py). A write is then an AttributeError at
+once, for every author, not only those who run a type checker. It guards
+against accidents, not attackers: code that means to can still reach the store
+behind it.
 """
 
 from collections.abc import Mapping
-from typing import Protocol
 
 from watchbook.store.interface import JSON, Record, Store, StoreState
-
-
-class StoreReader(Protocol):
-    """The read methods of ``Store``, with the same meaning (see store/interface.py)."""
-
-    def get(self, rid: str) -> Record | None: ...
-
-    def list_records(
-        self,
-        table: str,
-        *,
-        where: Mapping[str, JSON] | None = None,
-        include_retired: bool = False,
-    ) -> list[Record]: ...
-
-    def search(
-        self, text: str, *, table: str | None = None, include_retired: bool = False
-    ) -> list[Record]: ...
-
-    def dump(self) -> StoreState: ...
 
 
 class ReadOnlyStore:

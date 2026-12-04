@@ -44,9 +44,8 @@ from watchbook.io.snapshot import replace_file
 from watchbook.schema import FieldSpec, Project, Schema, Table
 from watchbook.schema.codes import ErrorCode
 from watchbook.schema.models import COVER_SHEET, ID_HEADER, LISTS_SHEET, WORKBOOK_CREATOR
-from watchbook.store import Record, StoreState
+from watchbook.store import Record, StoreReader, StoreState
 from watchbook.store.interface import JSON
-from watchbook.store.reader import StoreReader
 
 # Excel's limits: characters in one cell, and the last row of a sheet.
 CELL_MAX = 32_767
@@ -127,6 +126,11 @@ def write_workbook(project: Project, store: StoreReader, path: Path) -> Exported
     except OSError as error:
         raise ExportFailed("export.io", f"can't write {path}: {error}") from None
     return Exported(file=path, records=writer.counts, warnings=writer.warnings)
+
+
+# This module is the built-in exporter, xlsx (ADR 14): a module with an export
+# function is an exporter, so the built-in needs no wrapper of its own.
+export = write_workbook
 
 
 def reproducible(raw: bytes, modified: datetime.datetime) -> bytes:

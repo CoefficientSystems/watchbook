@@ -255,23 +255,12 @@ class VersionConflict(StoreError):
     """The record changed since the caller read it, so the write was refused."""
 
 
-class Store(Protocol):
-    """Storage for one register.
+class StoreReader(Protocol):
+    """The store's read methods: what code that must only read the register gets.
 
-    Every write runs in a transaction of its own unless it is inside
-    ``transaction()``, which makes all the writes in it one: they all happen or
-    none do. A ``transaction()`` inside another is a savepoint: if it fails, its
-    own writes are undone and the outer one carries on. Lists come back in the
-    order the rows were created.
-
-    The store writes every event itself (ADR 8), so a record can't change
-    without one. A change that would leave a record as it is does nothing:
-    the version is still checked, but nothing is bumped or logged.
+    Exporters get a ``ReadOnlyStore`` (store/reader.py), which offers only these,
+    so a write fails at once (ADR 5, ADR 14).
     """
-
-    def transaction(self) -> AbstractContextManager[None]: ...
-
-    def close(self) -> None: ...
 
     # Records. IDs are unique across the register, so an ID alone finds a record.
 
@@ -301,6 +290,31 @@ class Store(Protocol):
         Blank ``text`` matches every record, as an empty search box would.
         """
         ...
+
+    def dump(self) -> StoreState:
+        """Every row the store holds, read in one transaction so it is consistent."""
+        ...
+
+
+class Store(StoreReader, Protocol):
+    """Storage for one register.
+
+    Every write runs in a transaction of its own unless it is inside
+    ``transaction()``, which makes all the writes in it one: they all happen or
+    none do. A ``transaction()`` inside another is a savepoint: if it fails, its
+    own writes are undone and the outer one carries on. Lists come back in the
+    order the rows were created.
+
+    The store writes every event itself (ADR 8), so a record can't change
+    without one. A change that would leave a record as it is does nothing:
+    the version is still checked, but nothing is bumped or logged.
+
+    The read methods (get, list_records, search and dump) are StoreReader's.
+    """
+
+    def transaction(self) -> AbstractContextManager[None]: ...
+
+    def close(self) -> None: ...
 
     def create_record(
         self,
@@ -379,11 +393,7 @@ class Store(Protocol):
         """
         ...
 
-    # The whole state, for snapshot and restore (ADR 8).
-
-    def dump(self) -> StoreState:
-        """Every row the store holds, read in one transaction so it is consistent."""
-        ...
+    # The whole state, for snapshot and restore (ADR 8); dump is StoreReader's.
 
     def load(self, state: StoreState) -> None:
         """Write ``state`` into a store that holds nothing, keeping every ID and time.

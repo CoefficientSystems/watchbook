@@ -11,7 +11,6 @@ import inspect
 import json
 import shutil
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 from textwrap import dedent
 from typing import Any
@@ -22,13 +21,13 @@ from typer.testing import CliRunner
 
 from watchbook.cli import app
 from watchbook.cli.output import Exit
-from watchbook.io import exporters
+from watchbook.io import xlsx_export
 from watchbook.io.exporters import Exporter
 from watchbook.schema import load_project, read_yaml
 from watchbook.schema.codes import CODES
-from watchbook.store import open_store
+from watchbook.store import StoreReader, open_store
 from watchbook.store.interface import StoreState
-from watchbook.store.reader import ReadOnlyStore, StoreReader
+from watchbook.store.reader import ReadOnlyStore
 
 runner = CliRunner()
 EXAMPLE = Path(__file__).parents[1] / "examples" / "frameworks"
@@ -68,21 +67,32 @@ def copy_example(folder: Path) -> Path:
     return folder
 
 
-@pytest.fixture
-def root(tmp_path: Path) -> Path:
-    """A seeded copy of the example project, with no exporters of its own."""
-    folder = copy_example(tmp_path / "frameworks")
+def seeded_example(folder: Path, *, without: tuple[str, str] | None = None) -> Path:
+    """A seeded copy of the example project; ``without`` (ID, field) leaves one value out.
+
+    The seed import keeps a record that breaks the schema (formats.md, Seed import),
+    so a required value can be missing from a real register.
+    """
+    folder = copy_example(folder)
     project = load_project(folder)
     records = []
     for table, spec in project.schema.tables.items():
         for row in read_yaml(EXAMPLE / "records" / f"{table}.yaml").data:
             rid = row.pop("id")
             stored = {name: value for name, value in row.items() if not spec.fields[name].derived}
+            if without is not None and without[0] == rid:
+                del stored[without[1]]
             records.append((table, rid, stored))
     store = open_store(project, create=True)
     store.seed_records(records, actor="test")
     store.close()
     return folder
+
+
+@pytest.fixture
+def root(tmp_path: Path) -> Path:
+    """A seeded copy of the example project, with no exporters of its own."""
+    return seeded_example(tmp_path / "frameworks")
 
 
 def dump(root: Path) -> StoreState:
@@ -91,16 +101,6 @@ def dump(root: Path) -> StoreState:
         return store.dump()
     finally:
         store.close()
-
-
-@pytest.fixture(autouse=True)
-def forget_test_modules(tmp_path: Path) -> Iterator[None]:
-    """Drop modules imported from this test's folder: Python keeps one module per name."""
-    yield
-    for name, module in list(sys.modules.items()):
-        file = getattr(module, "__file__", None)
-        if file and Path(file).is_relative_to(tmp_path):
-            del sys.modules[name]
 
 
 def set_export(
@@ -247,9 +247,12 @@ def test_export_default_and_the_flag(
     assert is_workbook == (ran == "xlsx")
 
 
-def test_an_unknown_name_lists_the_names_there_are(root: Path, tmp_path: Path) -> None:
+def test_an_unknown_name_lists_the_names_there_are(
+    root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (root / "wb_listing.py").write_text(LISTING)
     set_export(root, exporters={"listing": "wb_listing:listing"})
+    install(tmp_path / "site", monkeypatch, "wb-page", {"wb-page": "wb_page:page"}, {})
 
     code, payload = run_json(root, str(tmp_path / "out"), "--exporter", "listin")
 
@@ -257,7 +260,11 @@ def test_an_unknown_name_lists_the_names_there_are(root: Path, tmp_path: Path) -
     error, message = error_of(payload)
     assert error == "export.unknown"
     assert "no exporter 'listin'; did you mean 'listing'?" in message
-    assert "exporters are: listing, xlsx" in message
+    # The machine running the tests may have other plug-ins installed, so only
+    # the names this test made are checked for.
+    listed = message.split("exporters are: ")[1].split(". ")[0].split(", ")
+    assert {"listing", "xlsx", "wb-page"} <= set(listed)
+    assert listed == sorted(listed)
     assert not (tmp_path / "out").exists()
 
 
@@ -331,9 +338,9 @@ def test_a_clash_on_another_name_doesnt_matter(
 @pytest.mark.parametrize(
     ("source", "reference", "message"),
     [
-        (None, "wb_absent:listing", "can't import 'wb_absent'"),
+        (None, "wb_absent:listing", "ModuleNotFoundError: No module named 'wb_absent'"),
         ("raise RuntimeError('broken on import')", "wb_bad", "RuntimeError: broken on import"),
-        ("x = 1", "wb_bad:listing", "'wb_bad' has no 'listing'"),
+        ("x = 1", "wb_bad:listing", "AttributeError: module 'wb_bad' has no attribute"),
         ("class Page:\n    def export(self, project, store, out): ...", "wb_bad:Page", "a class"),
         ("page = object()", "wb_bad:page", "has no export method"),
         ("class P:\n    export = 'text'\npage = P()", "wb_bad:page", "has no export method"),
@@ -476,8 +483,8 @@ def test_the_read_only_store_offers_exactly_the_readers_methods() -> None:
 
 
 def test_the_built_in_xlsx_is_an_exporter() -> None:
-    built_in: Exporter = exporters.BUILT_IN["xlsx"]  # pyright checks the protocol here
-    assert callable(built_in.export)
+    built_in: Exporter = xlsx_export  # pyright checks the module against the protocol here
+    assert built_in.export is xlsx_export.write_workbook
 
 
 # The worked example in docs/exporters.md
@@ -532,3 +539,79 @@ def test_the_docs_show_the_examples_code() -> None:
     assert shown in (EXAMPLE / "licence_summary.py").read_text(), (
         "docs/exporters.md shows licence_summary.py out of date: copy the code from its imports on"
     )
+
+
+# Found in review
+
+
+def test_an_exporter_can_import_its_own_modules_while_it_runs(root: Path, tmp_path: Path) -> None:
+    (root / "wb_sibling_helper.py").write_text("WORD = 'from a sibling'\n")
+    source = """
+        from watchbook.io.exporters import Exported
+
+        def export(project, store, out):
+            import wb_sibling_helper  # imported only now, not when the exporter loaded
+
+            out.write_text(wb_sibling_helper.WORD)
+            return Exported(file=out, records={}, warnings=[])
+    """
+    (root / "wb_sibling_exporter.py").write_text(dedent(source))
+    set_export(root, exporters={"sibling": "wb_sibling_exporter"})
+    path_before = list(sys.path)
+
+    code, payload = run_json(root, str(tmp_path / "out.txt"), "--exporter", "sibling")
+
+    assert code == Exit.OK, payload
+    assert (tmp_path / "out.txt").read_text() == "from a sibling"
+    assert sys.path == path_before
+
+
+@pytest.mark.parametrize(
+    "raised",
+    [
+        "ExportFailed('schema.invalid', 'a code from another command')",
+        "ExportInvalid([Violation('record.lint', 'a lint code', 'F001', 'summary')])",
+    ],
+)
+def test_an_exporter_may_report_only_the_export_codes(
+    root: Path, tmp_path: Path, raised: str
+) -> None:
+    failing(root, f"raise {raised}")
+
+    code, payload = run_json(root, str(tmp_path / "out"), "--exporter", "failing")
+
+    assert code == Exit.ERROR
+    error, message = error_of(payload)
+    assert error == "export.failed"
+    assert "only export.io and export.cell" in message
+
+
+def test_a_failure_inside_a_library_points_at_the_plugins_own_line(
+    root: Path, tmp_path: Path
+) -> None:
+    failing(root, "import json; json.loads('not json')")
+
+    _, payload = run_json(root, str(tmp_path / "out"), "--exporter", "failing")
+
+    error, message = error_of(payload)
+    assert error == "export.failed"
+    assert "JSONDecodeError" in message
+    # The plug-in's own line, never json's, whose line changes between Python versions.
+    assert message.endswith(f"(at {root / 'wb_failing.py'}:7)")
+
+
+def test_the_example_warns_about_a_framework_with_no_licence(tmp_path: Path) -> None:
+    folder = seeded_example(tmp_path / "frameworks", without=("F001", "licence"))
+    set_export(folder, exporters={"licence-summary": "licence_summary"})
+    shutil.copy(EXAMPLE / "template.xlsx", folder / "template.xlsx")
+    out = tmp_path / "summary.xlsx"
+
+    code, payload = run_json(folder, str(out), "--exporter", "licence-summary")
+
+    assert code == Exit.OK, payload
+    assert payload["data"]["warnings"] == ["F001 has no licence"]
+    assert [cell.value for cell in load_workbook(out)["Licence summary"][4]] == [
+        "Django",
+        None,
+        None,
+    ]

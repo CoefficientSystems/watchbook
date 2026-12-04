@@ -40,15 +40,22 @@ def export(project: Project, store: StoreReader, out: Path) -> Exported:
     warnings: list[str] = []
     frameworks = sorted(store.list_records("frameworks"), key=lambda record: record.rid)
     for row, framework in enumerate(frameworks, start=FIRST_ROW):
-        licence_id = str(framework.data["licence"])
+        sheet.cell(row, 1, str(framework.data.get("name", framework.rid)))
+        # A register can hold a value that breaks the schema (import keeps it and
+        # flags it), so a required licence may be missing: warn, don't crash.
+        licence_id = framework.data.get("licence")
+        if not isinstance(licence_id, str):
+            warnings.append(f"{framework.rid} has no licence")
+            continue
         licence = store.get(licence_id)
-        sheet.cell(row, 1, str(framework.data["name"]))
         if licence is None:
             warnings.append(f"{framework.rid}.licence names {licence_id}, which doesn't exist")
             sheet.cell(row, 2, licence_id)
         else:
-            sheet.cell(row, 2, str(licence.data["name"]))
-            sheet.cell(row, 3, "yes" if licence.data["permissive"] else "no")
+            sheet.cell(row, 2, str(licence.data.get("name", licence_id)))
+            permissive = licence.data.get("permissive")
+            if isinstance(permissive, bool):
+                sheet.cell(row, 3, "yes" if permissive else "no")
 
     # Write beside the target, then rename over it: a failure leaves the old
     # file as it was, never half a workbook (Watchbook never touches out itself).
