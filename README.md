@@ -67,12 +67,14 @@ uv run watchbook schema check -p "$T"          # ...register.yaml:111: tables.re
 uv run watchbook schema check -p "$T" --json   # exit code 3, code "schema.name_field"
 ```
 
-To start a register of your own, `watchbook init` writes `watchbook.yaml` and a placeholder schema to edit, and creates the store:
+To start a register of your own, `watchbook init` writes `watchbook.yaml`, a placeholder schema to edit and the agent skills (in `.claude/skills/`), and creates the store:
 
 ```sh
 uv run watchbook init my-register    # then edit my-register/schema/register.yaml
 uv run watchbook schema check -p my-register
 ```
+
+For a register made before `init` installed the skills, or to refresh them after an upgrade, run `watchbook skills install`. Start your agent in the register's folder (`my-register` here), so it loads the skills and the MCP server from the start. From a folder above it, Claude Code loads the skills only once it works on a file in the register, and may not find `.mcp.json` at all.
 
 [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) lists every error code and exit code.
 
