@@ -16,7 +16,10 @@ app = typer.Typer(help="The agent skills bundled with Watchbook.", rich_markup_m
 def install(
     force: Annotated[
         bool,
-        typer.Option("--force", help="Replace skills that differ from this version's."),
+        typer.Option(
+            "--force",
+            help="Replace skills that differ from this version's, overwriting any edits.",
+        ),
     ] = False,
     project: ProjectOption = Path("."),
     as_json: JsonOption = False,
@@ -24,19 +27,25 @@ def install(
     """Copy the bundled skills into .claude/skills/, one folder each.
 
     Adds any that are missing. A skill that differs from this version's, after
-    an upgrade or because someone edited it, is kept unless --force. With
-    --json, data holds written and kept, the SKILL.md files in each case.
+    an upgrade or because someone edited it, is kept unless --force, which
+    overwrites it, edits and all. A skill with a symbolic link on
+    its path is never written. With --json, data holds written, replaced,
+    kept and linked, the SKILL.md files in each case.
     """
     folder = project.resolve()
-    written, kept = install_skills(folder, force)
+    copied = install_skills(folder, force)
     if as_json:
-        emit_json({"written": [str(p) for p in written], "kept": [str(p) for p in kept]})
+        emit_json({name: [str(p) for p in paths] for name, paths in copied._asdict().items()})
         return
-    for path in written:
+    for path in copied.written:
         typer.echo(f"wrote {path.relative_to(folder)}")
-    for path in kept:
+    for path in copied.replaced:
+        typer.echo(f"replaced {path.relative_to(folder)}")
+    for path in copied.kept:
         typer.echo(f"kept {path.relative_to(folder)}: it differs from this version's")
-    if kept:
-        typer.echo("--force replaces the kept skills.")
-    elif not written:
+    for path in copied.linked:
+        typer.echo(f"kept {path.relative_to(folder)}: a symbolic link is on its path")
+    if copied.kept:
+        typer.echo("--force replaces the skills kept because they differ.")
+    elif not any(copied):
         typer.echo("The skills are up to date.")

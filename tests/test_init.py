@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 import watchbook.init
 from watchbook.cli import app
-from watchbook.init import init_project, install_skills
+from watchbook.init import SkillsCopied, init_project, install_skills
 from watchbook.schema import load_project
 from watchbook.store import StoreError, open_store
 
@@ -115,12 +115,64 @@ def test_skills_install_adds_missing_skills_and_keeps_edited_ones(tmp_path: Path
     missing.unlink()
     edited.write_text("my edits\n")
 
-    assert install_skills(tmp_path) == ([missing], [edited])
+    assert install_skills(tmp_path) == SkillsCopied([missing], [], [edited], [])
     assert edited.read_text() == "my edits\n"
-    assert install_skills(tmp_path, force=True) == ([edited], [])
+    assert install_skills(tmp_path, force=True) == SkillsCopied([], [edited], [], [])
     assert edited.read_text() == (SKILLS / SKILL_NAMES[1] / "SKILL.md").read_text()
     up_to_date = runner.invoke(app, ["skills", "install", "-p", str(tmp_path)])
     assert up_to_date.stdout == "The skills are up to date.\n"
+
+
+def test_skills_install_json_lists_each_skill_by_what_happened(tmp_path: Path) -> None:
+    init_project(tmp_path, "things")
+    edited = tmp_path / ".claude" / "skills" / SKILL_NAMES[0] / "SKILL.md"
+    edited.write_text("my edits\n")
+
+    result = runner.invoke(app, ["skills", "install", "-p", str(tmp_path), "--json"])
+    assert result.exit_code == 0
+    data = json.loads(result.stdout)["data"]
+    assert data == {"written": [], "replaced": [], "kept": [str(edited)], "linked": []}
+
+    result = runner.invoke(app, ["skills", "install", "--force", "-p", str(tmp_path), "--json"])
+    data = json.loads(result.stdout)["data"]
+    assert data == {"written": [], "replaced": [str(edited)], "kept": [], "linked": []}
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        ".claude",
+        ".claude/skills",
+        f".claude/skills/{SKILL_NAMES[0]}",
+        f".claude/skills/{SKILL_NAMES[0]}/SKILL.md",
+    ],
+)
+def test_a_symbolic_link_on_a_skills_path_is_never_written_through(
+    tmp_path: Path, link: str
+) -> None:
+    project, outside = tmp_path / "project", tmp_path / "outside"
+    outside.mkdir()
+    (project / link).parent.mkdir(parents=True)
+    if link.endswith("SKILL.md"):
+        (outside / "SKILL.md").write_text("my edits\n")
+        (project / link).symlink_to(outside / "SKILL.md")
+    else:
+        (project / link).symlink_to(outside, target_is_directory=True)
+    before = files_in(outside)
+
+    assert runner.invoke(app, ["init", str(project)]).exit_code == 0
+    assert files_in(outside) == before
+
+    # An edited copy beyond the link survives --force too, and the output says why.
+    skill = project / ".claude" / "skills" / SKILL_NAMES[0] / "SKILL.md"
+    skill.parent.mkdir(parents=True, exist_ok=True)
+    skill.write_text("my edits\n")
+    before = files_in(outside)
+    result = runner.invoke(app, ["skills", "install", "--force", "-p", str(project)])
+    kept = f"kept {skill.relative_to(project)}: a symbolic link is on its path"
+    assert kept in result.stdout.splitlines()
+    assert skill.read_text() == "my edits\n"
+    assert files_in(outside) == before
 
 
 def test_skills_install_needs_a_project(tmp_path: Path) -> None:
