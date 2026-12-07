@@ -239,6 +239,7 @@ def test_a_proposal_made_over_mcp_is_pending_with_its_quote_checked(register: Re
     assert [p.id for p in pending(register)] == [made["id"]]
     assert [p["id"] for p in call(register, "get_proposals")["proposals"]] == [made["id"]]
     assert [p["id"] for p in call(register, "get_record", rid="F001")["pending"]] == [made["id"]]
+    assert call(register, "get_record", rid="F001")["pending"][0]["bulk"]["offered"] is True
 
 
 def test_a_proposal_records_the_client_it_came_from(register: Register) -> None:
