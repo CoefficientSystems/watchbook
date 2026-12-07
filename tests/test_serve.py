@@ -22,12 +22,13 @@ from fastapi.testclient import TestClient
 import watchbook.web.app as web_app
 from watchbook.cli import app as cli
 from watchbook.cli import serve as serve_command
-from watchbook.cli.serve import CannotListen, PortInUse, bind, is_loopback, run, warning
+from watchbook.cli.serve import CannotListen, PortInUse, bind, run, warning
 from watchbook.core import Draft, propose
 from watchbook.core.register import Register
 from watchbook.mcp import TOOLS
 from watchbook.store import StoreBusy
 from watchbook.web import create_app
+from watchbook.web.app import is_loopback
 
 STATIC = files("watchbook.web").joinpath("static")
 EXAMPLE = Path(__file__).parents[1] / "examples" / "frameworks"
@@ -146,8 +147,8 @@ HELLO = {
 }
 
 
-@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
-def test_mcp_answers_at_mcp_with_its_tools(register: Register, path: str) -> None:
+def test_mcp_answers_at_mcp_with_its_tools(register: Register) -> None:
+    path = "/mcp"
     with client(create_app(register.project)) as browser:  # `with` runs the MCP lifespan
         response, hello = mcp_call(browser, path, HELLO)
         session = {"mcp-session-id": response.headers["mcp-session-id"]}
@@ -162,15 +163,37 @@ def test_mcp_answers_at_mcp_with_its_tools(register: Register, path: str) -> Non
     assert sorted(tool["name"] for tool in listed["result"]["tools"]) == sorted(TOOLS)
 
 
+def test_mcp_with_a_slash_redirects_to_mcp(register: Register) -> None:
+    with client(create_app(register.project)) as browser:
+        moved = browser.post("/mcp/", json=HELLO, headers=MCP_ACCEPT, follow_redirects=False)
+
+    assert moved.status_code == 307
+    assert moved.headers["location"].endswith("/mcp")
+
+
+def test_mcp_answers_when_the_app_is_mounted_under_a_prefix(register: Register) -> None:
+    from fastapi import FastAPI
+
+    inner = create_app(register.project)
+    outer = FastAPI(lifespan=inner.router.lifespan_context)
+    outer.mount("/review", inner)
+    with client(outer) as browser:
+        _, hello = mcp_call(browser, "/review/mcp", HELLO)
+
+    assert hello["result"]["serverInfo"]["name"] == "watchbook"
+
+
 # Guards (ADR 16)
 
 
 def test_a_host_header_that_isnt_loopback_is_refused(register: Register) -> None:
     with client(create_app(register.project)) as browser:
         assert browser.get("/", headers={"host": "evil.example"}).status_code == 400
-        refused = browser.post("/mcp/", json=HELLO, headers={**MCP_ACCEPT, "host": "evil.example"})
+        refused = browser.post("/mcp", json=HELLO, headers={**MCP_ACCEPT, "host": "evil.example"})
         assert refused.status_code == 400
-        for host in ("localhost:8000", "127.0.0.1:8000", "[::1]:8000"):
+        # On loopback, another IP address is refused too: only loopback names are answered.
+        assert browser.get("/", headers={"host": "192.168.1.5:8000"}).status_code == 400
+        for host in ("localhost:8000", "LOCALHOST", "127.0.0.1:8000", "[::1]:8000", "[::1]"):
             assert browser.get("/", headers={"host": host}).status_code == 200
 
 
@@ -200,18 +223,36 @@ def test_a_state_changing_request_from_another_site_is_refused(
         assert browser.get("/", headers=headers).status_code == 200  # reading is never refused
 
 
-def test_allow_remote_answers_any_host_but_still_refuses_other_sites(register: Register) -> None:
-    with client(create_app(register.project, host="0.0.0.0", allow_remote=True)) as browser:
-        assert browser.get("/", headers={"host": "watchbook.lan:8000"}).status_code == 200
-        cross = {"host": "watchbook.lan:8000", "origin": "http://evil.example"}
+def test_served_beyond_loopback_it_answers_ip_addresses_but_no_other_names(
+    register: Register,
+) -> None:
+    with client(create_app(register.project, host="0.0.0.0")) as browser:
+        for host in ("192.168.1.5:8000", "[fe80::1]:8000", "localhost:8000", "127.0.0.1:8000"):
+            assert browser.get("/", headers={"host": host}).status_code == 200
+        refused = browser.get("/", headers={"host": "watchbook.lan:8000"})
+        cross = {"host": "192.168.1.5:8000", "origin": "http://evil.example"}
         assert browser.post("/", headers=cross).status_code == 403
 
+    assert refused.status_code == 400
+    assert "reach this server at its IP address" in refused.text
 
-@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
-@pytest.mark.parametrize("origin", ["http://evil.example", "http://localhost:3000", "null"])
-def test_mcp_refuses_a_request_from_another_site(
-    register: Register, path: str, origin: str
+
+def test_served_beyond_loopback_a_rebound_page_can_neither_read_nor_post(
+    register: Register,
 ) -> None:
+    # A page on evil.example points its name at the server: Host and Origin then agree.
+    rebound = {"host": "evil.example:8000", "origin": "http://evil.example:8000"}
+    with client(create_app(register.project, host="192.168.1.5")) as browser:
+        read = browser.get("/", headers=rebound)
+        posted = browser.post("/mcp", json=HELLO, headers={**MCP_ACCEPT, **rebound})
+
+    assert read.status_code == 400
+    assert posted.status_code == 400
+
+
+@pytest.mark.parametrize("origin", ["http://evil.example", "http://localhost:3000", "null"])
+def test_mcp_refuses_a_request_from_another_site(register: Register, origin: str) -> None:
+    path = "/mcp"
     # FastMCP's own check is off by default, and would let a page on another local port through.
     with client(create_app(register.project)) as browser:
         refused = browser.post(path, json=HELLO, headers={**MCP_ACCEPT, "origin": origin})
@@ -221,9 +262,9 @@ def test_mcp_refuses_a_request_from_another_site(
     assert hello["result"]["serverInfo"]["name"] == "watchbook"
 
 
-def test_allow_remote_serves_mcp_to_any_host_but_not_to_other_sites(register: Register) -> None:
-    remote = {"host": "watchbook.lan:8000"}
-    with client(create_app(register.project, host="0.0.0.0", allow_remote=True)) as browser:
+def test_served_beyond_loopback_mcp_answers_but_not_to_other_sites(register: Register) -> None:
+    remote = {"host": "192.168.1.5:8000"}
+    with client(create_app(register.project, host="0.0.0.0")) as browser:
         _, hello = mcp_call(browser, "/mcp", HELLO, **remote)
         cross = {**MCP_ACCEPT, **remote, "origin": "http://evil.example"}
         refused = browser.post("/mcp", json=HELLO, headers=cross)
@@ -261,6 +302,15 @@ def test_a_page_defined_outside_the_app_reads_the_register_and_renders(register:
 
 
 # Error pages
+
+
+def test_an_error_page_keeps_the_errors_headers(register: Register) -> None:
+    with client(create_app(register.project)) as browser:
+        refused = browser.post("/")
+
+    assert refused.status_code == 405
+    assert "GET" in refused.headers["allow"]
+    assert "Request refused" in refused.text
 
 
 def test_an_unknown_page_is_a_404_page(register: Register) -> None:
@@ -302,26 +352,41 @@ def test_an_unexpected_error_is_a_500_page(
 # What counts as loopback
 
 
-@pytest.mark.parametrize("host", ["127.0.0.1", "127.5.6.7", "::1", "::ffff:127.0.0.1", "LOCALHOST"])
+@pytest.mark.parametrize("host", ["127.0.0.1", "127.5.6.7", "::1", "localhost", "LOCALHOST"])
 def test_loopback_hosts(host: str) -> None:
-    assert is_loopback(host, resolver=lambda _: ["127.0.0.1", "::1"])
+    assert is_loopback(host)
 
 
 @pytest.mark.parametrize(
-    "host", ["0.0.0.0", "::", "192.168.1.2", "10.0.0.1", "::ffff:10.0.0.1", "example.org", ""]
+    "host",
+    [
+        "0.0.0.0",
+        "::",
+        "192.168.1.2",
+        "10.0.0.1",
+        "::ffff:127.0.0.1",  # can't be listened on, and Python versions disagree about it
+        "::ffff:10.0.0.1",
+        "example.org",
+        "",
+    ],
 )
 def test_hosts_that_arent_loopback(host: str) -> None:
-    assert not is_loopback(host, resolver=lambda _: ["127.0.0.1"])
+    assert not is_loopback(host)
 
 
-def test_localhost_is_loopback_only_if_every_address_it_resolves_to_is() -> None:
-    assert not is_loopback("localhost", resolver=lambda _: ["127.0.0.1", "10.0.0.1"])
-    assert not is_loopback("localhost", resolver=lambda _: [])
+def test_localhost_listens_on_127_0_0_1_without_a_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    looked_up: list[str] = []
+    real_getaddrinfo = socket.getaddrinfo
 
-    def fails(_: str) -> list[str]:
-        raise OSError("no resolver")
+    def getaddrinfo(host: str, *args: Any, **kwargs: Any) -> Any:
+        looked_up.append(host)
+        return real_getaddrinfo(host, *args, **kwargs)
 
-    assert not is_loopback("localhost", resolver=fails)
+    monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+    with bind("localhost", 0) as sock:
+        assert sock.getsockname()[0] == "127.0.0.1"
+
+    assert "localhost" not in looked_up
 
 
 # The command
@@ -401,7 +466,8 @@ def test_allow_remote_serves_with_a_warning_on_every_start(
     assert warning("http://0.0.0.0:9000/") in result.stderr
     assert "accept or reject proposals" in result.stderr
     with client(served.app) as browser:
-        assert browser.get("/", headers={"host": "watchbook.lan:9000"}).status_code == 200
+        assert browser.get("/", headers={"host": "192.168.1.5:9000"}).status_code == 200
+        assert browser.get("/", headers={"host": "watchbook.lan:9000"}).status_code == 400
 
 
 def test_allow_remote_on_loopback_warns_of_nothing_and_keeps_the_host_check(
@@ -487,12 +553,21 @@ def test_a_missing_project_or_store_is_reported_before_binding(
     assert served.bound is None
 
 
-@pytest.mark.parametrize("package", ["fastapi", "fastmcp"])
+@pytest.mark.parametrize("package", ["fastapi", "fastmcp", "jinja2"])
 def test_serve_without_the_extra_says_how_to_install_it(
     register: Register, monkeypatch: pytest.MonkeyPatch, package: str
 ) -> None:
     monkeypatch.setitem(sys.modules, package, None)  # importing it now fails
-    for module in ("watchbook.web", "watchbook.web.app", "watchbook.mcp", "watchbook.mcp.server"):
+    # Forget what imported it, so it is imported again. Without jinja2, Starlette's
+    # templating raises its own ImportError, chained from the ModuleNotFoundError.
+    for module in (
+        "watchbook.web",
+        "watchbook.web.app",
+        "watchbook.mcp",
+        "watchbook.mcp.server",
+        "fastapi.templating",
+        "starlette.templating",
+    ):
         monkeypatch.delitem(sys.modules, module, raising=False)
 
     result = serve(register.project.root, "--json")
@@ -501,6 +576,7 @@ def test_serve_without_the_extra_says_how_to_install_it(
     [error] = json.loads(result.stdout)["errors"]
     assert error["code"] == "serve.not_installed"
     assert "watchbook[web]" in error["message"]
+    assert f"{package} is missing" in error["message"]
 
 
 def test_the_running_server_logs_to_stderr_never_stdout(monkeypatch: pytest.MonkeyPatch) -> None:

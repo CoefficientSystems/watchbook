@@ -9,9 +9,13 @@ variable ``WATCHBOOK_RECORDED_PAGES`` for the CLI.
 """
 
 import json
+import os
 from pathlib import Path
 
 import httpx
+
+RECORDED_PAGES = "WATCHBOOK_RECORDED_PAGES"
+"""Names a recorded pages manifest for the quote check to read instead of the network."""
 
 
 class RecordedPagesUnreadable(Exception):
@@ -42,3 +46,14 @@ def recorded_transport(manifest: Path) -> httpx.MockTransport:
         )
 
     return httpx.MockTransport(serve)
+
+
+def recorded_from_environment() -> httpx.MockTransport | None:
+    """The recorded pages ``WATCHBOOK_RECORDED_PAGES`` names, or None to use the network.
+
+    Every command that runs the quote check, and the MCP and web servers, choose
+    their transport this way. Raises RecordedPagesUnreadable when the manifest
+    can't be read.
+    """
+    manifest = os.environ.get(RECORDED_PAGES)
+    return recorded_transport(Path(manifest)) if manifest else None

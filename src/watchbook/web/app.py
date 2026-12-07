@@ -10,13 +10,14 @@ Pages are routes on an ``APIRouter``. A page reads the register through
 module, since the app keeps its project and transport on ``app.state``.
 
 There is no sign-in (ADR 1). What stands in for it is in ADR 16: the server
-listens on loopback unless told otherwise, refuses a Host header that isn't a
-loopback name (DNS rebinding), and refuses a state-changing request sent from
+listens on loopback unless told otherwise, refuses a Host header that a page could
+have pointed here by DNS rebinding, and refuses a state-changing request sent from
 another site (a page in the reviewer's browser posting a form here).
 """
 
+import ipaddress
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Annotated, Any
 from urllib.parse import urlsplit
@@ -28,7 +29,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException
-from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.routing import Route
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from watchbook.core import Register, store_error_code
@@ -46,10 +47,34 @@ A ceiling until the review queue adds paging: the store returns every match, so
 the page shows the first ones by ID and says how many more there are.
 """
 
-LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "[::1]")
-"""Host headers a loopback server answers, as Starlette parses them (IPv6 in brackets)."""
+LOOPBACK_NAMES = frozenset({"localhost", "127.0.0.1", "::1"})
+"""The hosts every server answers in a Host header: names a page can't point anywhere else."""
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+
+
+def is_loopback(host: str) -> bool:
+    """Whether ``host`` is a loopback address (127.0.0.0/8 or ::1) or the name ``localhost``.
+
+    ``localhost`` isn't looked up: ``serve`` listens on 127.0.0.1 for it. An IPv4
+    address written in IPv6 form (``::ffff:127.0.0.1``) isn't loopback here: it
+    can't be listened on, and Python versions disagree about it.
+    """
+    if host.lower() == "localhost":
+        return True
+    address = _ip(host)
+    if address is None:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return False
+    return address.is_loopback
+
+
+def _ip(text: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        return ipaddress.ip_address(text.split("%", 1)[0])  # drop an IPv6 zone
+    except ValueError:
+        return None
 
 
 def shown(value: Any) -> str:
@@ -107,16 +132,17 @@ def create_app(
     *,
     transport: httpx.BaseTransport | None = None,
     host: str = "127.0.0.1",
-    allow_remote: bool = False,
 ) -> FastAPI:
     """The review UI for ``project``, with the MCP server at /mcp.
 
-    ``host`` is the address the server listens on; a loopback server also answers
-    it as a Host header. ``allow_remote`` turns the Host check off, since a server
-    reached over the network can't know the names it is reached by.
-    ``transport`` replaces the network for the quote check, as in ``build_server``.
+    ``host`` is the address the server listens on. On a loopback address it
+    answers the loopback names and that address as a Host header; on any other it
+    also answers any IP address, but never another name (ADR 16). Whether to
+    serve beyond loopback at all is the caller's decision: ``serve`` asks for
+    --allow-remote. ``transport`` replaces the network for the quote check, as in
+    ``build_server``.
     """
-    mcp_app = build_server(project, transport=transport).http_app(path="/")
+    mcp_app = build_server(project, transport=transport).http_app(path=MCP_PATH)
     app = FastAPI(
         title="Watchbook",
         lifespan=mcp_app.lifespan,  # or the MCP sessions never start
@@ -131,29 +157,30 @@ def create_app(
     app.add_exception_handler(StoreError, _store_error)
     app.add_exception_handler(Exception, _server_error)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    app.mount(MCP_PATH, mcp_app)
+    # The whole MCP app, its own middleware included, answers exactly /mcp. A mount
+    # would answer /mcp with a redirect, which not every MCP client follows.
+    app.router.routes.append(Route(MCP_PATH, endpoint=mcp_app))
 
-    # The last middleware added runs first: the Host check, then the cross-site check,
-    # then the /mcp rewrite. The two checks answer in plain text, not with error.html:
-    # they run outside the app's exception handlers, before any page is reached.
-    app.add_middleware(_McpWithoutSlash)
+    # The last middleware added runs first: the Host check, then the cross-site check.
+    # Both answer in plain text, not with error.html: they run outside the app's
+    # exception handlers, before any page is reached.
     app.add_middleware(_SameSiteOnly)
-    if not allow_remote:
-        app.add_middleware(
-            TrustedHostMiddleware, allowed_hosts=[*LOOPBACK_HOSTS, host_header(host)]
-        )
+    app.add_middleware(_KnownHostsOnly, served=host, remote=not is_loopback(host))
     return app
 
 
-def host_header(host: str) -> str:
-    """``host`` as it appears in a Host header: an IPv6 address in brackets."""
-    return f"[{host}]" if ":" in host else host
-
-
-def error_page(request: Request, status: int, title: str, detail: str) -> HTMLResponse:
-    """An error as a page, in the site's layout."""
+def error_page(
+    request: Request,
+    status: int,
+    title: str,
+    detail: str,
+    headers: Mapping[str, str] | None = None,
+) -> HTMLResponse:
+    """An error as a page, in the site's layout, keeping any headers the error carries."""
     context = {"status": status, "title": title, "detail": detail}
-    return TEMPLATES.TemplateResponse(request, "error.html", context, status_code=status)
+    return TEMPLATES.TemplateResponse(
+        request, "error.html", context, status_code=status, headers=headers
+    )
 
 
 # Starlette passes a handler any Exception, so each narrows to the kind it was added for.
@@ -162,7 +189,7 @@ def error_page(request: Request, status: int, title: str, detail: str) -> HTMLRe
 def _http_error(request: Request, error: Exception) -> HTMLResponse:
     assert isinstance(error, HTTPException)
     title = "Page not found" if error.status_code == 404 else "Request refused"
-    return error_page(request, error.status_code, title, str(error.detail))
+    return error_page(request, error.status_code, title, str(error.detail), error.headers)
 
 
 def _store_error(request: Request, error: Exception) -> HTMLResponse:
@@ -178,6 +205,42 @@ def _server_error(request: Request, _error: Exception) -> HTMLResponse:
     return error_page(request, 500, "Server error", detail)
 
 
+class _KnownHostsOnly:
+    """Refuse a request whose Host header a page could have pointed here (ADR 16).
+
+    A page on another site can make its own name resolve to this server (DNS
+    rebinding), and the browser then sends that name as the Host. So a name is
+    answered only if it is a loopback name or the address served; serving beyond
+    loopback, any IP address is answered too, since rebinding needs a name.
+    """
+
+    def __init__(self, app: ASGIApp, *, served: str, remote: bool) -> None:
+        self.app = app
+        self.known = LOOPBACK_NAMES | {served.lower()}
+        self.remote = remote
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket"):
+            host = _host_name(Headers(scope=scope).get("host", ""))
+            if host not in self.known and not (self.remote and _ip(host) is not None):
+                where = "its IP address" if self.remote else "localhost or 127.0.0.1"
+                response = PlainTextResponse(
+                    f"unknown host {host!r}: reach this server at {where}", status_code=400
+                )
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+def _host_name(header: str) -> str:
+    """The host in a Host header, lower case, without its port or an IPv6 address's brackets."""
+    header = header.strip().lower()
+    if header.startswith("["):
+        end = header.find("]")
+        return header[1:end] if end != -1 else ""
+    return header.rsplit(":", 1)[0] if header.count(":") == 1 else header
+
+
 class _SameSiteOnly:
     """Refuse a state-changing request that a page on another site sent (ADR 16).
 
@@ -186,7 +249,9 @@ class _SameSiteOnly:
     from a page, so this lets it through: it guards against forged requests, and
     is not a sign-in. It covers /mcp too: FastMCP's own Host and Origin check is
     off by default, and its loopback mode would let a page on another local port
-    through. It sees only HTTP requests: a websocket route would need its own check.
+    through. Comparing ``Origin`` with ``Host`` is sound because the Host check
+    runs first: a page can't choose a Host this server answers. It sees only HTTP
+    requests: a websocket route would need its own check.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -209,18 +274,3 @@ def _cross_site(headers: Headers) -> bool:
     if origin is not None:
         return urlsplit(origin).netloc.lower() != headers.get("host", "").lower()
     return headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none")
-
-
-class _McpWithoutSlash:
-    """Serve /mcp as /mcp/: MCP clients are given /mcp, and a mount would redirect it.
-
-    A redirect answers a POST with 307, which not every MCP client follows.
-    """
-
-    def __init__(self, app: ASGIApp) -> None:
-        self.app = app
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http" and scope["path"] == MCP_PATH:
-            scope = {**scope, "path": MCP_PATH + "/", "raw_path": (MCP_PATH + "/").encode()}
-        await self.app(scope, receive, send)
