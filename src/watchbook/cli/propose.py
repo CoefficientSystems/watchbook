@@ -172,7 +172,7 @@ def propose_set(
     """Propose setting one field of a record.
 
     With --json, data holds proposals: the one proposal made, as
-    `watchbook proposals` gives it.
+    `watchbook proposals` gives it but without bulk.
     """
     with open_register(project) as register:
         record = register.store.get(rid)

@@ -8,7 +8,9 @@ from datetime import datetime
 from typing import Any
 
 from watchbook.core.links import Link
+from watchbook.core.policy import why_not_eligible
 from watchbook.core.proposals import shown_confidence
+from watchbook.core.register import Register
 from watchbook.store import Claim, Proposal, Record
 
 
@@ -47,6 +49,13 @@ def proposal_json(proposal: Proposal) -> dict[str, Any]:
 def dry_run_proposal_json(proposal: Proposal) -> dict[str, Any]:
     """A proposal from a dry run: its ID and creation time were never kept, so both are null."""
     return {**proposal_json(proposal), "id": None, "created_at": None}
+
+
+def listed_proposal_json(register: Register, proposal: Proposal) -> dict[str, Any]:
+    """A proposal with ``bulk``: whether review would offer it in one go, and why not."""
+    reasons = why_not_eligible(register, proposal) if proposal.status == "pending" else None
+    bulk = None if reasons is None else {"offered": not reasons, "reasons": reasons}
+    return {**proposal_json(proposal), "bulk": bulk}
 
 
 def claim_json(claim: Claim) -> dict[str, Any]:
