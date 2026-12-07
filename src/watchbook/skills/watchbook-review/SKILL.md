@@ -9,7 +9,7 @@ People decide every change to the register; you help them decide well. Tell the 
 
 ## The queue
 
-`watchbook proposals -p DIR --json` lists the pending proposals; `--run RUN`, `--table TABLE` and `--rid ID` narrow it, and `--status all` includes decided ones. Each proposal has its `kind` (`set`, `create` or `retire`), `rid`, `field`, `current_value` (what it replaces), `value` (or `fields` for a create), `evidence`, `quote_check`, `confidence` (the proposer's `confidence_given`, shown as `low` while a quote isn't verified), `reason`, `note`, `origin` (`undo` for an undo), `run`, `record_version` and `bulk`.
+`watchbook proposals -p DIR --json` lists the pending proposals; `--run RUN`, `--table TABLE` and `--rid ID` narrow it, and `--status all` includes decided ones. Each proposal has its `kind` (`set`, `create`, `retire` or `unretire`), `rid`, `field`, `current_value` (what it replaces), `value` (or `fields` for a create), `evidence`, `quote_check`, `confidence` (the proposer's `confidence_given`, shown as `low` while a quote isn't verified), `reason`, `note`, `origin` (`undo` for an undo), `run`, `record_version` and `bulk`.
 
 Summarise it in a few lines: how many, by run and table, and how many quotes are `verified` (`not_required` means the proposal had no quote to check). Then list the ones that need a close look, each with its ID and why.
 
@@ -22,10 +22,11 @@ List every proposal whose `offered` is false, with its `bulk.reasons` word for w
 | Field | What to add |
 |-------|-------------|
 | `quote_check.result` is `not_found` or `fetch_failed` | Its `reason`. They should open the page before accepting. |
-| `quote_check.result` is `pending` | Run `watchbook evidence recheck -p DIR`: it only reruns the quote check. |
+| `quote_check.result` is `pending` | Ask the person to run `watchbook evidence recheck -p DIR` before reviewing: it reruns the quote check and stores the result. |
 | `quote_check.exact` is `false` | The quote beside `quote_check.matched_passage`. |
 | Other pending proposals with the same `rid` and `field` | Name them: accepting one supersedes the rest. |
 | `kind` is `retire` | `linked_by` in `watchbook get RID -p DIR --json`: live links block it. |
+| `kind` is `unretire` | It undoes a retire and brings the record back as it was. Accepting it is refused only when a live record has since taken one of its unique values (`record.unique`); its other problems against the schema are shown in `watchbook review` before they decide. |
 
 A `set` whose `value` equals its `current_value`, with evidence, is a confirmation: accepting it backs the current value with a claim. Say so, since it changes no value.
 

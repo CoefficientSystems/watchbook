@@ -71,7 +71,7 @@ Each proposal's `quote_check` says what Watchbook found:
 
 A value that breaks the schema is refused (exit 4) and nothing is stored; fix the value, don't force it. Then tell the person what's waiting: `watchbook proposals --run RUN -p DIR`, and that they decide in `watchbook review`.
 
-To reverse a change that was accepted by mistake, `watchbook undo ID -p DIR` proposes undoing it, for review like any other proposal; if it's refused, the message says why.
+To reverse a change that was accepted by mistake, `watchbook undo PROPOSAL_ID --reason 'WHY' -p DIR --json` proposes undoing it (`PROPOSAL_ID` is the accepted proposal's number, not a record ID), for review like any other proposal; if it's refused, the message says why.
 
 ## Never
 

@@ -28,7 +28,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Changed
 
-- `docs/formats.md` no longer says a later import produces proposals: it is refused once the register has records, unless `--replace` can still replace the seed. `ROADMAP.md` no longer lists the MCP server, undo for creates and retires, exporter plug-ins or `init --from-xlsx` as still to come.
+- `docs/formats.md` says a later import is refused once the register has records (`store.not_empty`), unless `--replace` can still replace the seed, and that new data comes in as proposals.
 - `watchbook export`'s warning about derived columns, its help text and the Spreadsheets section of `docs/formats.md` say "until derived rules are supported" in plain words, instead of citing an internal tracker reference. `docs/formats.md` also says so where `rules` and `derived` are defined, and no longer says export writes derived columns.
 - Messages no longer say derived values are "computed on read", since nothing computes them yet: `watchbook import` reports a derived column as "derived, so never stored", and `record.derived` says the field can't hold a stored value, or can't be proposed. `docs/cli.md` matches. The codes are unchanged.
 - Internal tracker and planning references are gone from the source, the tests, ADR 10 and the 0.1.0a1 entry below, and `tests/test_no_internal_references.py` keeps them out of the source, tests, docs, examples and `.github` (only the pull request template's example may show one). CONTRIBUTING.md also says when a released changelog entry may change.

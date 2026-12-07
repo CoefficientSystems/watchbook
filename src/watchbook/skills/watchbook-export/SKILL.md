@@ -9,7 +9,7 @@ An export is what people outside Watchbook read: by default an XLSX workbook. A 
 
 ## Check first
 
-Run `watchbook lint -p DIR --json` before exporting. It checks every live record against the schema; problems exit with 3, and `lint.banned` matches are only warnings. Show the person what lint found and export only on their yes: an export writes records as they are, problems included.
+Run `watchbook lint -p DIR --json` before exporting. It checks every live record against the schema; problems exit with 3, and `record.lint` warnings (`lint.banned` matches) don't fail. Show the person what lint found and export only on their yes: an export writes records as they are, problems included.
 
 Also say what an export leaves out, so nobody is surprised:
 
