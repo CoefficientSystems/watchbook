@@ -9,9 +9,8 @@ from typing import Any
 
 import pytest
 
-from watchbook.cli.records import RECORDED_PAGES
 from watchbook.core.register import Register
-from watchbook.evidence.recorded import recorded_transport
+from watchbook.evidence.recorded import RECORDED_PAGES, recorded_transport
 from watchbook.schema import load_project, read_yaml
 from watchbook.schema import loader as schema_loader
 from watchbook.store import open_store

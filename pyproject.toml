@@ -31,6 +31,8 @@ dependencies = [
 [project.optional-dependencies]
 # The MCP server (`watchbook mcp`); FastMCP brings many packages, so it is opt-in.
 mcp = ["fastmcp>=4.2.6,<5"]
+# The review UI (`watchbook serve`), which also serves the MCP server at /mcp.
+web = ["watchbook[mcp]", "fastapi>=0.165.1,<1", "jinja2>=3.1.6,<4", "uvicorn>=0.55.0,<1"]
 
 [project.urls]
 Homepage = "https://github.com/CoefficientSystems/watchbook"

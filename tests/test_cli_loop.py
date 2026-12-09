@@ -883,6 +883,7 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "export",
         "snapshot",
         "restore",
+        "serve",
         "mcp",
         "init",
         "skills",

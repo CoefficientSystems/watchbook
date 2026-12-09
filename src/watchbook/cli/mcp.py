@@ -1,11 +1,9 @@
 """``watchbook mcp``: run the MCP server over stdio for a chat agent."""
 
-import os
 from pathlib import Path
 
 from watchbook.cli.output import JsonOption, ProjectOption, reports_errors
-from watchbook.cli.records import RECORDED_PAGES
-from watchbook.evidence.recorded import recorded_transport
+from watchbook.evidence.recorded import recorded_from_environment
 from watchbook.schema import load_project
 from watchbook.store import open_store
 
@@ -34,6 +32,4 @@ def mcp(project: ProjectOption = Path("."), as_json: JsonOption = False) -> None
         raise NotInstalled(message) from None
     loaded = load_project(project)
     open_store(loaded).close()  # report a missing or unreadable store now, not on each call
-    recorded = os.environ.get(RECORDED_PAGES)
-    transport = recorded_transport(Path(recorded)) if recorded else None
-    build_server(loaded, transport=transport).run("stdio", show_banner=False)
+    build_server(loaded, transport=recorded_from_environment()).run("stdio", show_banner=False)

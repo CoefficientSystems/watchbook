@@ -1,0 +1,43 @@
+/* The review UI's styles: system fonts, light and dark, no external requests. */
+:root {
+  color-scheme: light dark;
+  --paper: #ffffff;
+  --ink: #1b1f24;
+  --muted: #5b6470;
+  --rule: #d5dae0;
+  --accent: #1f4fbf;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15181c;
+    --ink: #e7eaee;
+    --muted: #9aa4b0;
+    --rule: #2f353d;
+    --accent: #8fb0ff;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--accent); }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.9em; }
+.top {
+  display: flex;
+  gap: 1.5rem;
+  align-items: baseline;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--rule);
+}
+.top .project { font-weight: 700; }
+.top nav { display: flex; gap: 1rem; }
+main { max-width: 72rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.5rem; margin: 0.5rem 0 1rem; }
+.count, .empty, .status { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid var(--rule); }
+td { overflow-wrap: anywhere; }
+.field { font-weight: 600; }

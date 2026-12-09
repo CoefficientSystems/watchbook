@@ -49,6 +49,11 @@ jobs:
           grep -q '/examples/frameworks/watchbook.yaml$' sdist.txt
           grep -q '/docs/cli.md$' sdist.txt
           ! grep -q '/docs/reviews/' sdist.txt
+      - name: Check the wheel carries the review UI's templates and static files
+        run: |
+          unzip -l dist/*.whl > wheel.txt
+          grep -q 'watchbook/web/templates/base.html$' wheel.txt
+          grep -q 'watchbook/web/static/htmx.min.js$' wheel.txt
       - name: Install the wheel in a clean environment
         run: |
           uv venv --python ${{ matrix.python-version }} /tmp/wheel-env

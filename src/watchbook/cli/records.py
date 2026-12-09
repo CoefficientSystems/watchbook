@@ -6,7 +6,6 @@ watchbook.core.shapes and docs/cli.md.
 """
 
 import json
-import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -40,14 +39,11 @@ from watchbook.core.shapes import (
     when,
 )
 from watchbook.core.values import same_value
-from watchbook.evidence.recorded import recorded_transport
+from watchbook.evidence.recorded import recorded_from_environment
 from watchbook.schema import load_project
 from watchbook.store import Proposal, open_store
 from watchbook.store.interface import ProposalStatus
 from watchbook.store.sql import DEFAULT_BUSY_TIMEOUT
-
-RECORDED_PAGES = "WATCHBOOK_RECORDED_PAGES"
-"""Names a recorded pages manifest for the quote check to read instead of the network."""
 
 STATUSES: tuple[ProposalStatus, ...] = get_args(ProposalStatus)  # pending first
 
@@ -63,8 +59,7 @@ def open_register(
     demos; docs/cli.md).
     """
     loaded = load_project(project)
-    recorded = os.environ.get(RECORDED_PAGES)
-    transport = recorded_transport(Path(recorded)) if recorded else None
+    transport = recorded_from_environment()
     store = open_store(loaded, busy_timeout=busy_timeout)
     try:
         yield Register(loaded, store, transport=transport)

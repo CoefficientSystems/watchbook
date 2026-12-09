@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ project_name }} · Watchbook</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='watchbook.css').path }}">
+  <script src="{{ url_for('static', path='htmx.min.js').path }}" defer></script>
+</head>
+<body>
+  <header class="top">
+    <span class="project">{{ project_name }}</span>
+    <nav aria-label="Main">
+      {% block nav %}<a href="{{ url_for('pending').path }}">Review</a>{% endblock %}
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
