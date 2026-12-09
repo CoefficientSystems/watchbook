@@ -17,6 +17,7 @@ from watchbook.cli import (
     review,
     schema,
     serve,
+    skills,
     snapshot,
 )
 
@@ -55,6 +56,7 @@ ORDER = [
     "serve",
     "mcp",
     "init",
+    "skills",
 ]
 
 app = typer.Typer(
@@ -120,3 +122,4 @@ app.command("restore", short_help="Rebuild the store from a snapshot.")(snapshot
 app.command("serve", short_help="Run the review UI and MCP server locally.")(serve.serve)
 app.command("mcp", short_help="Run the MCP server for chat agents.")(mcp.mcp)
 app.command("init", short_help="Start a project: config, schema, store.")(init.init)
+app.add_typer(skills.app, name="skills", short_help="Install the agent skills in a project.")

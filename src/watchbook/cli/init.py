@@ -31,13 +31,14 @@ def init(
     ] = None,
     as_json: JsonOption = False,
 ) -> None:
-    """Write watchbook.yaml, a placeholder schema and .mcp.json, and create the store.
+    """Write watchbook.yaml, a placeholder schema, .mcp.json and the skills; create the store.
 
     With --from-xlsx, the schema is a draft read from the workbook: a table per
     sheet and a field per header, with types guessed from the cells.
 
-    Refuses a folder that already has a watchbook.yaml, and never overwrites a
-    file. If a step fails, everything init made is removed again.
+    The skills go in .claude/skills/, one folder each. Refuses a folder that
+    already has a watchbook.yaml, and never overwrites a file. If a step fails,
+    everything init made is removed again.
     """
     folder = folder.resolve()
     name = folder.name if name is None else name

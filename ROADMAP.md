@@ -6,14 +6,10 @@ Where Watchbook is heading. It's directional, not a commitment: there are no dat
 
 A register you can keep true over time, from a terminal or an agent. Still to come for v0.1:
 
-- The MCP server, so agents can read the register and propose changes, never accept them.
 - The review UI (`watchbook serve`): a review queue and a record browser in a local web page.
 - Derived values from project rules, computed on read. Until then, `watchbook schema check` warns about derived fields and a `rules` module, and export leaves derived columns out ([formats.md](docs/formats.md#fields)).
 - More kinds of configurable style check for text in `watchbook lint`, beyond today's banned patterns.
-- Undo for created and retired records, as well as for changed values.
-- An exporter plug-in interface, for outputs beyond the spreadsheet.
-- Starting a project from an existing spreadsheet with `watchbook init`.
-- Bundled agent skills.
+- `watchbook init --agents-dir`, to copy the skills into `.agents/skills/` too, for other coding agents ([ADR 7](docs/adr/0007-skills-shipped-in-package.md)).
 - A worked example: a register of PyData meetups, with a static web page built by an exporter plug-in.
 - A docs site with a quickstart and tutorials.
 

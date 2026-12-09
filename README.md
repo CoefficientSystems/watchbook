@@ -67,12 +67,14 @@ uv run watchbook schema check -p "$T"          # ...register.yaml:111: tables.re
 uv run watchbook schema check -p "$T" --json   # exit code 3, code "schema.name_field"
 ```
 
-To start a register of your own, `watchbook init` writes `watchbook.yaml` and a placeholder schema to edit, and creates the store:
+To start a register of your own, `watchbook init` writes `watchbook.yaml`, a placeholder schema to edit and the agent skills (in `.claude/skills/`), and creates the store:
 
 ```sh
 uv run watchbook init my-register    # then edit my-register/schema/register.yaml
 uv run watchbook schema check -p my-register
 ```
+
+For a register made before `init` installed the skills, or to refresh them after an upgrade, run `watchbook skills install`. Start your agent in the register's folder (`my-register` here), so it loads the skills and the MCP server from the start. From a folder above it, Claude Code loads the skills only once it works on a file in the register, and may not find `.mcp.json` at all.
 
 [docs/cli.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/cli.md) lists every error code and exit code.
 
@@ -115,7 +117,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 | Path | What it holds |
 |------|---------------|
-| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `web` has `watchbook serve`'s app, with a read-only list of pending proposals until the review queue and record browser land. `skills` is a placeholder until v0.1 fills it |
+| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `skills` has the agent skills `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`. `web` is a placeholder until v0.1 fills it |
 | `tests/` | The test suite |
 | `examples/frameworks/` | The example register and its recorded source pages |
 | `docs/` | The format spec, the CLI contract, the store guide and the ADRs |

@@ -526,6 +526,20 @@ def test_declining_bulk_accept_shows_each_proposal_one_by_one(folder: Path) -> N
     assert statuses == {django["id"]: "accepted", flask["id"]: "rejected"}
 
 
+def test_proposals_say_whether_review_would_offer_them_in_bulk(folder: Path) -> None:
+    offered = first_release(folder, "F001", "django", "1.2", "2010-05-17T20:04:28")
+    unverified = propose_summary(folder, quote="Django is a web framework that is not on the page.")
+    already = ok_json(folder, "propose", "set", "F002", "status", "active")["proposals"][0]
+
+    listed = {p["id"]: p["bulk"] for p in ok_json(folder, "proposals", "-s", "all")["proposals"]}
+    pending = {p["id"]: p["bulk"] for p in ok_json(folder, "get", "F001")["pending"]}
+
+    assert listed[offered["id"]]["offered"] is True
+    assert listed[unverified["id"]]["offered"] is False
+    assert listed[already["id"]] is None
+    assert pending == {k: listed[k] for k in (offered["id"], unverified["id"])}
+
+
 def test_a_proposal_confirming_the_current_value_says_so(folder: Path) -> None:
     first_release(folder, "F001", "django", "1.2", "2010-05-17T20:04:28")
 
@@ -872,6 +886,7 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "serve",
         "mcp",
         "init",
+        "skills",
     ]
 
 

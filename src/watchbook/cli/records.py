@@ -31,7 +31,13 @@ from watchbook.core import (
     parse_value,
     spot_check_report,
 )
-from watchbook.core.shapes import claim_json, link_json, proposal_json, record_json, when
+from watchbook.core.shapes import (
+    claim_json,
+    link_json,
+    listed_proposal_json,
+    record_json,
+    when,
+)
 from watchbook.core.values import same_value
 from watchbook.evidence.recorded import recorded_from_environment
 from watchbook.schema import load_project
@@ -143,13 +149,14 @@ def get(
         links = linking_to(register.schema, store, rid)
         pending = store.list_proposals(status="pending", rid=rid)
         spec = register.schema.tables[record.table]
+        shown = [listed_proposal_json(register, p) for p in pending]
     if as_json:
         emit_json(
             {
                 "record": record_json(record),
                 "claims": [claim_json(c) for c in claims],
                 "linked_by": [link_json(link) for link in links],
-                "pending": [proposal_json(p) for p in pending],
+                "pending": shown,
             }
         )
         return
@@ -196,7 +203,9 @@ def proposals(
     With --json, data holds proposals: each with its id, kind, status, table,
     rid, field, current_value, value, fields, evidence, quote_check,
     confidence (capped at low when a quote didn't verify), confidence_given,
-    reason, origin, run, note, proposer_meta, record_version and created_at.
+    reason, origin, run, note, proposer_meta, record_version, created_at and
+    bulk (whether review would offer a pending proposal in one go or as a
+    spot-check, and why not; a person still decides).
     """
     if status != "all" and status not in STATUSES:
         raise typer.BadParameter(
@@ -210,10 +219,11 @@ def proposals(
             table=table,
             rid=rid,
         )
-    if run is not None:
-        found = [p for p in found if p.run == run]
+        if run is not None:
+            found = [p for p in found if p.run == run]
+        shown = [listed_proposal_json(register, p) for p in found] if as_json else []
     if as_json:
-        emit_json({"proposals": [proposal_json(p) for p in found]})
+        emit_json({"proposals": shown})
         return
     for proposal in found:
         typer.echo(summary_line(proposal))
