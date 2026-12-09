@@ -195,6 +195,40 @@ def test_a_host_header_that_isnt_loopback_is_refused(register: Register) -> None
         assert browser.get("/", headers={"host": "192.168.1.5:8000"}).status_code == 400
         for host in ("localhost:8000", "LOCALHOST", "127.0.0.1:8000", "[::1]:8000", "[::1]"):
             assert browser.get("/", headers={"host": host}).status_code == 200
+        for malformed in ("", "[::1", "[::1:8000"):
+            assert browser.get("/", headers={"host": malformed}).status_code == 400
+
+
+def test_a_request_with_no_host_header_is_refused(register: Register) -> None:
+    import asyncio
+
+    # httpx always sends a Host header, so this calls the app directly.
+    app = create_app(register.project)
+    sent: list[dict[str, Any]] = []
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/",
+        "raw_path": b"/",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [],
+        "server": ("127.0.0.1", 8000),
+        "client": ("127.0.0.1", 50000),
+    }
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict[str, Any]) -> None:
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))  # pyright: ignore[reportArgumentType]
+
+    assert sent[0]["status"] == 400
 
 
 def test_the_loopback_address_served_is_answered_as_a_host(register: Register) -> None:
@@ -212,6 +246,7 @@ def test_the_loopback_address_served_is_answered_as_a_host(register: Register) -
         ({"sec-fetch-site": "same-site"}, 403),
         ({"origin": LOCAL}, 405),  # passes the guard; there is no route to post to yet
         ({"sec-fetch-site": "same-origin"}, 405),
+        ({"sec-fetch-site": "none"}, 405),  # typed or bookmarked, not sent by a page
         ({}, 405),  # not from a browser page
     ],
 )
@@ -221,6 +256,28 @@ def test_a_state_changing_request_from_another_site_is_refused(
     with client(create_app(register.project)) as browser:
         assert browser.post("/", headers=headers).status_code == status
         assert browser.get("/", headers=headers).status_code == 200  # reading is never refused
+
+
+@pytest.mark.parametrize("method", ["DELETE", "PUT", "PATCH"])
+def test_every_state_changing_method_from_another_site_is_refused(
+    register: Register, method: str
+) -> None:
+    with client(create_app(register.project)) as browser:
+        cross = browser.request(method, "/", headers={"origin": "http://evil.example"})
+        same = browser.request(method, "/", headers={"origin": LOCAL})
+
+    assert cross.status_code == 403
+    assert same.status_code == 405  # passes the guard; there is no route for it yet
+
+
+def test_a_name_served_beyond_loopback_is_answered_but_no_other_name(
+    register: Register,
+) -> None:
+    with client(create_app(register.project, host="mybox.local")) as browser:
+        assert browser.get("/", headers={"host": "mybox.local:8000"}).status_code == 200
+        assert browser.get("/", headers={"host": "MYBOX.LOCAL"}).status_code == 200
+        assert browser.get("/", headers={"host": "192.168.1.5:8000"}).status_code == 200
+        assert browser.get("/", headers={"host": "evil.example:8000"}).status_code == 400
 
 
 def test_served_beyond_loopback_it_answers_ip_addresses_but_no_other_names(
@@ -579,7 +636,9 @@ def test_serve_without_the_extra_says_how_to_install_it(
     assert f"{package} is missing" in error["message"]
 
 
-def test_the_running_server_logs_to_stderr_never_stdout(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_running_server_logs_to_stderr_and_stops_promptly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     import uvicorn
 
     started: list[Any] = []
@@ -598,6 +657,7 @@ def test_the_running_server_logs_to_stderr_never_stdout(monkeypatch: pytest.Monk
     [config] = started
     streams = {handler["stream"] for handler in config.log_config["handlers"].values()}
     assert streams == {"ext://sys.stderr"}
+    assert config.timeout_graceful_shutdown == serve_command.SHUTDOWN_GRACE_SECONDS == 2
 
 
 def test_the_real_server_serves_pages_and_mcp_over_a_socket(

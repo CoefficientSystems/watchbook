@@ -117,7 +117,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 | Path | What it holds |
 |------|---------------|
-| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `skills` has the agent skills `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`. `web` is a placeholder until v0.1 fills it |
+| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `skills` has the agent skills `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`; and `web` has `watchbook serve`'s app, with a read-only list of pending proposals until the review queue and record browser land |
 | `tests/` | The test suite |
 | `examples/frameworks/` | The example register and its recorded source pages |
 | `docs/` | The format spec, the CLI contract, the store guide and the ADRs |

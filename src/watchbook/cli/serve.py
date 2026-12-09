@@ -16,6 +16,14 @@ from watchbook.store import open_store
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
 
+SHUTDOWN_GRACE_SECONDS = 2
+"""How long Ctrl+C waits for requests in flight before cancelling them.
+
+uvicorn waits without limit by default; FastMCP's own HTTP runner uses 2 seconds.
+A proposal waiting on page fetches would otherwise hold the server open until
+the quote check's time limits run out.
+"""
+
 # The packages `serve` imports: the `web` extra and the `mcp` extra it includes.
 WEB_PACKAGES = ("fastapi", "jinja2", "uvicorn", "starlette", "fastmcp", "mcp")
 
@@ -68,7 +76,12 @@ def run(app: Any, sock: socket.socket) -> None:
     log_config = copy.deepcopy(LOGGING_CONFIG)
     for handler in log_config["handlers"].values():
         handler["stream"] = "ext://sys.stderr"
-    config = uvicorn.Config(app, log_level="info", log_config=log_config)
+    config = uvicorn.Config(
+        app,
+        log_level="info",
+        log_config=log_config,
+        timeout_graceful_shutdown=SHUTDOWN_GRACE_SECONDS,
+    )
     uvicorn.Server(config).run(sockets=[sock])
 
 
