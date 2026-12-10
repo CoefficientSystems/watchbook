@@ -172,7 +172,7 @@ Keep the store file on a local disk. SQLite's WAL mode needs every process to sh
 
 ## The whole state: dump and load
 
-`dump()` reads every row the store holds, in one read transaction, as a `StoreState`: records in the order they were created, and events, proposals, reviews, sources, claims and page texts in ID order. `load(state)` writes a state into a store that holds nothing at all, in one transaction, keeping every ID and time, and writes no event of its own. It raises `RegisterNotEmpty` if the store holds any row, `RecordExists` if a record ID repeats, and `StoreError` for a value it can't keep or a reference to a row that isn't there. These are what the YAML snapshot and `watchbook restore` are built on ([ADR 8](adr/0008-store-guarantees.md)); the snapshot's format is in [formats.md](formats.md#snapshot).
+`dump()` reads every row the store holds, in one read transaction, as a `StoreState`: records in the order they were created, and events, proposals, reviews, sources, claims, page texts and candidates in ID order. `load(state)` writes a state into a store that holds nothing at all, in one transaction, keeping every ID and time, and writes no event of its own. It raises `RegisterNotEmpty` if the store holds any row, `RecordExists` if a record ID repeats, and `StoreError` for a value it can't keep or a reference to a row that isn't there. These are what the YAML snapshot and `watchbook restore` are built on ([ADR 8](adr/0008-store-guarantees.md)); the snapshot's format is in [formats.md](formats.md#snapshot).
 
 ```python
 state = store.dump()
@@ -190,8 +190,9 @@ The store records these; the rules about them live in the core ([ADR 5](adr/0005
 - **Sources** (`source_for`, `get_source`) are stored once per normalised URL; the core normalises it first. A known URL keeps the title it was first stored with.
 - **Claims** (`add_claim`, `list_claims`) hold the evidence behind an accepted value and point at a source. A claim with no `field` (and no value) holds the evidence for retiring a record.
 - **Page text** (`add_page_text`, `get_page_text`) is the text the quote check read from a page, stored once per hash ([ADR 8](adr/0008-store-guarantees.md)). The core computes the hash (`sha256:` and the hex digest of the text); adding a hash the store already holds returns the row it has. Proposals and claims name it as `text_hash` in their `quote_check`, so a reviewer can read the quote in context and a recheck still has the text after the page changes.
+- **Candidates** (`add_candidate`, `get_candidate`, `list_candidates`, `set_candidate_status`) are the inbox: what source adapters found, waiting for triage before anything becomes a proposal. A candidate records the adapter that found it (`source`), the `query`, a `title`, its `external_ids` (`url`, `doi`, `arxiv`, a repository ID and so on), its own `date`, a `snippet` and the adapter's raw `payload`. It starts as `new`; `set_candidate_status` makes it `proposed`, `dismissed` or `duplicate`, recording who decided and when, the `reason`, and the `proposal_id` made from it, each call replacing the last decision. Nothing is deleted. `list_candidates` filters by `status` (one or a list) and `source`.
 
-Closed lists (a proposal's kind, origin, confidence and status, and a review's decision) are checked as they are written: a value outside the list is refused with a `StoreError` that lists the values allowed.
+Closed lists (a proposal's kind, origin, confidence and status, a review's decision and a candidate's status) are checked as they are written: a value outside the list is refused with a `StoreError` that lists the values allowed.
 
 ```python
 proposal = store.add_proposal(
@@ -230,8 +231,8 @@ Every error the store raises on purpose is a `StoreError`. None of its methods l
 | `StoreBusy` | A write couldn't get the write lock, a read stayed blocked, or every connection was busy, for longer than the busy timeout |
 | `VersionConflict` | The record isn't at the version the change expected |
 | `RecordExists` | Creating or seeding an ID that is already taken, in any table |
-| `RecordNotFound`, `ProposalNotFound`, `SourceNotFound` | No row has that ID |
-| `RegisterNotEmpty` | Seeding a register that already has records, replacing a seed someone has built on (any proposal, review, source, claim or page text counts), or loading a state into a store that holds any row |
+| `RecordNotFound`, `ProposalNotFound`, `SourceNotFound`, `CandidateNotFound` | No row has that ID |
+| `RegisterNotEmpty` | Seeding a register that already has records, replacing a seed someone has built on (any proposal, review, source, claim, page text or candidate counts), or loading a state into a store that holds any row |
 | `StoreError` itself | A value the store can't keep, a value outside a closed list, a damaged, read-only or unopenable database, a full disk, or a store URL it can't use |
 
 A filter on a list or object, or on an integer too large for SQLite, raises `ValueError` or `TypeError`: those are mistakes in the calling code, not in the data.
@@ -244,6 +245,7 @@ A store records its format number in its `meta` table. Opening an older store up
 |--------|-------|--------|--------------|
 | 1 | 0.1.0a1 | The first release's tables | |
 | 2 | after 0.1.0a2 | `unretire` joins the event ops and proposal kinds ([ADR 15](adr/0015-undoing-a-create-or-a-retire.md)) | Rebuilds `events` and `proposals`, whose closed lists are CHECK constraints SQLite can't alter, from their own definitions with the list widened, keeping every row |
+| 3 | after 0.1.0a2 | The `candidates` table, the inbox of what source adapters find | Creates the table and its indexes; nothing already stored changes |
 
 An upgrade step runs with foreign keys off, as SQLite requires to rebuild a table that others refer to, and the upgrade checks every reference before it commits; if one is broken, or a table isn't the one its format makes, the store is refused and left as it was.
 

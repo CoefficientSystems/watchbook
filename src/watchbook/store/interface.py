@@ -13,10 +13,11 @@ Record data is a JSON object of field values (ADR 2), stored as given: empty
 fields omitted, dates as ``YYYY-MM-DD`` strings, derived fields never present.
 Rows come back as frozen dataclasses; the store assigns their IDs and times,
 except in ``load``, which keeps them (a restore).
-Their mappings (``Record.data``, ``Proposal.fields`` and ``proposer_meta``) are
-read-only views, so a row can be handed to a derived rule safely; the lists and
-objects inside them are plain JSON values. A row hashes by its identity: a
-record by its ID and version, every other row by its ID.
+Their mappings (``Record.data``, ``Proposal.fields`` and ``proposer_meta``, and
+``Candidate.external_ids``) are read-only views, so a row can be handed to a
+derived rule safely; the lists and objects inside them are plain JSON values.
+A row hashes by its identity: a record by its ID and version, every other row
+by its ID.
 """
 
 from collections.abc import Mapping, Sequence
@@ -38,6 +39,7 @@ Origin = Literal["cli", "mcp", "undo", "import", "ingest", "rule", "lint", "watc
 """Where a proposal came in, set by the engine, never claimed by the proposer (ADR 10)."""
 Confidence = Literal["high", "medium", "low"]
 Decision = Literal["accept", "reject", "edit"]
+CandidateStatus = Literal["new", "proposed", "dismissed", "duplicate"]
 
 
 @dataclass(frozen=True)
@@ -202,6 +204,37 @@ class PageText:
 
 
 @dataclass(frozen=True)
+class Candidate:
+    """Something a source adapter found, waiting in the inbox for triage.
+
+    ``source`` names the adapter that found it and ``query`` the search that did.
+    ``external_ids`` name the item where it came from (``url``, ``doi``,
+    ``arxiv``, a repository ID and so on); ``date`` is the item's own date as
+    ``YYYY-MM-DD``, if it has one; ``payload`` is the adapter's raw result.
+    ``reason`` says why it was dismissed, and ``proposal_id`` names the proposal
+    made from it. ``triaged_by`` and ``triaged_at`` record the last status change.
+    """
+
+    id: int
+    source: str
+    query: str
+    title: str
+    external_ids: Mapping[str, JSON]
+    date: str | None
+    snippet: str | None
+    payload: JSON
+    status: CandidateStatus
+    proposal_id: int | None
+    reason: str
+    found_at: datetime
+    triaged_by: str | None
+    triaged_at: datetime | None
+
+    def __hash__(self) -> int:
+        return hash(self.id)
+
+
+@dataclass(frozen=True)
 class StoreState:
     """Everything a store holds: what ``dump`` reads and ``load`` writes (ADR 8).
 
@@ -215,6 +248,7 @@ class StoreState:
     sources: tuple[Source, ...]
     claims: tuple[Claim, ...]
     page_texts: tuple[PageText, ...] = ()
+    candidates: tuple[Candidate, ...] = ()
 
 
 class StoreError(Exception):
@@ -243,6 +277,10 @@ class ProposalNotFound(StoreError):
 
 class SourceNotFound(StoreError):
     """No source has this ID."""
+
+
+class CandidateNotFound(StoreError):
+    """No candidate has this ID."""
 
 
 class RegisterNotEmpty(StoreError):
@@ -535,3 +573,44 @@ class Store(StoreReader, Protocol):
         ...
 
     def get_page_text(self, text_hash: str) -> PageText | None: ...
+
+    # The inbox: candidates found by source adapters. Triage rules live in the core.
+
+    def add_candidate(
+        self,
+        *,
+        source: str,
+        query: str,
+        title: str,
+        external_ids: Mapping[str, JSON],
+        date: str | None = None,
+        snippet: str | None = None,
+        payload: JSON = None,
+    ) -> Candidate:
+        """Add a candidate with status new."""
+        ...
+
+    def get_candidate(self, candidate_id: int) -> Candidate | None: ...
+
+    def list_candidates(
+        self,
+        *,
+        status: CandidateStatus | Sequence[CandidateStatus] | None = None,
+        source: str | None = None,
+    ) -> list[Candidate]: ...
+
+    def set_candidate_status(
+        self,
+        candidate_id: int,
+        status: CandidateStatus,
+        *,
+        actor: str,
+        reason: str = "",
+        proposal_id: int | None = None,
+    ) -> Candidate:
+        """Record a triage decision: the status, who made it and when, why, and any proposal made.
+
+        Each call replaces the last decision. Raises CandidateNotFound, or
+        ProposalNotFound if ``proposal_id`` names no proposal.
+        """
+        ...

@@ -1,0 +1,193 @@
+"""Source adapters: the Found item, filling the inbox, and loading adapters by entry point."""
+
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+
+from watchbook.sources import (
+    AdapterLoadError,
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    fill_inbox,
+    load_adapters,
+)
+from watchbook.sources import adapters as adapters_module
+from watchbook.store.sql import SqlStore
+
+SINCE = datetime(2026, 11, 1, tzinfo=UTC)
+
+
+class Fake(SourceAdapter):
+    """Finds what it was given, and remembers what it was asked."""
+
+    id = "fake"
+    url = "https://fake.example"
+
+    def __init__(self, *found: Found) -> None:
+        self.found = found
+        self.asked: list[tuple[str, datetime | None]] = []
+
+    def search(self, query: str, since: datetime | None) -> Iterable[Found]:
+        self.asked.append((query, since))
+        return self.found
+
+
+class Down(SourceAdapter):
+    id = "down"
+    url = "https://down.example"
+
+    def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        yield paper("One")
+        raise SearchFailed("the source answered 503")
+
+
+def paper(title: str, url: str | None = None, **extra: Any) -> Found:
+    return Found(
+        query="web frameworks", title=title, url=url or f"https://example.org/{title}", **extra
+    )
+
+
+@pytest.fixture
+def store() -> Iterator[SqlStore]:
+    store = SqlStore("sqlite://")
+    yield store
+    store.close()
+
+
+# Found
+
+
+def test_found_keeps_its_url_normalised() -> None:
+    assert paper("One", "HTTPS://Example.org:443/One#abstract").url == "https://example.org/One"
+
+
+@pytest.mark.parametrize(
+    ("extra", "problem"),
+    [
+        ({"title": " "}, "needs a title"),
+        ({"query": ""}, "needs a query"),
+        ({"external_ids": {"url": "https://example.org/x"}}, "as url, not in external_ids"),
+        ({"date": "2026-11"}, "date must be YYYY-MM-DD"),
+        ({"date": "2026-02-30"}, "date must be YYYY-MM-DD"),
+    ],
+)
+def test_a_badly_mapped_found_is_refused_as_it_is_made(extra: dict[str, Any], problem: str) -> None:
+    fields = {"query": "web frameworks", "title": "One", "url": "https://example.org/one", **extra}
+
+    with pytest.raises(ValueError, match=problem):
+        Found(**fields)
+
+
+# Filling the inbox
+
+
+def test_fill_inbox_adds_each_item_as_a_new_candidate(store: SqlStore) -> None:
+    adapter = Fake(
+        paper("One", external_ids={"doi": "10.1000/1"}, date="2026-11-02", payload={"n": 1}),
+        paper("Two", snippet="The second."),
+    )
+
+    added = fill_inbox(store, adapter, "web frameworks", SINCE)
+
+    assert adapter.asked == [("web frameworks", SINCE)]
+    assert added == store.list_candidates()
+    one, two = added
+    assert (one.source, one.query, one.title, one.status) == (
+        "fake",
+        "web frameworks",
+        "One",
+        "new",
+    )
+    assert one.external_ids == {"doi": "10.1000/1", "url": "https://example.org/One"}
+    assert (one.date, one.payload) == ("2026-11-02", {"n": 1})
+    assert (two.snippet, two.external_ids) == ("The second.", {"url": "https://example.org/Two"})
+
+
+def test_an_item_already_in_the_inbox_is_skipped_whatever_found_it(store: SqlStore) -> None:
+    fill_inbox(store, Fake(paper("One")), "web frameworks", None)
+    [first] = store.list_candidates()
+    store.set_candidate_status(first.id, "dismissed", actor="preethi", reason="old")
+
+    class Other(Fake):
+        id = "other"
+
+    again = Other(paper("One", "https://EXAMPLE.org/One#top"), paper("Two"), paper("Two"))
+    added = fill_inbox(store, again, "web frameworks", None)
+
+    assert [c.title for c in added] == ["Two"]
+    assert [c.title for c in store.list_candidates()] == ["One", "Two"]
+
+
+def test_a_failed_search_adds_nothing(store: SqlStore) -> None:
+    with pytest.raises(SearchFailed):
+        fill_inbox(store, Down(), "web frameworks", None)
+
+    assert store.list_candidates() == []
+
+
+def test_since_must_be_an_aware_time(store: SqlStore) -> None:
+    adapter = Fake(paper("One"))
+
+    with pytest.raises(ValueError, match="aware time"):
+        fill_inbox(store, adapter, "web frameworks", datetime(2026, 11, 1))
+    assert adapter.asked == []
+
+
+# Loading adapters
+
+
+@dataclass
+class Point:
+    """Stands in for an importlib.metadata entry point."""
+
+    name: str
+    loads: Any
+    value: str = "somewhere:Adapter"
+
+    def load(self) -> Any:
+        if isinstance(self.loads, Exception):
+            raise self.loads
+        return self.loads
+
+
+def installed(monkeypatch: pytest.MonkeyPatch, *points: Point) -> None:
+    def entry_points(*, group: str) -> list[Point]:
+        assert group == "watchbook.sources"
+        return list(points)
+
+    monkeypatch.setattr(adapters_module, "entry_points", entry_points)
+
+
+def test_load_adapters_gives_each_installed_adapter_by_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    installed(monkeypatch, Point("fake", Fake), Point("down", Down))
+
+    assert load_adapters() == {"fake": Fake, "down": Down}
+
+
+class NoUrl(Fake):
+    id = "no-url"
+    url = ""
+
+
+@pytest.mark.parametrize(
+    ("point", "problem"),
+    [
+        (Point("fake", ImportError("no module named fake")), "can't be loaded: no module named"),
+        (Point("fake", object), "isn't a SourceAdapter subclass"),
+        (Point("fake", Fake()), "isn't a SourceAdapter subclass"),
+        (Point("arxiv", Fake), "with the ID 'fake'; the entry point must be named"),
+        (Point("no-url", NoUrl), "with no url"),
+    ],
+    ids=["fails", "not-an-adapter", "an-instance", "wrong-name", "no-url"],
+)
+def test_an_unusable_entry_point_is_refused(
+    monkeypatch: pytest.MonkeyPatch, point: Point, problem: str
+) -> None:
+    installed(monkeypatch, point)
+
+    with pytest.raises(AdapterLoadError, match=f"entry point '{point.name}'.*{problem}"):
+        load_adapters()

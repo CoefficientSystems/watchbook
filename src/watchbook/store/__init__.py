@@ -4,6 +4,8 @@ How to use it, with examples: docs/store.md. What it guarantees: ADR 8.
 """
 
 from watchbook.store.interface import (
+    Candidate,
+    CandidateNotFound,
     Claim,
     Event,
     PageText,
@@ -29,6 +31,8 @@ from watchbook.store.open import open_store
 from watchbook.store.retry import retry_busy
 
 __all__ = [
+    "Candidate",
+    "CandidateNotFound",
     "Claim",
     "Event",
     "PageText",

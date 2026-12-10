@@ -150,6 +150,17 @@ def busy(store: Store) -> Store:
         rid="F003",
         quote_check={"result": "verified", "text_hash": "sha256:02"},
     )
+    found = store.add_candidate(
+        source="fake",
+        query="web frameworks",
+        title="Django 6.0 released",
+        external_ids={"url": "https://example.org/django-6", "doi": "10.1000/6.0"},
+        date="2026-11-01",  # text that looks like a date
+        snippet="Line one.\nLine two.",
+        payload={"score": 0.9, "tags": ["release", "true"]},
+    )
+    store.set_candidate_status(found.id, "proposed", actor="agent", proposal_id=proposal.id)
+    store.add_candidate(source="fake", query="web frameworks", title="Minimal", external_ids={})
     return store
 
 
@@ -216,6 +227,7 @@ def test_restore_keeps_every_id_time_version_and_value(
         before.reviews,
     )
     assert (after.sources, after.claims) == (before.sources, before.claims)
+    assert after.candidates == before.candidates and len(after.candidates) == 2
     django = restored.get("F001")
     assert django is not None and django.version == 2
     retired, original = restored.get("F007"), store.get("F007")
@@ -1077,4 +1089,5 @@ def test_a_snapshot_from_before_unretire_restores_unchanged(tmp_path: Path) -> N
         f007 = restored.get("F007")
         assert f007 is not None and f007.retired_at is not None
         write_snapshot(other, restored, tmp_path / "again")
-    assert files(tmp_path / "again") == files(OLD_SNAPSHOT)
+    # Unchanged but for the inbox, which came after it and is empty.
+    assert files(tmp_path / "again") == {**files(OLD_SNAPSHOT), "candidates.yaml": b"[]\n"}

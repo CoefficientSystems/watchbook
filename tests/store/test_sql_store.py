@@ -26,7 +26,17 @@ from watchbook.store.format import FORMAT_KEY, prepare
 from watchbook.store.sql import SqlStore, sqlite_engine
 from watchbook.store.tables import STORE_FORMAT, UTCDateTime, events, meta, metadata
 
-TABLES = {"meta", "records", "events", "proposals", "reviews", "sources", "claims", "page_texts"}
+TABLES = {
+    "meta",
+    "records",
+    "events",
+    "proposals",
+    "reviews",
+    "sources",
+    "claims",
+    "page_texts",
+    "candidates",
+}
 
 
 type EngineFor = Callable[[str], Engine]
@@ -669,11 +679,19 @@ def schema_of(path: Path) -> dict[str, str]:
         }
 
 
-def test_a_format_1_store_upgrades_to_format_2_keeping_every_row(tmp_path: Path) -> None:
+def rows_of(path: Path) -> dict[str, list[tuple[object, ...]]]:
+    """Every row of every table the store has, by table."""
+    with closing(sqlite3.connect(path)) as connection:
+        tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+        return {
+            t: connection.execute(f"SELECT * FROM {t}").fetchall() for (t,) in tables.fetchall()
+        }
+
+
+def test_a_format_1_store_upgrades_to_the_current_format_keeping_every_row(tmp_path: Path) -> None:
     old = tmp_path / "old.db"
     format_1_store(old)
-    with closing(sqlite3.connect(old)) as connection:
-        before = {t: connection.execute(f"SELECT * FROM {t}").fetchall() for t in TABLES}
+    before = rows_of(old)
 
     store = SqlStore(url_for(old))
     flask = store.get("F001")
@@ -682,9 +700,13 @@ def test_a_format_1_store_upgrades_to_format_2_keeping_every_row(tmp_path: Path)
     store.close()
 
     with closing(sqlite3.connect(old)) as connection:
-        after = {t: connection.execute(f"SELECT * FROM {t}").fetchall() for t in TABLES}
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
-    assert after == {**before, "meta": [("store_format", "2")]}
+    # Every row is kept, and the tables later formats add are there, empty.
+    assert rows_of(old) == {
+        **{t: [] for t in TABLES},
+        **before,
+        "meta": [("store_format", str(STORE_FORMAT))],
+    }
     new = tmp_path / "new.db"
     SqlStore(url_for(new), create=True).close()
     assert schema_of(old) == schema_of(new)
@@ -741,6 +763,21 @@ def test_a_store_whose_tables_arent_format_1_is_refused_and_left_alone(
     before = schema_of(path)
 
     with pytest.raises(StoreFormatError, match="isn't the one format 1 makes"):
+        SqlStore(url_for(path))
+    assert schema_of(path) == before
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT value FROM meta").fetchall() == [("1",)]
+
+
+def test_a_store_that_already_has_a_candidates_table_is_refused_and_left_alone(
+    tmp_path: Path,
+) -> None:
+    """As a build from before format 3 was settled could have made."""
+    path = tmp_path / "w.db"
+    format_1_store(path, "CREATE TABLE candidates (id INTEGER PRIMARY KEY)")
+    before = schema_of(path)
+
+    with pytest.raises(StoreFormatError, match="already has a candidates table"):
         SqlStore(url_for(path))
     assert schema_of(path) == before
     with closing(sqlite3.connect(path)) as connection:
