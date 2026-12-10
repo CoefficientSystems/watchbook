@@ -262,6 +262,41 @@ def test_inbox_propose_reports_the_proposal_and_the_candidate(
     assert proposal["quote_check"]["result"] == "verified"
     assert made["candidate"]["status"] == "proposed"
     assert made["candidate"]["proposal_id"] == proposal["id"]
+    text = inbox(
+        register,
+        "propose",
+        str(found(register).id),
+        "--table",
+        "licences",
+        "--fields",
+        json.dumps({**FIELDS, "name": "ISC", "spdx_id": "ISC-2"}),
+        "--quote",
+        f"name={QUOTES['name']}",
+        "--quote",
+        f"spdx_id={QUOTES['spdx_id']}",
+    )
+    assert text.stdout.splitlines()[-2:] == [
+        "Proposed 1 change for review.",
+        f"Candidate #{candidate.id + 1} is now proposed.",
+    ]
+
+
+def test_inbox_propose_dry_run_stores_nothing_and_says_so(register: Register, isc: None) -> None:
+    candidate = found(register)
+    args = ["propose", str(candidate.id), "--table", "licences", "--fields", json.dumps(FIELDS)]
+    quotes = [f"--quote={name}={quote}" for name, quote in QUOTES.items()]
+
+    shown = data(inbox(register, *args, *quotes, "--dry-run", "--json"))
+    text = inbox(register, *args, *quotes, "--dry-run")
+
+    assert shown["dry_run"] is True
+    assert shown["proposals"][0]["id"] is None
+    assert (shown["candidate"]["status"], shown["candidate"]["proposal_id"]) == ("proposed", None)
+    assert text.exit_code == 0
+    assert "Dry run: would propose 1 change; nothing stored." in text.stdout
+    assert "is now proposed" not in text.stdout
+    assert register.store.get_candidate(candidate.id) == candidate
+    assert register.store.list_proposals() == []
 
 
 @pytest.mark.parametrize(

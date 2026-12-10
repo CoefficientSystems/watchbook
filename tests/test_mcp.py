@@ -425,6 +425,13 @@ def test_dismiss_candidate_says_why_and_triages_once(register: Register) -> None
     assert pending(register) == []
 
 
+ZLIB = "https://spdx.org/licenses/Zlib.html"
+PAGES = {
+    ISC: "<p>Full name ISC License. Short identifier ISC.</p>",
+    ZLIB: "<p>Full name zlib License. Short identifier Zlib.</p>",
+}
+
+
 class Licences(SourceAdapter):
     """A fake adapter: finds two licences the register lacks, and a page that isn't one."""
 
@@ -435,13 +442,6 @@ class Licences(SourceAdapter):
         yield Found(query=query, title="ISC License", url=ISC, external_ids={"spdx": "ISC"})
         yield Found(query=query, title="zlib License", url=ZLIB, external_ids={"spdx": "Zlib"})
         yield Found(query=query, title="Choosing a licence", url="https://licences.example/blog")
-
-
-ZLIB = "https://spdx.org/licenses/Zlib.html"
-PAGES = {
-    ISC: "<p>Full name ISC License. Short identifier ISC.</p>",
-    ZLIB: "<p>Full name zlib License. Short identifier Zlib.</p>",
-}
 
 
 def test_an_agent_triages_what_a_fake_adapter_found(

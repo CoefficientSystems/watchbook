@@ -1443,7 +1443,7 @@ def test_triage_refuses_an_unknown_candidate_proposal_or_status(store: Store) ->
     assert store.get_candidate(candidate.id) == candidate
 
 
-def test_a_candidate_json_can_t_hold_is_refused(store: Store) -> None:
+def test_candidate_values_json_cant_hold_are_refused(store: Store) -> None:
     with pytest.raises(StoreError, match=r"^payload can't be stored as JSON"):
         store.add_candidate(source="fake", query="q", title="t", external_ids={}, payload={1, 2})
     with pytest.raises(StoreError, match=r"^external_ids can't be stored as JSON"):
