@@ -1,0 +1,309 @@
+"""Triaging the inbox: proposing a record from a candidate, or dismissing it, in core and CLI."""
+
+import json
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+from typer.testing import CliRunner
+
+from watchbook.cli import app
+from watchbook.core import Refused, dismiss_candidate, propose_from_candidate
+from watchbook.core.register import Register
+from watchbook.evidence.recorded import RECORDED_PAGES, recorded_transport
+from watchbook.store import Candidate
+
+runner = CliRunner()
+
+ISC = "https://spdx.org/licenses/ISC.html"
+FIELDS = {"name": "ISC License", "spdx_id": "ISC", "permissive": True}
+QUOTES = {"name": "Full name ISC License", "spdx_id": "Short identifier ISC"}
+
+
+@pytest.fixture
+def isc(register: Register, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The ISC licence's page, recorded, for the register and for commands run in the test."""
+    (tmp_path / "isc.html").write_text("<p>Full name ISC License. Short identifier ISC.</p>")
+    entry = {"url": ISC, "file": "isc.html", "status": 200, "content_type": "text/html"}
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps([entry]))
+    register.transport = recorded_transport(manifest)
+    monkeypatch.setenv(RECORDED_PAGES, str(manifest))
+
+
+def found(register: Register, title: str = "ISC License", source: str = "fake") -> Candidate:
+    return register.store.add_candidate(
+        source=source,
+        query="permissive licences",
+        title=title,
+        external_ids={"url": ISC, "spdx": "ISC"},
+        snippet="A permissive licence.",
+    )
+
+
+def codes(refused: pytest.ExceptionInfo[Refused]) -> list[str]:
+    return [problem.code for problem in refused.value.problems]
+
+
+# Proposing from a candidate
+
+
+def test_a_candidate_becomes_a_create_citing_its_link(register: Register, isc: None) -> None:
+    candidate = found(register)
+
+    made = propose_from_candidate(
+        register, candidate.id, table="licences", fields=FIELDS, quotes=QUOTES, by="agent"
+    )
+
+    proposal = made.proposal
+    assert (proposal.kind, proposal.table, proposal.status) == ("create", "licences", "pending")
+    assert dict(proposal.fields or {}) == FIELDS
+    assert proposal.evidence == {
+        name: {"url": ISC, "quote": quote, "title": "ISC License"} for name, quote in QUOTES.items()
+    }
+    assert (proposal.quote_check or {})["result"] == "verified"
+    assert proposal.proposer_meta["candidate"] == candidate.id
+    assert (made.candidate.status, made.candidate.proposal_id) == ("proposed", proposal.id)
+    assert made.candidate.triaged_by == "agent" and made.candidate.triaged_at is not None
+    assert register.store.get_candidate(candidate.id) == made.candidate
+
+
+def test_a_refused_proposal_leaves_the_candidate_new(register: Register) -> None:
+    candidate = found(register)
+
+    with pytest.raises(Refused) as refused:
+        propose_from_candidate(register, candidate.id, table="licences", fields=FIELDS, by="agent")
+
+    assert codes(refused) == ["evidence.missing", "evidence.missing"]
+    assert register.store.get_candidate(candidate.id) == candidate
+    assert register.store.list_proposals() == []
+
+
+def test_a_candidate_triaged_during_the_quote_check_gets_no_proposal(register: Register) -> None:
+    """The page is fetched before the store is locked, so another triage can land meanwhile."""
+    candidate = found(register)
+    recorded = register.transport
+    assert recorded is not None
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        if register.store.get_candidate(candidate.id) == candidate:
+            register.store.set_candidate_status(candidate.id, "dismissed", actor="r", reason="no")
+        return recorded.handle_request(request)
+
+    racing = replace(register, transport=httpx.MockTransport(serve))
+    with pytest.raises(Refused) as refused:
+        propose_from_candidate(
+            racing, candidate.id, table="licences", fields=FIELDS, quotes=QUOTES, by="agent"
+        )
+
+    assert codes(refused) == ["candidate.triaged"]
+    assert register.store.list_proposals() == []
+    stored = register.store.get_candidate(candidate.id)
+    assert stored is not None and stored.status == "dismissed"
+
+
+def test_a_dry_run_keeps_nothing(register: Register) -> None:
+    candidate = found(register)
+
+    made = propose_from_candidate(
+        register,
+        candidate.id,
+        table="licences",
+        fields=FIELDS,
+        quotes=QUOTES,
+        by="agent",
+        dry_run=True,
+    )
+
+    assert made.proposal.status == "pending"
+    assert (made.candidate.status, made.candidate.proposal_id) == ("proposed", None)
+    assert made.candidate.triaged_at is None
+    assert register.store.get_candidate(candidate.id) == candidate
+    assert register.store.list_proposals() == []
+
+
+def test_a_candidate_without_a_url_cant_be_cited(register: Register) -> None:
+    candidate = register.store.add_candidate(
+        source="fake", query="q", title="No link", external_ids={"doi": "10.1000/1"}
+    )
+
+    with pytest.raises(Refused) as refused:
+        propose_from_candidate(
+            register, candidate.id, table="licences", fields=FIELDS, quotes=QUOTES, by="agent"
+        )
+
+    assert codes(refused) == ["evidence.missing"]
+    assert "has no url" in str(refused.value)
+
+
+# Dismissing
+
+
+def test_dismissing_records_who_and_why(register: Register) -> None:
+    candidate = found(register)
+
+    dismissed = dismiss_candidate(register, candidate.id, "  Not a licence.  ", by="preethi")
+
+    assert (dismissed.status, dismissed.reason, dismissed.triaged_by) == (
+        "dismissed",
+        "Not a licence.",
+        "preethi",
+    )
+    assert register.store.get_candidate(candidate.id) == dismissed
+
+
+def test_dismissing_needs_a_reason(register: Register) -> None:
+    candidate = found(register)
+
+    with pytest.raises(Refused) as refused:
+        dismiss_candidate(register, candidate.id, " ", by="preethi")
+
+    assert codes(refused) == ["candidate.invalid"]
+    assert register.store.get_candidate(candidate.id) == candidate
+
+
+def test_a_candidate_is_triaged_once(register: Register) -> None:
+    candidate = found(register)
+    dismiss_candidate(register, candidate.id, "Not a licence.", by="preethi")
+
+    with pytest.raises(Refused) as again:
+        dismiss_candidate(register, candidate.id, "Twice.", by="preethi")
+    with pytest.raises(Refused) as proposed:
+        propose_from_candidate(
+            register, candidate.id, table="licences", fields=FIELDS, quotes=QUOTES, by="agent"
+        )
+    with pytest.raises(Refused) as unknown:
+        dismiss_candidate(register, 99, "Missing.", by="preethi")
+
+    assert codes(again) == codes(proposed) == ["candidate.triaged"]
+    assert "already dismissed" in str(again.value)
+    assert codes(unknown) == ["candidate.not_found"]
+    assert register.store.list_proposals() == []
+
+
+# The CLI
+
+
+def inbox(register: Register, *args: str) -> Any:
+    return runner.invoke(app, ["inbox", *args, "--project", str(register.project.root)])
+
+
+def data(result: Any) -> Any:
+    assert result.exit_code == 0, result.output
+    return json.loads(result.stdout)["data"]
+
+
+def test_inbox_lists_new_candidates_unless_told_otherwise(register: Register) -> None:
+    first, other, last = found(register, "One"), found(register, "Two", "other"), found(register)
+    dismiss_candidate(register, last.id, "Old.", by="preethi")
+
+    listed = data(inbox(register, "--json"))["candidates"]
+    every = data(inbox(register, "--status", "all", "--json"))["candidates"]
+    by_source = data(inbox(register, "--source", "other", "--json"))["candidates"]
+    text = inbox(register)
+
+    assert [c["id"] for c in listed] == [first.id, other.id]
+    assert [c["status"] for c in every] == ["new", "new", "dismissed"]
+    assert [c["id"] for c in by_source] == [other.id]
+    assert list(listed[0]) == [
+        "id",
+        "status",
+        "source",
+        "query",
+        "title",
+        "external_ids",
+        "date",
+        "snippet",
+        "payload",
+        "proposal_id",
+        "reason",
+        "found_at",
+        "triaged_by",
+        "triaged_at",
+    ]
+    assert text.stdout.splitlines() == [
+        f"#{first.id} new fake: One {ISC}",
+        f"#{other.id} new other: Two {ISC}",
+        "2 candidates",
+    ]
+
+
+def test_inbox_refuses_an_unknown_status(register: Register) -> None:
+    result = inbox(register, "--status", "maybe")
+
+    assert result.exit_code == 2
+    assert "'maybe' isn't one of new, proposed, dismissed, duplicate or all" in result.output
+
+
+def test_inbox_propose_reports_the_proposal_and_the_candidate(
+    register: Register, isc: None
+) -> None:
+    candidate = found(register)
+    quotes = [f"--quote={name}={quote}" for name, quote in QUOTES.items()]
+
+    made = data(
+        inbox(
+            register,
+            "propose",
+            str(candidate.id),
+            "--table",
+            "licences",
+            "--fields",
+            json.dumps(FIELDS),
+            *quotes,
+            "--json",
+        )
+    )
+
+    [proposal] = made["proposals"]
+    assert (proposal["kind"], proposal["origin"]) == ("create", "cli")
+    assert proposal["quote_check"]["result"] == "verified"
+    assert made["candidate"]["status"] == "proposed"
+    assert made["candidate"]["proposal_id"] == proposal["id"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [("{not json", "--fields isn't valid JSON"), ("[1]", "--fields must be a JSON object")],
+    ids=["not-json", "not-an-object"],
+)
+def test_inbox_propose_refuses_bad_fields(register: Register, fields: str, message: str) -> None:
+    candidate = found(register)
+
+    result = inbox(
+        register, "propose", str(candidate.id), "--table", "licences", "--fields", fields
+    )
+
+    assert result.exit_code == 4
+    assert message in result.output
+
+
+def test_inbox_dismiss_reports_the_candidate(register: Register) -> None:
+    candidate = found(register)
+
+    dismissed = data(inbox(register, "dismiss", str(candidate.id), "--reason", "Old.", "--json"))
+    again = inbox(register, "dismiss", str(candidate.id), "--reason", "Old.", "--json")
+    blank = inbox(register, "dismiss", str(found(register).id), "--reason", " ", "--json")
+
+    assert dismissed["candidate"]["status"] == "dismissed"
+    assert again.exit_code == 1
+    assert json.loads(again.stdout)["errors"][0]["code"] == "candidate.triaged"
+    assert blank.exit_code == 4
+    assert json.loads(blank.stdout)["errors"][0]["code"] == "candidate.invalid"
+
+
+@pytest.mark.parametrize(
+    ("before", "message"),
+    [
+        (["--json"], "put --json and --project after the subcommand"),
+        (["--status", "all"], "--status and --source filter the list"),
+    ],
+    ids=["json", "status"],
+)
+def test_inbox_options_go_after_the_subcommand(before: list[str], message: str) -> None:
+    result = runner.invoke(app, ["inbox", *before, "dismiss", "1", "--reason", "Old."])
+
+    assert result.exit_code == 2
+    assert message in result.output

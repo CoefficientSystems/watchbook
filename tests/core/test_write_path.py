@@ -36,6 +36,7 @@ AGENT_FACING = [
     "watchbook.core",
     "watchbook.core.proposals",
     "watchbook.core.history",
+    "watchbook.core.inbox",
     "watchbook.core.policy",
     "watchbook.core.undo",
     "watchbook.evidence",

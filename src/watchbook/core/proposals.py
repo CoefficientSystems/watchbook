@@ -17,7 +17,7 @@ store's write lock.
 
 import json
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import Any, Literal, get_args
@@ -215,15 +215,20 @@ def propose(
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
     dry_run: bool = False,
+    then: Callable[[list[Proposal]], None] | None = None,
 ) -> Proposal:
     """Check ``draft``, check its quotes, and store it as a proposal. Raises Refused.
 
     The proposal is ``pending``, or ``already`` when the record already holds
     the value and no evidence came with it (or, for a retire, the record is
     already retired). Pass ``checker`` to share fetches across several calls.
-    With ``dry_run``, every check runs and nothing is kept.
+    With ``dry_run``, every check runs and nothing is kept. ``then`` is as for
+    ``propose_many``.
     """
-    return propose_many(register, [draft], origin=origin, checker=checker, dry_run=dry_run)[0]
+    made = propose_many(
+        register, [draft], origin=origin, checker=checker, dry_run=dry_run, then=then
+    )
+    return made[0]
 
 
 def propose_many(
@@ -233,6 +238,7 @@ def propose_many(
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
     dry_run: bool = False,
+    then: Callable[[list[Proposal]], None] | None = None,
 ) -> list[Proposal]:
     """Propose every draft, or none. Raises Refused listing every bad draft.
 
@@ -244,6 +250,10 @@ def propose_many(
     nothing is kept, not even page text. Their IDs and creation times were
     never kept and the next proposal may reuse them, so show them with
     ``dry_run_proposal_json``.
+
+    ``then`` runs in the transaction that stores the proposals, after they are
+    stored, for a write that must happen with them or not at all: if it raises,
+    nothing is kept. In a dry run it runs too, and is rolled back with the rest.
     """
     checked: list[_Checked] = []
     problems: list[Problem] = []
@@ -256,8 +266,8 @@ def propose_many(
         raise Refused(problems)
     if checker is None:
         with register.quote_checker() as own:
-            return _check_and_store(register, checked, origin, own, dry_run)
-    return _check_and_store(register, checked, origin, checker, dry_run)
+            return _check_and_store(register, checked, origin, own, dry_run, then)
+    return _check_and_store(register, checked, origin, checker, dry_run, then)
 
 
 def _check_and_store(
@@ -266,6 +276,7 @@ def _check_and_store(
     origin: Origin,
     checker: QuoteChecker,
     dry_run: bool,
+    then: Callable[[list[Proposal]], None] | None = None,
 ) -> list[Proposal]:
     """Fetch every cited page (in parallel, before any write lock), then store the batch."""
     checker.prefetch(e.url for c in checked for e in c.evidence.values())
@@ -280,6 +291,8 @@ def _check_and_store(
                     _store(register, c, result, origin, checked)
                     for c, result in zip(checked, results, strict=True)
                 ]
+                if then is not None:
+                    then(made)
                 if dry_run:
                     raise _DryRun(made)
                 return made
