@@ -861,6 +861,7 @@ class SqlStore:
         external_ids: Mapping[str, JSON],
         date: str | None = None,
         snippet: str | None = None,
+        licence: str | None = None,
         payload: JSON = None,
     ) -> Candidate:
         _check_json(external_ids=external_ids, payload=payload)
@@ -871,6 +872,7 @@ class SqlStore:
             "external_ids": dict(external_ids),
             "date": date,
             "snippet": snippet,
+            "licence": licence,
             "payload": payload,
             "status": "new",
             "reason": "",
@@ -1283,6 +1285,7 @@ def _candidate(row: Row[Any]) -> Candidate:
         external_ids=MappingProxyType(dict(m["external_ids"])),
         date=m["date"],
         snippet=m["snippet"],
+        licence=m["licence"],
         payload=m["payload"],
         status=m["status"],
         proposal_id=m["proposal_id"],

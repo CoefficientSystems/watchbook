@@ -42,6 +42,7 @@ type Upgrade = Callable[[Connection], None]
 UPGRADES: Mapping[int, Upgrade] = {
     1: lambda connection: _to_format_2(connection),
     2: lambda connection: _to_format_3(connection),
+    3: lambda connection: _to_format_4(connection),
 }
 
 
@@ -192,6 +193,31 @@ def _to_format_3(connection: Connection) -> None:
     # Laid out as a new store's is, so the two stores' definitions match.
     columns = ", \n\t".join(_FORMAT_3_CANDIDATES)
     connection.exec_driver_sql(f"CREATE TABLE candidates (\n\t{columns}\n)")
+    connection.exec_driver_sql("CREATE INDEX ix_candidates_source ON candidates (source)")
+    connection.exec_driver_sql("CREATE INDEX ix_candidates_status ON candidates (status)")
+
+
+# Format 4 adds a candidate's licence, after its snippet. SQLite would add a
+# column only at the end, so the table is rebuilt in format 4's column order, by
+# SQLite's documented procedure, keeping every row; a format 3 candidate has no
+# licence. Spelled out from format 3's definition, which never changes.
+_FORMAT_4_CANDIDATES = [*_FORMAT_3_CANDIDATES[:7], "licence TEXT", *_FORMAT_3_CANDIDATES[7:]]
+_FORMAT_3_COLUMNS = [definition.split()[0].strip('"') for definition in _FORMAT_3_CANDIDATES[:14]]
+
+
+def _to_format_4(connection: Connection) -> None:
+    found = [row[1] for row in connection.exec_driver_sql("PRAGMA table_info(candidates)")]
+    if found != _FORMAT_3_COLUMNS:
+        raise StoreFormatError(
+            "this store says format 3, but its candidates table isn't the one format 3 makes, "
+            f"so it can't be upgraded. {RECREATE}"
+        )
+    columns = ", \n\t".join(_FORMAT_4_CANDIDATES)
+    kept = ", ".join(f'"{name}"' for name in _FORMAT_3_COLUMNS)
+    connection.exec_driver_sql(f"CREATE TABLE candidates_new (\n\t{columns}\n)")
+    connection.exec_driver_sql(f"INSERT INTO candidates_new ({kept}) SELECT {kept} FROM candidates")
+    connection.exec_driver_sql("DROP TABLE candidates")
+    connection.exec_driver_sql("ALTER TABLE candidates_new RENAME TO candidates")
     connection.exec_driver_sql("CREATE INDEX ix_candidates_source ON candidates (source)")
     connection.exec_driver_sql("CREATE INDEX ix_candidates_status ON candidates (status)")
 

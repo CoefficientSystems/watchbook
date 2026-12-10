@@ -688,6 +688,45 @@ def rows_of(path: Path) -> dict[str, list[tuple[object, ...]]]:
         }
 
 
+def test_a_format_3_store_keeps_its_candidates_with_no_licence(tmp_path: Path) -> None:
+    path = tmp_path / "w.db"
+    format_1_store(path)
+    engine = sqlite_engine(url_for(path))
+    prepare(engine, current=3)  # the store as format 3 made it
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO candidates (id, source, query, title, external_ids, status, reason, "
+            "found_at) VALUES (1, 'fake', 'q', 'A paper', '{\"url\": \"https://example.org/a\"}', "
+            "'new', '', '2026-12-01T09:00:00.000000Z')"
+        )
+    engine.dispose()
+
+    store = SqlStore(url_for(path))
+    [candidate] = store.list_candidates()
+    store.close()
+
+    assert (candidate.title, candidate.licence) == ("A paper", None)
+    assert dict(candidate.external_ids) == {"url": "https://example.org/a"}
+    new = tmp_path / "new.db"
+    SqlStore(url_for(new), create=True).close()
+    assert schema_of(path) == schema_of(new)
+
+
+def test_a_store_whose_candidates_arent_format_3s_is_refused_and_left_alone(tmp_path: Path) -> None:
+    path = tmp_path / "w.db"
+    format_1_store(path)
+    engine = sqlite_engine(url_for(path))
+    prepare(engine, current=3)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("ALTER TABLE candidates ADD COLUMN extra TEXT")
+    engine.dispose()
+    before = schema_of(path)
+
+    with pytest.raises(StoreFormatError, match="isn't the one format 3 makes"):
+        SqlStore(url_for(path))
+    assert schema_of(path) == before
+
+
 def test_a_format_1_store_upgrades_to_the_current_format_keeping_every_row(tmp_path: Path) -> None:
     old = tmp_path / "old.db"
     format_1_store(old)

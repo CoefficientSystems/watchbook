@@ -47,6 +47,10 @@ watchbook = "watchbook.cli:app"
 # The source adapters Watchbook ships (docs/sources.md); other packages add their own.
 [project.entry-points."watchbook.sources"]
 arxiv = "watchbook.sources.arxiv:Arxiv"
+github = "watchbook.sources.github:GitHub"
+huggingface-datasets = "watchbook.sources.huggingface:HuggingFaceDatasets"
+huggingface-models = "watchbook.sources.huggingface:HuggingFaceModels"
+kaggle = "watchbook.sources.kaggle:Kaggle"
 openalex = "watchbook.sources.openalex:OpenAlex"
 
 [build-system]

@@ -1366,6 +1366,7 @@ def test_new_candidate_reads_back_with_status_new(store: Store) -> None:
         external_ids=PAPER,
         date="2026-11-01",
         snippet="We compare web frameworks.",
+        licence="CC-BY-4.0",
         payload={"score": 0.9},
     )
 
@@ -1377,6 +1378,7 @@ def test_new_candidate_reads_back_with_status_new(store: Store) -> None:
         external_ids=PAPER,
         date="2026-11-01",
         snippet="We compare web frameworks.",
+        licence="CC-BY-4.0",
         payload={"score": 0.9},
         status="new",
         proposal_id=None,

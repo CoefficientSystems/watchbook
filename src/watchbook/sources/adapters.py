@@ -28,7 +28,9 @@ class Found:
     ``url`` is the item's own page, which becomes the evidence if it is
     proposed; it is kept normalised. ``external_ids`` are its other IDs
     (``doi``, ``arxiv``, a repository ID and so on); ``date`` is the item's own
-    date as ``YYYY-MM-DD``, if it has one; ``payload`` is the source's raw result.
+    date as ``YYYY-MM-DD``, if it has one; ``licence`` is its licence as the
+    source names it (an SPDX ID where the source gives one), if it names one;
+    ``payload`` is the source's raw result.
 
     A Found that breaks these rules raises ValueError as it is made, so a
     badly mapped result fails in the adapter rather than reaching the inbox.
@@ -40,6 +42,7 @@ class Found:
     external_ids: Mapping[str, JSON] = field(default_factory=dict[str, JSON])
     date: str | None = None
     snippet: str | None = None
+    licence: str | None = None
     payload: JSON = None
 
     def __post_init__(self) -> None:
@@ -83,6 +86,13 @@ class SourceAdapter(ABC):
         ...
 
 
+def checked_limit(limit: int) -> int:
+    """``limit``, the most results one search gives, refused with ValueError below 1."""
+    if limit < 1:
+        raise ValueError(f"limit must be at least 1, not {limit}")
+    return limit
+
+
 class AdapterLoadError(Exception):
     """An entry point in ``watchbook.sources`` isn't a usable adapter."""
 
@@ -120,6 +130,7 @@ def fill_inbox(
                     external_ids={**item.external_ids, "url": item.url},
                     date=item.date,
                     snippet=item.snippet,
+                    licence=item.licence,
                     payload=item.payload,
                 )
             )

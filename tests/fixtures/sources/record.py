@@ -1,9 +1,9 @@
-"""Record arXiv's and OpenAlex's answers to the searches the source adapter tests replay.
+"""Record each source's answers to the searches the source adapter tests replay.
 
 Runs each search through the adapter itself, so the fixtures are the answers to
-the adapters' own requests, and saves each answer under arxiv/ or openalex/,
-named for its search (with -2, -3 for further pages). OpenAlex is searched
-without an API key, so no key ever reaches a fixture. A search whose fixtures
+the adapters' own requests, and saves each answer in a folder per source, named
+for its search (with -2, -3 for further pages). Every source is searched without
+credentials, so no key or token ever reaches a fixture. A search whose fixtures
 exist is skipped, so one a source refused (arXiv limits its rate) can be
 recorded on a later run. Run it only to add or refresh fixtures:
 
@@ -20,6 +20,9 @@ import httpx
 
 from watchbook.sources import SearchFailed, SourceAdapter
 from watchbook.sources.arxiv import Arxiv
+from watchbook.sources.github import GitHub
+from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
+from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
 
 HERE = Path(__file__).parent
@@ -43,8 +46,31 @@ SEARCHES: dict[str, tuple[Adapter, str]] = {
         lambda transport: OpenAlex(limit=5, transport=transport),
         "attention is all you need",
     ),
+    # Licences of several kinds; Kaggle's limit spans two of its 20-result pages.
+    "github/frameworks": (
+        lambda transport: GitHub(limit=6, transport=transport),
+        "python web framework stars:>5000",
+    ),
+    "huggingface/datasets": (
+        lambda transport: HuggingFaceDatasets(limit=5, transport=transport),
+        "squad",
+    ),
+    "huggingface/models": (
+        lambda transport: HuggingFaceModels(limit=3, transport=transport),
+        "whisper",
+    ),
+    "kaggle/titanic": (
+        lambda transport: Kaggle(limit=25, transport=transport),
+        "titanic",
+    ),
 }
-EXTENSION = {"arxiv": ".xml", "openalex": ".json"}
+EXTENSION = {
+    "arxiv": ".xml",
+    "openalex": ".json",
+    "github": ".json",
+    "huggingface": ".json",
+    "kaggle": ".json",
+}
 
 
 class Saving(httpx.BaseTransport):
