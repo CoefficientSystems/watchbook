@@ -76,6 +76,14 @@ A `Found` that breaks these rules (no title or query, a `url` in `external_ids`,
 
 Give each kind of ID one lower-case key, the same in every adapter, so the same item from two sources carries the same IDs and can later be matched on them. An adapter that brings a new kind of ID adds its key here, with the form its values take.
 
+| Key | Holds | Example | Given by |
+|-----|-------|---------|----------|
+| `arxiv` | An arXiv ID, without its version; an old-style ID keeps its archive | `1706.03762`, `q-bio/0412001` | arXiv, OpenAlex |
+| `doi` | A DOI in lower case, without `https://doi.org/` | `10.48550/arxiv.1706.03762` | arXiv, OpenAlex |
+| `openalex` | An OpenAlex work ID | `W2626778328` | OpenAlex |
+
+A paper can have more than one DOI: arXiv's own (`10.48550/arxiv.` and its ID) and a journal's or conference's. Each source gives the one it knows best, so the same paper can come with different DOIs; its `arxiv` ID is the same from both.
+
 ## Filling the inbox
 
 `fill_inbox(store, adapter, query, since)` runs one search and adds each new item to the inbox as a candidate with status `new`. An item whose URL is already in the inbox, from any adapter and with any status, is skipped, so running a search again adds only what is new. The whole search runs before anything is written, so a failure adds nothing and the store isn't locked while the source is searched. Until watches run searches on a schedule ([ROADMAP.md](../ROADMAP.md)), call it from Python:
@@ -105,9 +113,19 @@ Each new candidate is triaged once, from the command line or over MCP ([cli.md](
 
 Each records who triaged the candidate and when. A candidate stays `proposed` whatever happens to its proposal; the status `duplicate` is kept for matching candidates against each other and the register, which is still to come.
 
+## The adapters Watchbook ships
+
+### arXiv (`arxiv`)
+
+`Arxiv(limit=100)` searches arXiv's API. The query is arXiv's own search syntax, as in `ti:"attention is all you need"` or `cat:cs.CL AND abs:agents`, and `since` keeps papers submitted since then. A search is one request, for at most `limit` papers, newest first. Each paper is found at its abstract page (`https://arxiv.org/abs/` and its ID), with its title, submission date and abstract, and the IDs `arxiv` and `doi`: the first journal DOI arXiv lists (a paper can list several), else arXiv's own; the payload keeps every DOI listed. arXiv limits how often it may be asked: a search it refuses (429) fails with `SearchFailed`, to be run again a few minutes later. It needs no key.
+
+### OpenAlex (`openalex`)
+
+`OpenAlex(api_key=None, limit=100)` searches OpenAlex's works. The API key is optional: without one, OpenAlex allows a small daily budget, about a hundred searches, and a free key from openalex.org raises it tenfold. Use your own key, from wherever you keep secrets, never one written into code. The key is sent in a header, never in the URL, and never appears in a found item or an error message. The query is OpenAlex's full-text search, and `since` keeps works published since that day. A search pages through the results, 100 at a time, up to `limit`. Each work is found at its arXiv abstract page when it is on arXiv, else at its publisher's page or its DOI, with its title, publication date and abstract, and the IDs `openalex`, `doi` and, when it is on arXiv, `arxiv`. A work with no title is left out. A refused key, or a spent rate or daily budget, fails the search with `SearchFailed`; without a key, the message suggests getting one.
+
 ## Registering one
 
-An installed package registers its adapters under the `watchbook.sources` entry point, each named by its `id`:
+Watchbook registers its own adapters this way. An installed package registers its adapters under the `watchbook.sources` entry point, each named by its `id`:
 
 ```toml
 [project.entry-points."watchbook.sources"]

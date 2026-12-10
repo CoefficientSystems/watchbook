@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from watchbook.sources import (
@@ -18,6 +19,8 @@ from watchbook.sources import (
     load_adapters,
 )
 from watchbook.sources import adapters as adapters_module
+from watchbook.sources.arxiv import Arxiv
+from watchbook.sources.openalex import OpenAlex
 from watchbook.store.sql import SqlStore
 
 SINCE = datetime(2026, 11, 1, tzinfo=UTC)
@@ -193,6 +196,41 @@ def test_an_unusable_entry_point_is_refused(
 
     with pytest.raises(AdapterLoadError, match=f"entry point '{point.name}'.*{problem}"):
         load_adapters()
+
+
+# The adapters Watchbook ships
+
+RECORDED = Path(__file__).parent / "fixtures" / "sources"
+
+
+def test_watchbook_registers_its_own_adapters() -> None:
+    assert {"arxiv": Arxiv, "openalex": OpenAlex}.items() <= load_adapters().items()
+
+
+def test_the_same_paper_from_arxiv_and_openalex_gives_matching_ids() -> None:
+    def replay(name: str) -> httpx.MockTransport:
+        body = (RECORDED / name).read_bytes()
+        return httpx.MockTransport(lambda request: httpx.Response(200, content=body))
+
+    arxiv = Arxiv(transport=replay("arxiv/attention.xml"))
+    openalex = OpenAlex(transport=replay("openalex/attention.json"))
+    from_arxiv = {f.external_ids["arxiv"]: f for f in arxiv.search("attention", None)}
+    from_openalex = {
+        f.external_ids["arxiv"]: f
+        for f in openalex.search("attention", None)
+        if "arxiv" in f.external_ids
+    }
+
+    both = sorted(from_arxiv.keys() & from_openalex.keys())
+    assert both == ["1706.03762", "2010.13154"]
+    for paper in both:
+        assert from_arxiv[paper].url == from_openalex[paper].url
+    # arXiv's own DOI where OpenAlex has no other; a conference's DOI can differ.
+    assert (
+        from_arxiv["1706.03762"].external_ids["doi"]
+        == (from_openalex["1706.03762"].external_ids["doi"])
+    )
+    assert from_openalex["2010.13154"].external_ids["doi"].startswith("10.1109/")
 
 
 # The guide
