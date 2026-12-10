@@ -13,7 +13,7 @@ uv run pytest
 
 ## Layout
 
-`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; `skills` has `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`; and `web` has the app `watchbook serve` runs (base templates, static files, the Host and cross-site guards of ADR 16), with a read-only list of pending proposals until the review queue and record browser fill it.
+`schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history, undo and triaging the inbox; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; `sources` has the source adapter interface and fills the inbox; `skills` has `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`; and `web` has the app `watchbook serve` runs (base templates, static files, the Host and cross-site guards of ADR 16), with a read-only list of pending proposals until the review queue and record browser fill it.
 
 ```
 src/watchbook/
@@ -22,16 +22,18 @@ src/watchbook/
   store/     narrow store interface and the SQLAlchemy Core store
   core/      propose, review, apply_change, links, rules, lint
   evidence/  fetch, text extraction, quote matching
-  mcp/       FastMCP server: read and propose tools only
+  mcp/       FastMCP server: read, propose and triage tools only
   web/       FastAPI + Jinja + htmx review UI
   io/        XLSX import/export, snapshots, exporter plug-ins
   init/      `watchbook init` scaffold
+  sources/   source adapters and filling the candidate inbox
   skills/    bundled Agent Skills
 examples/frameworks/   synthetic example register; the shared test fixture
 docs/adr/              architecture decision records
 docs/formats.md        config and schema format spec
 docs/cli.md            CLI contract: --json envelope, exit codes, error codes
 docs/store.md          the store: opening, records, transactions, history, errors
+docs/sources.md        writing a source adapter, and the inbox it fills
 ```
 
 ## Rules

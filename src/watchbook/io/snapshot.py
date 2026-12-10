@@ -7,6 +7,7 @@ format is specified in docs/formats.md ("Snapshot"):
     snapshot.yaml           watchbook_snapshot: 1
     records/<table>.yaml    one list per table, sorted by ID: id, then the fields
     history.yaml  proposals.yaml  reviews.yaml  sources.yaml  claims.yaml  page_texts.yaml
+    candidates.yaml
 
 The same state always gives the same bytes, so git shows a change to one field
 as a one-line change in its record file plus new lines in history.yaml.
@@ -51,6 +52,7 @@ from watchbook.schema import (
 from watchbook.schema.codes import ErrorCode
 from watchbook.schema.models import NAME
 from watchbook.store import (
+    Candidate,
     Claim,
     Event,
     PageText,
@@ -73,7 +75,7 @@ DEFAULT_FOLDER = "snapshot"
 
 # Every file but the records, with the row each list item becomes. Order is the
 # order they are written and checked in.
-type Row = Event | Proposal | Review | Source | Claim | PageText
+type Row = Event | Proposal | Review | Source | Claim | PageText | Candidate
 
 ROW_FILES: dict[str, type[Row]] = {
     "history.yaml": Event,
@@ -82,10 +84,11 @@ ROW_FILES: dict[str, type[Row]] = {
     "sources.yaml": Source,
     "claims.yaml": Claim,
     "page_texts.yaml": PageText,
+    "candidates.yaml": Candidate,
 }
 # Files a snapshot may leave out; a missing one reads as an empty list. Page text
-# came after snapshot format 1 was first written (ADR 13).
-OPTIONAL_FILES = frozenset({"page_texts.yaml"})
+# (ADR 13) and candidates came after snapshot format 1 was first written.
+OPTIONAL_FILES = frozenset({"page_texts.yaml", "candidates.yaml"})
 
 
 def _text_hashes(check: object) -> set[str]:
@@ -119,6 +122,7 @@ _STATE_FIELD = {
     "sources.yaml": "sources",
     "claims.yaml": "claims",
     "page_texts.yaml": "page_texts",
+    "candidates.yaml": "candidates",
 }
 
 # Times as the store keeps them: UTC, to the microsecond, with a Z.
@@ -733,7 +737,7 @@ class _Integrity:
         by_rid = self._unique_records()
         proposals = {r.row.id for r in self.rows["proposals.yaml"]}
         sources = {r.row.id for r in self.rows["sources.yaml"]}
-        for name in ("history.yaml", "reviews.yaml", "claims.yaml"):
+        for name in ("history.yaml", "reviews.yaml", "claims.yaml", "candidates.yaml"):
             for r in self.rows[name]:
                 if r.row.proposal_id is not None and r.row.proposal_id not in proposals:
                     self._problem(r, "proposal_id", f"no proposal has ID {r.row.proposal_id}")
@@ -774,6 +778,7 @@ class _Integrity:
             sources=plain("sources.yaml"),
             claims=plain("claims.yaml"),
             page_texts=plain("page_texts.yaml"),
+            candidates=plain("candidates.yaml"),
         )
 
     def _unique_ids(self, name: str, located: list[_Located[Any]]) -> None:

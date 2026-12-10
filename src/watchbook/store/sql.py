@@ -59,6 +59,9 @@ from sqlalchemy.exc import TimeoutError as PoolTimeout
 from watchbook.store.format import READ_ONLY, prepare
 from watchbook.store.interface import (
     JSON,
+    Candidate,
+    CandidateNotFound,
+    CandidateStatus,
     Claim,
     Confidence,
     Decision,
@@ -85,6 +88,7 @@ from watchbook.store.interface import (
     VersionConflict,
 )
 from watchbook.store.tables import (
+    candidates,
     claims,
     events,
     page_texts,
@@ -577,6 +581,7 @@ class SqlStore:
                 sources=tuple(_source(row) for row in rows(sources)),
                 claims=tuple(_claim(row) for row in rows(claims)),
                 page_texts=tuple(_page_text(row) for row in rows(page_texts)),
+                candidates=tuple(_candidate(row) for row in rows(candidates)),
             )
 
     def load(self, state: StoreState) -> None:
@@ -590,6 +595,7 @@ class SqlStore:
             (sources, [_row(s) for s in state.sources]),
             (claims, [_row(c) for c in state.claims]),
             (page_texts, [_row(t) for t in state.page_texts]),
+            (candidates, [_row(c) for c in state.candidates]),
         ]
         with self._connect() as connection:
             for table, _ in batches:
@@ -844,6 +850,82 @@ class SqlStore:
             row = connection.execute(query).one_or_none()
             return None if row is None else _page_text(row)
 
+    # The inbox
+
+    def add_candidate(
+        self,
+        *,
+        source: str,
+        query: str,
+        title: str,
+        external_ids: Mapping[str, JSON],
+        date: str | None = None,
+        snippet: str | None = None,
+        payload: JSON = None,
+    ) -> Candidate:
+        _check_json(external_ids=external_ids, payload=payload)
+        row = {
+            "source": source,
+            "query": query,
+            "title": title,
+            "external_ids": dict(external_ids),
+            "date": date,
+            "snippet": snippet,
+            "payload": payload,
+            "status": "new",
+            "reason": "",
+            "found_at": self._clock(),
+        }
+        with self._connect() as connection:
+            return _candidate(_insert(connection, candidates, row))
+
+    def get_candidate(self, candidate_id: int) -> Candidate | None:
+        with self._connect(read_only=True) as connection:
+            return _get_candidate(connection, candidate_id)
+
+    def list_candidates(
+        self,
+        *,
+        status: CandidateStatus | Sequence[CandidateStatus] | None = None,
+        source: str | None = None,
+    ) -> list[Candidate]:
+        conditions = _equal(candidates, source=source)
+        if status is not None:
+            statuses = [status] if isinstance(status, str) else list(status)
+            conditions.append(candidates.c.status.in_(statuses))
+        query = select(candidates).where(*conditions).order_by(candidates.c.id)
+        with self._connect(read_only=True) as connection:
+            return [_candidate(row) for row in connection.execute(query)]
+
+    def set_candidate_status(
+        self,
+        candidate_id: int,
+        status: CandidateStatus,
+        *,
+        actor: str,
+        reason: str = "",
+        proposal_id: int | None = None,
+    ) -> Candidate:
+        _check_choice("status", status, CandidateStatus)
+        values = {
+            "status": status,
+            "reason": reason,
+            "proposal_id": proposal_id,
+            "triaged_by": actor,
+            "triaged_at": self._clock(),
+        }
+        with self._connect() as connection:
+            if _get_candidate(connection, candidate_id) is None:
+                raise CandidateNotFound(f"no candidate has ID {candidate_id}")
+            if proposal_id is not None:
+                _require_proposal(connection, proposal_id)
+            connection.execute(
+                update(candidates).where(candidates.c.id == candidate_id).values(**values)
+            )
+            candidate = _get_candidate(connection, candidate_id)
+            assert candidate is not None
+            return candidate
+
     def _select(self, condition: ColumnElement[bool], include_retired: bool) -> list[Record]:
         query = select(records).where(condition).order_by(records.c.id)
         if not include_retired:
@@ -957,7 +1039,7 @@ def _changed_fields(old: Mapping[str, JSON], new: Mapping[str, JSON]) -> list[st
 # The tables that hold people's and agents' work besides records and events. Any
 # row in one means a seed has been built on (ADR 9). A test checks that every
 # table in tables.metadata is here or is meta, records or events.
-WORK_TABLES: tuple[Table, ...] = (proposals, reviews, sources, claims, page_texts)
+WORK_TABLES: tuple[Table, ...] = (proposals, reviews, sources, claims, page_texts, candidates)
 
 
 def _remove_unused_seed(connection: Connection) -> None:
@@ -1011,7 +1093,9 @@ def _log(
     return _event(_insert(connection, events, row))
 
 
-def _row(row: Event | Proposal | Review | Source | Claim | PageText) -> dict[str, Any]:
+def _row(
+    row: Event | Proposal | Review | Source | Claim | PageText | Candidate,
+) -> dict[str, Any]:
     """A row as the values to insert, with mappings as plain dicts for the JSON columns."""
     return {
         name: dict(value) if isinstance(value, Mapping) else value
@@ -1060,6 +1144,14 @@ def _check_state(state: StoreState) -> None:
     for c in state.claims:
         _check_json(**{f"claim {c.id} value": c.value, f"claim {c.id} quote_check": c.quote_check})
         _check_choice(f"claim {c.id} confidence", c.confidence, Confidence, optional=True)
+    for c in state.candidates:
+        _check_json(
+            **{
+                f"candidate {c.id} external_ids": c.external_ids,
+                f"candidate {c.id} payload": c.payload,
+            }
+        )
+        _check_choice(f"candidate {c.id} status", c.status, CandidateStatus)
 
 
 def _record(row: Row[Any]) -> Record:
@@ -1099,6 +1191,12 @@ def _require_proposal(connection: Connection, proposal_id: int) -> Proposal:
     if proposal is None:
         raise ProposalNotFound(f"no proposal has ID {proposal_id}")
     return proposal
+
+
+def _get_candidate(connection: Connection, candidate_id: int) -> Candidate | None:
+    query = select(candidates).where(candidates.c.id == candidate_id)
+    row = connection.execute(query).one_or_none()
+    return None if row is None else _candidate(row)
 
 
 def _frozen(value: Mapping[str, JSON] | None) -> Mapping[str, JSON] | None:
@@ -1172,6 +1270,26 @@ def _page_text(row: Row[Any]) -> PageText:
     m = row._mapping
     return PageText(
         id=m["id"], text_hash=m["text_hash"], text=m["text"], first_seen=m["first_seen"]
+    )
+
+
+def _candidate(row: Row[Any]) -> Candidate:
+    m = row._mapping
+    return Candidate(
+        id=m["id"],
+        source=m["source"],
+        query=m["query"],
+        title=m["title"],
+        external_ids=MappingProxyType(dict(m["external_ids"])),
+        date=m["date"],
+        snippet=m["snippet"],
+        payload=m["payload"],
+        status=m["status"],
+        proposal_id=m["proposal_id"],
+        reason=m["reason"],
+        found_at=m["found_at"],
+        triaged_by=m["triaged_by"],
+        triaged_at=m["triaged_at"],
     )
 
 

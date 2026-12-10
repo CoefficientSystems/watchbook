@@ -9,6 +9,7 @@ from watchbook import __version__
 from watchbook.cli import (
     export,
     importer,
+    inbox,
     init,
     lint,
     mcp,
@@ -46,6 +47,7 @@ ORDER = [
     "propose",
     "evidence",
     "undo",
+    "inbox",
     "review",
     "accept",
     "reject",
@@ -110,6 +112,7 @@ app.add_typer(
     propose.evidence_app, name="evidence", short_help="Recheck the quotes behind proposals."
 )
 app.command("undo", short_help="Propose undoing an accepted change.")(propose.undo)
+app.add_typer(inbox.app, name="inbox", short_help="Triage what source adapters found.")
 # Decide (people only).
 app.command("review", short_help="Review pending proposals (people only).")(review.review_command)
 app.command("accept", short_help="Accept a proposal (people only).")(review.accept_command)

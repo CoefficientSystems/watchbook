@@ -13,6 +13,8 @@ from typing import Any
 import pytest
 
 from watchbook.store import (
+    Candidate,
+    CandidateNotFound,
     Claim,
     Event,
     PageText,
@@ -93,7 +95,9 @@ def rids(found: list[Record]) -> list[str]:
     return [record.rid for record in found]
 
 
-def ids(found: list[Event] | list[Proposal] | list[Review] | list[Claim]) -> list[int]:
+def ids(
+    found: list[Event] | list[Proposal] | list[Review] | list[Claim] | list[Candidate],
+) -> list[int]:
     return [row.id for row in found]
 
 
@@ -978,10 +982,14 @@ def _cite(store: Store) -> None:
     store.source_for("https://example.org/django")
 
 
+def _find(store: Store) -> None:
+    find(store)
+
+
 @pytest.mark.parametrize(
     "build_on",
-    [_edit, _create, _retire, _propose, _cite],
-    ids=["edit", "create", "retire", "proposal", "source"],
+    [_edit, _create, _retire, _propose, _cite, _find],
+    ids=["edit", "create", "retire", "proposal", "source", "candidate"],
 )
 def test_replace_seed_is_refused_once_someone_has_built_on_it(
     store: Store, build_on: Callable[[Store], None]
@@ -1339,6 +1347,112 @@ def test_unknown_page_text_reads_as_none(store: Store) -> None:
     assert store.get_page_text(HASH) is None
 
 
+# The inbox
+
+PAPER = {"doi": "10.1000/xyz", "url": "https://example.org/paper"}
+
+
+def find(store: Store, title: str = "A paper", source: str = "fake") -> Candidate:
+    return store.add_candidate(
+        source=source, query="web frameworks", title=title, external_ids=PAPER
+    )
+
+
+def test_new_candidate_reads_back_with_status_new(store: Store) -> None:
+    candidate = store.add_candidate(
+        source="fake",
+        query="web frameworks",
+        title="A paper",
+        external_ids=PAPER,
+        date="2026-11-01",
+        snippet="We compare web frameworks.",
+        payload={"score": 0.9},
+    )
+
+    assert candidate == Candidate(
+        id=candidate.id,
+        source="fake",
+        query="web frameworks",
+        title="A paper",
+        external_ids=PAPER,
+        date="2026-11-01",
+        snippet="We compare web frameworks.",
+        payload={"score": 0.9},
+        status="new",
+        proposal_id=None,
+        reason="",
+        found_at=at(1),
+        triaged_by=None,
+        triaged_at=None,
+    )
+    assert store.get_candidate(candidate.id) == candidate
+    with pytest.raises(TypeError):
+        candidate.external_ids["doi"] = "changed"  # type: ignore[index]
+
+
+def test_unknown_candidate_reads_as_none(store: Store) -> None:
+    assert store.get_candidate(99) is None
+
+
+def test_candidates_list_in_order_and_filter_on_status_and_source(store: Store) -> None:
+    first, second, third = find(store, "One"), find(store, "Two", "other"), find(store, "Three")
+    store.set_candidate_status(second.id, "dismissed", actor="preethi", reason="off topic")
+
+    assert ids(store.list_candidates()) == [first.id, second.id, third.id]
+    assert ids(store.list_candidates(status="new")) == [first.id, third.id]
+    assert ids(store.list_candidates(status=["new", "dismissed"])) == [
+        first.id,
+        second.id,
+        third.id,
+    ]
+    assert ids(store.list_candidates(source="other")) == [second.id]
+    assert store.list_candidates(status="proposed", source="fake") == []
+
+
+def test_triage_records_who_when_why_and_the_proposal(store: Store) -> None:
+    candidate = find(store)
+    proposal = propose_status(store, "F001", "active")
+
+    dismissed = store.set_candidate_status(candidate.id, "dismissed", actor="preethi", reason="old")
+    proposed = store.set_candidate_status(
+        candidate.id, "proposed", actor="agent", proposal_id=proposal.id
+    )
+
+    assert (dismissed.status, dismissed.reason, dismissed.triaged_by) == (
+        "dismissed",
+        "old",
+        "preethi",
+    )
+    assert dismissed.triaged_at == at(3)
+    # Each decision replaces the last.
+    assert (proposed.status, proposed.reason, proposed.proposal_id) == ("proposed", "", proposal.id)
+    assert (proposed.triaged_by, proposed.triaged_at) == ("agent", at(4))
+    assert store.get_candidate(candidate.id) == proposed
+
+
+def test_triage_refuses_an_unknown_candidate_proposal_or_status(store: Store) -> None:
+    candidate = find(store)
+    bad: Any = "bogus"
+
+    with pytest.raises(CandidateNotFound, match="99"):
+        store.set_candidate_status(99, "dismissed", actor="preethi")
+    with pytest.raises(ProposalNotFound, match="99"):
+        store.set_candidate_status(candidate.id, "proposed", actor="agent", proposal_id=99)
+    with pytest.raises(StoreError, match=r"^status must be one of .*, not 'bogus'$"):
+        store.set_candidate_status(candidate.id, bad, actor="agent")
+    assert store.get_candidate(candidate.id) == candidate
+
+
+def test_candidate_values_json_cant_hold_are_refused(store: Store) -> None:
+    with pytest.raises(StoreError, match=r"^payload can't be stored as JSON"):
+        store.add_candidate(source="fake", query="q", title="t", external_ids={}, payload={1, 2})
+    with pytest.raises(StoreError, match=r"^external_ids can't be stored as JSON"):
+        store.add_candidate(
+            source="fake", query="q", title="t", external_ids={"when": date(2026, 1, 1)}
+        )
+    assert store.list_candidates() == []
+
+
 def test_claim_reads_back_as_given(store: Store) -> None:
     source = store.source_for(URL)
     proposal = propose_status(store, "F001", "active")
@@ -1412,7 +1526,7 @@ def test_claim_on_an_unknown_source_or_proposal_is_refused(store: Store) -> None
 
 def busy_register(store: Store) -> Store:
     """A register with a row of every kind: seeded and created records, a set, a
-    retire, proposals, reviews, a source and a claim."""
+    retire, proposals, reviews, a source, a claim, page text and candidates."""
     store.seed_records(SEED, actor="preethi")
     proposal = propose_status(store, "F001", "maintenance")
     django = store.get("F001")
@@ -1442,6 +1556,9 @@ def busy_register(store: Store) -> Store:
         proposal_id=proposal.id,
     )
     store.add_page_text(HASH, "Django is in maintenance mode.\nSecond line.")
+    candidate = find(store)
+    store.set_candidate_status(candidate.id, "proposed", actor="agent", proposal_id=proposal.id)
+    find(store, "Another paper")
     return store
 
 
@@ -1459,6 +1576,8 @@ def test_dump_holds_every_row(store: Store) -> None:
     assert [s.url for s in state.sources] == [URL]
     assert list(state.claims) == store.list_claims()
     assert [t.text_hash for t in state.page_texts] == [HASH]
+    assert list(state.candidates) == store.list_candidates()
+    assert [c.status for c in state.candidates] == ["proposed", "new"]
 
 
 @pytest.mark.parametrize("target", list(STORES))

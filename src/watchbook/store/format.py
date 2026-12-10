@@ -39,7 +39,10 @@ type Upgrade = Callable[[Connection], None]
 
 # UPGRADES[n] turns a format n store into a format n + 1 store. Each runs inside
 # the upgrade's one transaction, with foreign keys off until it commits.
-UPGRADES: Mapping[int, Upgrade] = {1: lambda connection: _to_format_2(connection)}
+UPGRADES: Mapping[int, Upgrade] = {
+    1: lambda connection: _to_format_2(connection),
+    2: lambda connection: _to_format_3(connection),
+}
 
 
 def prepare(
@@ -153,6 +156,44 @@ def _to_format_2(connection: Connection) -> None:
         connection.exec_driver_sql(f"ALTER TABLE {table}_new RENAME TO {table}")
         for index in indexes:
             connection.exec_driver_sql(index)
+
+
+# Format 3 adds the candidates inbox: a new table, so nothing already stored
+# changes. Its definition is spelled out, not taken from tables.py, so this step
+# stays what format 3 was whatever later formats change.
+_FORMAT_3_CANDIDATES = [
+    "id INTEGER NOT NULL",
+    "source VARCHAR(64) NOT NULL",
+    '"query" TEXT NOT NULL',
+    "title TEXT NOT NULL",
+    "external_ids JSON NOT NULL",
+    "date VARCHAR(10)",
+    "snippet TEXT",
+    "payload JSON",
+    "status VARCHAR(16) NOT NULL",
+    "proposal_id INTEGER",
+    "reason TEXT NOT NULL",
+    "found_at VARCHAR(32) NOT NULL",
+    "triaged_by TEXT",
+    "triaged_at VARCHAR(32)",
+    "PRIMARY KEY (id)",
+    "CONSTRAINT ck_candidates_status "
+    "CHECK (\"status\" IN ('new', 'proposed', 'dismissed', 'duplicate'))",
+    "FOREIGN KEY(proposal_id) REFERENCES proposals (id)",
+]
+
+
+def _to_format_3(connection: Connection) -> None:
+    if "candidates" in inspect(connection).get_table_names():
+        raise StoreFormatError(
+            "this store says format 2, but it already has a candidates table, which format 2 "
+            f"doesn't make, so it can't be upgraded. {RECREATE}"
+        )
+    # Laid out as a new store's is, so the two stores' definitions match.
+    columns = ", \n\t".join(_FORMAT_3_CANDIDATES)
+    connection.exec_driver_sql(f"CREATE TABLE candidates (\n\t{columns}\n)")
+    connection.exec_driver_sql("CREATE INDEX ix_candidates_source ON candidates (source)")
+    connection.exec_driver_sql("CREATE INDEX ix_candidates_status ON candidates (status)")
 
 
 def _check(found: int | None, current: int, create: bool) -> None:

@@ -1,4 +1,4 @@
-"""MCP server: read tools and propose tools only, never accept.
+"""MCP server: read, propose and triage tools only, never accept.
 
 ``watchbook mcp`` runs it over stdio. To serve it over HTTP inside another ASGI
 app, mount ``build_server(project).http_app(path="/")`` and give the parent

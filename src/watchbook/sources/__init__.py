@@ -1,0 +1,24 @@
+"""Source adapters: how discovery fetches candidates from many sources.
+
+The base class is in ``adapters``; each adapter gets a module of its own. How
+to write one: docs/sources.md. An adapter isn't the store's ``Source``, which is
+a page cited as evidence.
+"""
+
+from watchbook.sources.adapters import (
+    AdapterLoadError,
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    fill_inbox,
+    load_adapters,
+)
+
+__all__ = [
+    "AdapterLoadError",
+    "Found",
+    "SearchFailed",
+    "SourceAdapter",
+    "fill_inbox",
+    "load_adapters",
+]

@@ -1,8 +1,8 @@
 """The MCP server: tools for chat agents to read the register and propose changes.
 
-It offers read tools and propose tools, and nothing else: no tool accepts,
-rejects, edits a record or deletes anything (ADR 5). Proposals made here have
-the origin ``mcp``. The tools' descriptions are written from the schema, so an
+It offers read tools, propose tools and the inbox's triage, and nothing else:
+no tool accepts, rejects, edits a record or deletes anything (ADR 5). Proposals
+made here have the origin ``mcp``. The tools' descriptions are written from the schema, so an
 agent sees each table's fields, vocabularies and which fields need evidence.
 
 Each call opens the store and closes it again, so the server holds no
@@ -27,13 +27,16 @@ from watchbook.core import (
     Refused,
     Register,
     check_where,
+    dismiss_candidate,
     draft_from_json,
     find_records,
     linking_to,
     propose,
+    propose_from_candidate,
     store_error_code,
 )
 from watchbook.core.shapes import (
+    candidate_json,
     claim_json,
     link_json,
     listed_proposal_json,
@@ -46,7 +49,7 @@ from watchbook.store import (
     StoreError,
     open_store,
 )
-from watchbook.store.interface import Origin, ProposalStatus
+from watchbook.store.interface import CandidateStatus, Origin, ProposalStatus
 
 SURFACE: Origin = "mcp"
 """The origin of every proposal made here: the engine sets it, not the proposer (ADR 10)."""
@@ -60,10 +63,14 @@ TOOLS = (
     "propose_change",
     "propose_record",
     "propose_retire",
+    "list_candidates",
+    "propose_from_candidate",
+    "dismiss_candidate",
 )
 """Every tool the server offers. A test checks that none of them decides on a proposal."""
 
 STATUSES: tuple[ProposalStatus, ...] = get_args(ProposalStatus)
+CANDIDATE_STATUSES: tuple[CandidateStatus, ...] = get_args(CandidateStatus)
 SEARCH_LIMIT = 50
 
 # Tool annotations as dicts, which FastMCP turns into the MCP SDK's ToolAnnotations,
@@ -75,6 +82,13 @@ PROPOSE = {
     "destructive_hint": False,
     "idempotent_hint": False,
     "open_world_hint": True,
+}
+# Dismissing triages a candidate; it changes no record and fetches nothing.
+TRIAGE = {
+    "read_only_hint": False,
+    "destructive_hint": False,
+    "idempotent_hint": False,
+    "open_world_hint": False,
 }
 
 # A field's value as JSON. The schema says what it can be, as some MCP clients refuse
@@ -289,6 +303,91 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
     ) -> dict[str, Any]:
         return made(ctx, {"kind": "retire", "rid": rid, "reason": reason, "evidence": evidence})
 
+    @server.tool(
+        annotations=READ,
+        description=(
+            "List the inbox: what source adapters found, waiting to be triaged. `status` is "
+            f"{', '.join(CANDIDATE_STATUSES)} or all (default new); `source` keeps one adapter's. "
+            "Each candidate has its title, `external_ids` (url, doi and so on), date, snippet "
+            "and `payload`, the source's raw result. Returns at most `limit` candidates "
+            f"(default {SEARCH_LIMIT}) and `more`, true when others matched. Triage each new one "
+            "with propose_from_candidate or dismiss_candidate."
+        ),
+    )
+    @_reports_errors
+    def list_candidates(
+        status: str = "new",
+        source: str | None = None,
+        limit: Annotated[int, Field(ge=1)] = SEARCH_LIMIT,
+    ) -> dict[str, Any]:
+        if status != "all" and status not in CANDIDATE_STATUSES:
+            message = f"status {status!r} isn't one of {', '.join(CANDIDATE_STATUSES)} or all"
+            raise Refused.one("candidate.invalid", message)
+        with opened() as register:
+            found = register.store.list_candidates(
+                status=None if status == "all" else status,  # pyright: ignore[reportArgumentType]
+                source=source,
+            )
+        shown = found[:limit]
+        return {"candidates": [candidate_json(c) for c in shown], "more": len(found) > len(shown)}
+
+    @server.tool(
+        name="propose_from_candidate",
+        annotations=PROPOSE,
+        description=(
+            "Propose a new record from a new candidate, for a person to review, and mark the "
+            "candidate proposed. `fields` holds the record's values, as JSON (see "
+            "propose_change). The candidate's url is the evidence: `quotes` maps each checkable "
+            "field to words copied exactly from the candidate's page, at least 16 characters; "
+            "Watchbook fetches the page and checks them. Watchbook gives the record the next "
+            "free ID unless `rid` names one. Refused for a candidate already triaged.\n\n"
+            + _fields_guide(schema.tables)
+        ),
+    )
+    @_reports_errors
+    def propose_from_candidate_tool(
+        candidate_id: int,
+        table: str,
+        fields: dict[str, FieldValue],
+        ctx: Context,
+        quotes: dict[str, str] | None = None,
+        rid: str | None = None,
+        reason: str = "",
+    ) -> dict[str, Any]:
+        client = _client(ctx)
+        with opened() as register:
+            made = propose_from_candidate(
+                register,
+                candidate_id,
+                table=table,
+                fields=fields,
+                quotes=quotes,
+                by=_triager(client),
+                rid=rid,
+                reason=reason,
+                proposer_meta=client,
+                origin=SURFACE,
+            )
+        # As `watchbook inbox propose` gives it.
+        return {
+            "proposals": [proposal_json(made.proposal)],
+            "candidate": candidate_json(made.candidate),
+        }
+
+    @server.tool(
+        name="dismiss_candidate",
+        annotations=TRIAGE,
+        description=(
+            "Dismiss a new candidate that isn't worth proposing, saying why in `reason`. It "
+            "stays in the inbox, dismissed. Refused for a candidate already triaged."
+        ),
+    )
+    @_reports_errors
+    def dismiss_candidate_tool(candidate_id: int, reason: str, ctx: Context) -> dict[str, Any]:
+        with opened() as register:
+            dismissed = dismiss_candidate(register, candidate_id, reason, by=_triager(_client(ctx)))
+        return {"candidate": candidate_json(dismissed)}  # as `watchbook inbox dismiss` gives it
+
     def made(ctx: Context, data: dict[str, Any]) -> dict[str, Any]:
         draft = draft_from_json({**data, "proposer_meta": _client(ctx)})
         with opened() as register:
@@ -329,6 +428,11 @@ def _client(ctx: Context) -> dict[str, str]:
     if params is None:
         return {}
     return {"client": params.client_info.name, "client_version": params.client_info.version}
+
+
+def _triager(client: dict[str, str]) -> str:
+    """Who triaged a candidate over MCP: the client, as it named itself on connecting."""
+    return f"mcp:{client['client']}" if client.get("client") else "mcp"
 
 
 def _instructions(project: Project) -> str:

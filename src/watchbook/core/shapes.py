@@ -1,4 +1,4 @@
-"""The JSON shapes of records and proposals that the CLI and MCP give agents.
+"""The JSON shapes of records, proposals and candidates that the CLI and MCP give agents.
 
 They are part of the public CLI contract (docs/cli.md), so a field is added
 here, never renamed or removed.
@@ -11,7 +11,7 @@ from watchbook.core.links import Link
 from watchbook.core.policy import why_not_eligible
 from watchbook.core.proposals import shown_confidence
 from watchbook.core.register import Register
-from watchbook.store import Claim, Proposal, Record
+from watchbook.store import Candidate, Claim, Proposal, Record
 
 
 def when(moment: datetime | None) -> str | None:
@@ -43,6 +43,25 @@ def proposal_json(proposal: Proposal) -> dict[str, Any]:
         "proposer_meta": dict(proposal.proposer_meta),
         "record_version": proposal.record_version,
         "created_at": when(proposal.created_at),
+    }
+
+
+def candidate_json(candidate: Candidate) -> dict[str, Any]:
+    return {
+        "id": candidate.id,
+        "status": candidate.status,
+        "source": candidate.source,
+        "query": candidate.query,
+        "title": candidate.title,
+        "external_ids": dict(candidate.external_ids),
+        "date": candidate.date,
+        "snippet": candidate.snippet,
+        "payload": candidate.payload,
+        "proposal_id": candidate.proposal_id,
+        "reason": candidate.reason,
+        "found_at": when(candidate.found_at),
+        "triaged_by": candidate.triaged_by,
+        "triaged_at": when(candidate.triaged_at),
     }
 
 

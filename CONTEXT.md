@@ -41,7 +41,10 @@ Watchbook is the engine. A project that uses it (an implementation) lives in its
 - **Lint rule:** a style check on text values, such as a banned pattern. (A field's maximum length is a property of the field, not a lint rule.)
 - **History:** the append-only log of every change: who, when, before, after and which proposal. The store writes it with each change, so no record changes without it. The one exception is replacing a seed nobody has built on, which removes the seed event and writes a new one ([ADR 9](docs/adr/0009-replace-an-unused-seed.md)).
 - **Exporter / importer:** a plug-in that writes the register out (for example XLSX) or reads it in.
-- **Store:** where a register's records, history, proposals, reviews, sources, claims and the page text behind them are kept: one SQLite file per register, behind a narrow internal interface. See [docs/store.md](docs/store.md).
+- **Store:** where a register's records, history, proposals, reviews, sources, claims, the page text behind them and the inbox's candidates are kept: one SQLite file per register, behind a narrow internal interface. See [docs/store.md](docs/store.md).
 - **Snapshot:** a deterministic YAML dump of the register's full state (records, claims, proposals and history), so git shows a readable diff and restore can rebuild everything.
 - **Seed import:** the one-off initial import from a spreadsheet into an empty register, logged as a single seed event that is the history of every seeded value until it changes. Seeded values show as "no claim yet" until evidence for them is accepted.
-- **Watch (v0.2):** a configured search over sources for one table. Its results are **candidates**, which wait in the **inbox** for triage.
+- **Source adapter:** code that searches one source, such as a news feed, GitHub or arXiv, and maps each result to a candidate itself. Not a **source**, which is a page cited as evidence. See [docs/sources.md](docs/sources.md).
+- **Candidate:** something a source adapter found, with its title, URL and other IDs, that might belong in the register. Candidates wait in the **inbox**.
+- **Triage:** deciding once what to do with a candidate: propose a record from it, citing its URL, or dismiss it with a reason. Agents may triage, since a candidate isn't part of the register; the proposal is still reviewed by a person ([ADR 17](docs/adr/0017-agents-triage-the-inbox.md)).
+- **Watch (v0.2):** a configured search over sources for one table, run on a schedule. Its results are candidates.
