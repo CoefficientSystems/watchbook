@@ -1,4 +1,4 @@
-"""The MCP server: read and propose tools, and none that decides."""
+"""The MCP server: read, propose and triage tools, and none that decides."""
 
 import asyncio
 import json
@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from typer.testing import CliRunner
 
@@ -66,7 +67,9 @@ def pending(register: Register) -> list[Proposal]:
 # The tools
 
 
-def test_the_server_offers_read_and_propose_tools_and_nothing_else(register: Register) -> None:
+def test_the_server_offers_read_propose_and_triage_tools_and_nothing_else(
+    register: Register,
+) -> None:
     async def use(client: Client[Any]) -> list[str]:
         return [tool.name for tool in await client.list_tools()]
 
@@ -74,11 +77,12 @@ def test_the_server_offers_read_and_propose_tools_and_nothing_else(register: Reg
 
     assert sorted(names) == sorted(TOOLS)
     assert all(
-        name.startswith(("list_", "describe_", "search_", "get_", "propose_")) for name in TOOLS
+        name.startswith(("list_", "describe_", "search_", "get_", "propose_", "dismiss_"))
+        for name in TOOLS
     )
 
 
-def test_read_tools_say_they_only_read_and_propose_tools_that_they_destroy_nothing(
+def test_read_tools_say_they_only_read_and_the_others_that_they_destroy_nothing(
     register: Register,
 ) -> None:
     async def use(client: Client[Any]) -> dict[str, Any]:
@@ -88,7 +92,7 @@ def test_read_tools_say_they_only_read_and_propose_tools_that_they_destroy_nothi
 
     for name, given in annotations.items():
         assert given is not None
-        assert given.read_only_hint is not name.startswith("propose_")
+        assert given.read_only_hint is not name.startswith(("propose_", "dismiss_"))
         assert given.destructive_hint in (None, False)
 
 
@@ -288,13 +292,15 @@ def test_the_propose_tools_take_the_arguments_agreed_and_no_others(register: Reg
         return {
             tool.name: list(tool.input_schema["properties"])
             for tool in await client.list_tools()
-            if tool.name.startswith("propose_")
+            if tool.name.startswith(("propose_", "dismiss_"))
         }
 
     assert with_client(register, use) == {
         "propose_change": ["rid", "field", "value", "evidence", "reason"],
         "propose_record": ["table", "fields", "evidence", "rid", "reason"],
         "propose_retire": ["rid", "reason", "evidence"],
+        "propose_from_candidate": ["candidate_id", "table", "fields", "quotes", "rid", "reason"],
+        "dismiss_candidate": ["candidate_id", "reason"],
     }
 
 
@@ -319,6 +325,100 @@ def test_a_refused_proposal_reports_its_codes_and_stores_nothing(register: Regis
     codes = refused(register, "propose_change", rid="F001", field="summary", value="New words.")
 
     assert codes == ["evidence.missing"]
+    assert pending(register) == []
+
+
+# The inbox
+
+ISC = "https://spdx.org/licenses/ISC.html"
+LICENCE = {"name": "ISC License", "spdx_id": "ISC", "permissive": True}
+QUOTES = {"name": "Full name ISC License", "spdx_id": "Short identifier ISC"}
+
+
+def found(register: Register, title: str = "ISC License", source: str = "fake") -> int:
+    candidate = register.store.add_candidate(
+        source=source, query="permissive licences", title=title, external_ids={"url": ISC}
+    )
+    return candidate.id
+
+
+@pytest.fixture
+def isc(register: Register) -> None:
+    """The ISC licence's page, which the example's recorded pages lack."""
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        body = "<p>Full name ISC License. Short identifier ISC.</p>"
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=body)
+
+    register.transport = httpx.MockTransport(serve)
+
+
+def test_list_candidates_filters_and_limits(register: Register) -> None:
+    first, other = found(register, "One"), found(register, "Two", "other")
+    third = found(register, "Three")
+    register.store.set_candidate_status(third, "dismissed", actor="r", reason="Old.")
+
+    new = call(register, "list_candidates")
+    every = call(register, "list_candidates", status="all", limit=2)
+    by_source = call(register, "list_candidates", source="other")
+
+    assert [c["id"] for c in new["candidates"]] == [first, other]
+    assert new["more"] is False
+    assert [c["id"] for c in every["candidates"]] == [first, other]
+    assert every["more"] is True
+    assert [c["id"] for c in by_source["candidates"]] == [other]
+    assert refused(register, "list_candidates", status="maybe") == ["candidate.invalid"]
+
+
+def test_propose_from_candidate_cites_its_link_and_names_the_client(
+    register: Register, isc: None
+) -> None:
+    candidate = found(register)
+
+    made = call(
+        register,
+        "propose_from_candidate",
+        candidate_id=candidate,
+        table="licences",
+        fields=LICENCE,
+        quotes=QUOTES,
+        reason="A permissive licence the register lacks.",
+    )
+
+    [proposal] = made["proposals"]
+    assert (proposal["kind"], proposal["origin"], proposal["status"]) == (
+        "create",
+        "mcp",
+        "pending",
+    )
+    assert proposal["quote_check"]["result"] == "verified"
+    assert proposal["evidence"]["name"]["url"] == ISC
+    assert proposal["proposer_meta"]["candidate"] == candidate
+    assert proposal["proposer_meta"]["client"] == "fastmcp"
+    assert made["candidate"]["status"] == "proposed"
+    assert made["candidate"]["proposal_id"] == proposal["id"]
+    assert made["candidate"]["triaged_by"] == "mcp:fastmcp"
+
+
+def test_dismiss_candidate_says_why_and_triages_once(register: Register) -> None:
+    candidate = found(register)
+
+    dismissed = call(register, "dismiss_candidate", candidate_id=candidate, reason="Old news.")
+
+    assert dismissed["candidate"]["status"] == "dismissed"
+    assert dismissed["candidate"]["reason"] == "Old news."
+    assert refused(register, "dismiss_candidate", candidate_id=candidate, reason="Again.") == [
+        "candidate.triaged"
+    ]
+    assert refused(
+        register, "propose_from_candidate", candidate_id=candidate, table="licences", fields={}
+    ) == ["candidate.triaged"]
+    assert refused(register, "dismiss_candidate", candidate_id=99, reason="Missing.") == [
+        "candidate.not_found"
+    ]
+    assert refused(register, "dismiss_candidate", candidate_id=found(register), reason=" ") == [
+        "candidate.invalid"
+    ]
     assert pending(register) == []
 
 
