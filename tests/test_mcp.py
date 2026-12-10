@@ -4,7 +4,8 @@ import asyncio
 import json
 import subprocess
 import sys
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,8 @@ from watchbook.cli import app
 from watchbook.core import Draft, propose
 from watchbook.core.register import Register
 from watchbook.mcp import TOOLS, build_server
+from watchbook.sources import Found, SourceAdapter, fill_inbox, load_adapters
+from watchbook.sources import adapters as adapters_module
 from watchbook.store import Proposal
 
 MANIFEST = Path(__file__).parents[1] / "examples" / "frameworks" / "fixtures" / "manifest.json"
@@ -420,6 +423,91 @@ def test_dismiss_candidate_says_why_and_triages_once(register: Register) -> None
         "candidate.invalid"
     ]
     assert pending(register) == []
+
+
+class Licences(SourceAdapter):
+    """A fake adapter: finds two licences the register lacks, and a page that isn't one."""
+
+    id = "licences"
+    url = "https://licences.example"
+
+    def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        yield Found(query=query, title="ISC License", url=ISC, external_ids={"spdx": "ISC"})
+        yield Found(query=query, title="zlib License", url=ZLIB, external_ids={"spdx": "Zlib"})
+        yield Found(query=query, title="Choosing a licence", url="https://licences.example/blog")
+
+
+ZLIB = "https://spdx.org/licenses/Zlib.html"
+PAGES = {
+    ISC: "<p>Full name ISC License. Short identifier ISC.</p>",
+    ZLIB: "<p>Full name zlib License. Short identifier Zlib.</p>",
+}
+
+
+def test_an_agent_triages_what_a_fake_adapter_found(
+    register: Register, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fake adapter fills the inbox, and an agent working through MCP turns two candidates
+    into proposals and dismisses the third. A person still reviews both proposals."""
+
+    class Point:
+        name, value = "licences", "tests:Licences"
+
+        def load(self) -> type[SourceAdapter]:
+            return Licences
+
+    monkeypatch.setattr(adapters_module, "entry_points", lambda *, group: [Point()])
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200, headers={"content-type": "text/html"}, text=PAGES[str(request.url)]
+        )
+
+    register.transport = httpx.MockTransport(serve)
+    adapter = load_adapters()["licences"]()
+    found = fill_inbox(register.store, adapter, "permissive licences", None)
+    records_before = register.store.dump().records
+
+    async def triage(client: Client[Any]) -> list[Any]:
+        async def tool(name: str, arguments: dict[str, Any]) -> Any:
+            return (await client.call_tool(name, arguments)).structured_content
+
+        inbox = await tool("list_candidates", {})
+        isc, zlib, blog = (c["id"] for c in inbox["candidates"])
+        results = []
+        for candidate, name, spdx in ((isc, "ISC License", "ISC"), (zlib, "zlib License", "Zlib")):
+            arguments = {
+                "candidate_id": candidate,
+                "table": "licences",
+                "fields": {"name": name, "spdx_id": spdx, "permissive": True},
+                "quotes": {"name": f"Full name {name}", "spdx_id": f"Short identifier {spdx}"},
+            }
+            results.append(await tool("propose_from_candidate", arguments))
+        dismissal = {"candidate_id": blog, "reason": "A blog post, not a licence."}
+        results.append(await tool("dismiss_candidate", dismissal))
+        results.append(await tool("list_candidates", {}))
+        return results
+
+    first, second, dismissed, left = with_client(register, triage)
+
+    assert [c.title for c in found] == ["ISC License", "zlib License", "Choosing a licence"]
+    made = [first["proposals"][0], second["proposals"][0]]
+    assert [p["kind"] for p in made] == ["create", "create"]
+    assert [p["fields"]["spdx_id"] for p in made] == ["ISC", "Zlib"]
+    assert [p["quote_check"]["result"] for p in made] == ["verified", "verified"]
+    assert [p["proposer_meta"]["candidate"] for p in made] == [c.id for c in found[:2]]
+    assert dismissed["candidate"]["reason"] == "A blog post, not a licence."
+    assert left == {"candidates": [], "more": False}
+    triaged = register.store.list_candidates()
+    assert [(c.status, c.proposal_id) for c in triaged] == [
+        ("proposed", made[0]["id"]),
+        ("proposed", made[1]["id"]),
+        ("dismissed", None),
+    ]
+    assert {c.triaged_by for c in triaged} == {"mcp:fastmcp"}
+    # Both wait for a person: nothing an agent did changed a record.
+    assert [p.id for p in pending(register)] == [p["id"] for p in made]
+    assert register.store.dump().records == records_before
 
 
 # Running it

@@ -24,3 +24,4 @@ The formats these decisions rest on are specified in [docs/formats.md](../format
 | [0014](0014-exporter-plug-ins.md) | Exporter plug-ins: one interface for the built-in workbook and project exporters, names defined once (proposed) |
 | [0015](0015-undoing-a-create-or-a-retire.md) | Undoing a create or a retire: an `unretire` in the store, store format 2, and bulk accept revisited (proposed; supersedes part of ADRs 8 and 10) |
 | [0016](0016-serving-the-review-ui.md) | Serving the review UI locally: loopback by default, Host and cross-site checks, and what `--allow-remote` exposes (proposed) |
+| [0017](0017-agents-triage-the-inbox.md) | Agents triage the inbox: proposing from or dismissing a candidate isn't a change to the register (proposed; supersedes part of ADR 5) |

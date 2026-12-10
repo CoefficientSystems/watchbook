@@ -1,8 +1,10 @@
 """Source adapters: the Found item, filling the inbox, and loading adapters by entry point."""
 
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -191,3 +193,23 @@ def test_an_unusable_entry_point_is_refused(
 
     with pytest.raises(AdapterLoadError, match=f"entry point '{point.name}'.*{problem}"):
         load_adapters()
+
+
+# The guide
+
+
+GUIDE = Path(__file__).parents[1] / "docs" / "sources.md"
+
+
+def test_every_example_in_the_sources_guide_runs() -> None:
+    blocks = re.findall(r"```python\n(.*?)```", GUIDE.read_text(), re.S)
+    assert len(blocks) == 2
+    namespace: dict[str, Any] = {}
+
+    for number, block in enumerate(blocks, start=1):
+        exec(compile(block, f"docs/sources.md, example {number}", "exec"), namespace)
+
+    [candidate] = namespace["added"]
+    assert (candidate.source, candidate.title) == ("releases", "Django 6.0 released")
+    assert namespace["again"] == []
+    namespace["store"].close()
