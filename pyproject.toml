@@ -18,6 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
+    "defusedxml>=0.7.1",
     "httpx>=0.25.0,<1",
     "markdown-it-py>=3.0.0",
     "openpyxl>=3.1.5",
@@ -42,6 +43,11 @@ Issues = "https://github.com/CoefficientSystems/watchbook/issues"
 
 [project.scripts]
 watchbook = "watchbook.cli:app"
+
+# The source adapters Watchbook ships (docs/sources.md); other packages add their own.
+[project.entry-points."watchbook.sources"]
+arxiv = "watchbook.sources.arxiv:Arxiv"
+openalex = "watchbook.sources.openalex:OpenAlex"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.14"]
@@ -74,5 +80,6 @@ dev = [
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "ruff>=0.17.5",
+    "types-defusedxml>=0.7.0.20260504",
     "types-pyyaml>=6.0.12.20261113",
 ]

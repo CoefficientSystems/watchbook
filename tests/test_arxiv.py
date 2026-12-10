@@ -1,0 +1,136 @@
+"""The arXiv adapter, replaying arXiv's recorded answers (tests/fixtures/sources/record.py)."""
+
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
+
+import httpx
+import pytest
+
+from watchbook.sources import SearchFailed
+from watchbook.sources.arxiv import Arxiv
+
+FIXTURES = Path(__file__).parent / "fixtures" / "sources" / "arxiv"
+QUERY = 'ti:"attention is all you need"'
+
+
+def answering(body: bytes, status: int = 200) -> tuple[Arxiv, list[httpx.Request]]:
+    """An adapter whose requests get ``body``, and the requests it made."""
+    asked: list[httpx.Request] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(status, content=body)
+
+    return Arxiv(limit=5, transport=httpx.MockTransport(serve)), asked
+
+
+def recorded(name: str) -> bytes:
+    return (FIXTURES / name).read_bytes()
+
+
+def test_each_entry_is_found_at_its_abs_page_with_its_ids() -> None:
+    adapter, asked = answering(recorded("attention.xml"))
+
+    found = list(adapter.search(QUERY, None))
+
+    assert [f.url for f in found] == [
+        "https://arxiv.org/abs/1706.03762",
+        "https://arxiv.org/abs/2104.04692",
+        "https://arxiv.org/abs/2501.06425",
+        "https://arxiv.org/abs/2501.05730",
+        "https://arxiv.org/abs/2010.13154",
+    ]
+    first = found[0]
+    assert first.title == "Attention Is All You Need"
+    # No version in the ID; arXiv's own DOI when it lists no journal's.
+    assert dict(first.external_ids) == {
+        "arxiv": "1706.03762",
+        "doi": "10.48550/arxiv.1706.03762",
+    }
+    assert first.date == "2017-06-12"
+    assert first.query == QUERY
+    assert first.snippet is not None and first.snippet.startswith("The dominant sequence")
+    assert first.payload["authors"][0] == "Ashish Vaswani"
+    [request] = asked
+    assert request.url.params["search_query"] == QUERY
+    assert request.url.params["max_results"] == "5"
+    assert request.headers["user-agent"].startswith("watchbook/")
+
+
+def test_since_becomes_a_submitted_date_filter_in_utc() -> None:
+    adapter, asked = answering(recorded("attention.xml"))
+    since = datetime(2026, 11, 1, 9, 30, tzinfo=timezone(timedelta(hours=1)))
+
+    list(adapter.search(QUERY, since))
+
+    assert asked[0].url.params["search_query"] == (
+        f"({QUERY}) AND submittedDate:[202611010830 TO 999912312359]"
+    )
+
+
+def test_a_journal_doi_arxiv_lists_is_the_doi_and_old_style_ids_keep_their_archive() -> None:
+    adapter, _ = answering(recorded("journal.xml"))
+
+    found = {f.external_ids["arxiv"]: f for f in adapter.search('ti:"protein folding"', None)}
+
+    chirality, network = found["q-bio/0412001"], found["q-bio/0403034"]
+    assert chirality.url == "https://arxiv.org/abs/q-bio/0412001"
+    assert (
+        chirality.external_ids["doi"] == "10.1088/0953-8984/17/18/013"
+    )  # the journal's, in lower case
+    assert network.external_ids["doi"] == "10.48550/arxiv.q-bio/0403034"  # none listed: arXiv's
+    assert found["hep-lat/9909080"].external_ids["doi"] == "10.1016/s0920-5632(00)91848-6"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "message"),
+    [
+        (429, b"", "arXiv is limiting requests"),
+        (503, b"", "arXiv answered 503"),
+        (200, b"<html>not a feed", "isn't an Atom feed"),
+    ],
+    ids=["rate-limited", "down", "not-a-feed"],
+)
+def test_a_source_that_cant_be_searched_fails_the_search(
+    status: int, body: bytes, message: str
+) -> None:
+    adapter, _ = answering(body, status)
+
+    with pytest.raises(SearchFailed, match=message):
+        list(adapter.search(QUERY, None))
+
+
+def test_a_feed_with_entity_tricks_is_refused() -> None:
+    bomb = (
+        b'<?xml version="1.0"?><!DOCTYPE feed [<!ENTITY a "aaaaaaaaaa">'
+        b'<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+        b'<feed xmlns="http://www.w3.org/2005/Atom"><title>&b;</title></feed>'
+    )
+    adapter, _ = answering(bomb)
+
+    with pytest.raises(SearchFailed, match="isn't an Atom feed"):
+        list(adapter.search(QUERY, None))
+
+
+def test_a_query_arxiv_refuses_fails_the_search() -> None:
+    # arXiv answers a malformed query with a feed holding one entry that describes it.
+    error = (
+        b'<feed xmlns="http://www.w3.org/2005/Atom"><entry>'
+        b"<id>http://arxiv.org/api/errors#incorrect_id_format_for_1234</id>"
+        b"<title>Error</title><summary>incorrect id format for 1234</summary>"
+        b"</entry></feed>"
+    )
+    adapter, _ = answering(error)
+
+    with pytest.raises(SearchFailed, match="arXiv refused the query: incorrect id format"):
+        list(adapter.search("id:1234", None))
+
+
+def test_an_unreachable_arxiv_fails_the_search() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route", request=request)
+
+    adapter = Arxiv(transport=httpx.MockTransport(refuse))
+
+    with pytest.raises(SearchFailed, match="arXiv couldn't be reached"):
+        list(adapter.search(QUERY, datetime(2026, 1, 1, tzinfo=UTC)))
