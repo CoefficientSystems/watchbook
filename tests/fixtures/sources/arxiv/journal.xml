@@ -1,0 +1,228 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/GOzXw8Jvpjem5k/Y0RxuAAEQpAo</id>
+  <title>arXiv Query: search_query=ti:"protein folding" AND cat:q-bio.BM AND submittedDate:"200001010000 TO 200612312359"&amp;id_list=&amp;start=0&amp;max_results=10</title>
+  <updated>2026-12-10T14:18:03Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=ti:%22protein+folding%22+AND+(cat:q-bio.BM+AND+submittedDate:%22200001010000+TO+200612312359%22)&amp;start=0&amp;max_results=10&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:totalResults>39</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0612039v1</id>
+    <title>Effect of finite size on cooperativity and rates of protein folding</title>
+    <updated>2006-12-21T15:14:45Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0612039v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0612039v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  We analyze the dependence of cooperativity of the thermal denaturation transition and folding rates of globular proteins on the number of amino acid residues, $N$, using lattice models with side chains,off-lattice Go models and the available experimental data. A dimensionless measure of cooperativity, $Ω_c$ ($0 &lt; Ω_c &lt; \infty$), scales as $Ω_c \sim N^ζ$. The results of simulations and the analysis of experimental data further confirm the earlier prediction that $ζ$ is universal with $ζ= 1 +γ$, where exponent $γ$ characterizes the susceptibility of a self-avoiding walk. This finding suggests that the structural characteristics in the denaturated state are manifested in the folding cooperativity at the transition temperature. The folding rates $k_F$ for the Go models and a dataset of 69 proteins can be fit using $k_F = k_F^0 \exp(-cN^β)$. Both $β= 1/2$ and 2/3 provide a good fit of the data. We find that $k_F = k_F^0 \exp(-cN^{1/2})$, with the average (over the dataset of proteins) $k_F^0 \approx (0.2μs)^{-1}$ and $c \approx 1.1$, can be used to estimate folding rates to within an order of magnitude in most cases. The minimal models give identical $N$ dependence with $c \approx 1$. The prefactor for off-lattice Go models is nearly four orders of magnitude larger than the experimental value.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-12-21T15:14:45Z</published>
+    <arxiv:comment>17 pages, 3 figures, 2 tables</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <arxiv:journal_ref>J. Phys. Chem. A 110, 671 (2006)</arxiv:journal_ref>
+    <author>
+      <name>Maksim Kouza</name>
+    </author>
+    <author>
+      <name>Mai Suan Li</name>
+    </author>
+    <author>
+      <name>Edward P. O'Brien</name>
+    </author>
+    <author>
+      <name>Chin-Kun Hu</name>
+    </author>
+    <author>
+      <name>D. Thirumalai</name>
+    </author>
+    <arxiv:doi>10.1021/jp053770b</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1021/jp053770b" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0611062v1</id>
+    <title>Cooperativity and the origins of rapid, single-exponential kinetics in protein folding</title>
+    <updated>2006-11-18T19:17:40Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0611062v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0611062v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  The folding of naturally occurring, single domain proteins is usually well-described as a simple, single exponential process lacking significant trapped states. Here we further explore the hypothesis that the smooth energy landscape this implies, and the rapid kinetics it engenders, arises due to the extraordinary thermodynamic cooperativity of protein folding. Studying Miyazawa-Jernigan lattice polymers we find that, even under conditions where the folding energy landscape is relatively optimized (designed sequences folding at their temperature of maximum folding rate), the folding of protein-like heteropolymers is accelerated when their thermodynamic cooperativity enhanced by enhancing the non-additivity of their energy potentials. At lower temperatures, where kinetic traps presumably play a more significant role in defining folding rates, we observe still greater cooperativity-induced acceleration. Consistent with these observations, we find that the folding kinetics of our computational models more closely approximate single-exponential behavior as their cooperativity approaches optimal levels. These observations suggest that the rapid folding of naturally occurring proteins is, at least in part, consequences of their remarkably cooperative folding.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-11-18T19:17:40Z</published>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <arxiv:journal_ref>Protein Science 15, 1608-1618 (2006)</arxiv:journal_ref>
+    <author>
+      <name>P. F. N. Faisca</name>
+    </author>
+    <author>
+      <name>K. W. Plaxco</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0611061v1</id>
+    <title>Nucleation phenomena in protein folding: The modulating role of protein sequence</title>
+    <updated>2006-11-17T20:04:56Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0611061v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0611061v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  For the vast majority of naturally occurring, small, single domain proteins folding is often described as a two-state process that lacks detectable intermediates. This observation has often been rationalized on the basis of a nucleation mechanism for protein folding whose basic premise is the idea that after completion of a specific set of contacts forming the so-called folding nucleus the native state is achieved promptly. Here we propose a methodology to identify folding nuclei in small lattice polymers and apply it to the study of protein molecules with chain length N=48. To investigate the extent to which protein topology is a robust determinant of the nucleation mechanism we compare the nucleation scenario of a native-centric model with that of a sequence specific model sharing the same native fold. To evaluate the impact of the sequence's finner details in the nucleation mechanism we consider the folding of two non- homologous sequences. We conclude that in a sequence-specific model the folding nucleus is, to some extent, formed by the most stable contacts in the protein and that the less stable linkages in the folding nucleus are solely determined by the fold's topology. We have also found that independently of protein sequence the folding nucleus performs the same `topological' function. This unifying feature of the nucleation mechanism results from the residues forming the folding nucleus being distributed along the protein chain in a similar and well-defined manner that is determined by the fold's topological features.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-11-17T20:04:56Z</published>
+    <arxiv:comment>10 Figures. J. Physics: Condensed Matter (to appear)</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <arxiv:journal_ref>J. Physics: Condensed Matter 19 (2007) 285212</arxiv:journal_ref>
+    <author>
+      <name>R. D. M. Travasso</name>
+    </author>
+    <author>
+      <name>P. F. N. Faisca</name>
+    </author>
+    <author>
+      <name>M. M. Telo da Gama</name>
+    </author>
+    <arxiv:doi>10.1088/0953-8984/19/28/285212</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1088/0953-8984/19/28/285212" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0609037v3</id>
+    <title>Comparison of amino acid occurrence and composition for predicting protein folds</title>
+    <updated>2007-05-10T08:00:04Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0609037v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0609037v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Background:Prediction of protein three-dimensional structures from amino acid sequences is a long-standing goal in computational/molecular biology. The successful discrimination of protein folds would help to improve the accuracy of protein 3D structure prediction. Results: In this work, we propose a method based on linear discriminant analysis (LDA) for recognizing proteins belonging to 30 different folds using the occurrence of amino acid residues in a set of 1612 proteins. The present method could discriminate the globular proteins from 30 major folding types with the sensitivity of 37%, which is comparable to or better than other methods in the literature. A web server has been developed for predicting the folding type of the protein from amino acid sequence and it is available at http://granular.com/PROLDA/. Conclusions:Linear discriminant analysis based on amino acid occurrence could successfully recognize protein folds. The present method has several advantages such as, (i) it directly predicts the folding type of a protein without performing pair-wise comparisons, (ii) it can discriminate folds among large number of proteins and (iii) it is very fast to obtain the results. This is a simple method, which can be easily incorporated in any other structure prediction algorithms.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cond-mat.soft" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="nlin.AO" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="q-bio.QM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-09-25T02:14:44Z</published>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Y-h. Taguchi</name>
+    </author>
+    <author>
+      <name>M. Michael Gromiha</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/cond-mat/0606774v1</id>
+    <title>Kinetics of the Wako-Saito-Munoz-Eaton Model of Protein Folding</title>
+    <updated>2006-06-29T15:49:05Z</updated>
+    <link href="https://arxiv.org/abs/cond-mat/0606774v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/cond-mat/0606774v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  We consider a simplified model of protein folding, with binary degrees of freedom, whose equilibrium thermodynamics is exactly solvable. Based on this exact solution, the kinetics is studied in the framework of a local equilibrium approach, for which we prove that (i) the free energy decreases with time, (ii) the exact equilibrium is recovered in the infinite time limit, and (iii) the folding rate is an upper bound of the exact one. The kinetics is compared to the exact one for a small peptide and to Monte Carlo simulations for a longer protein, then rates are studied for a real protein and a model structure.</summary>
+    <category term="cond-mat.stat-mech" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-06-29T15:49:05Z</published>
+    <arxiv:comment>4 pages, 4 figures</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.stat-mech"/>
+    <arxiv:journal_ref>Phys. Rev. Lett. 97, 068106 (2006)</arxiv:journal_ref>
+    <author>
+      <name>Marco Zamparo</name>
+    </author>
+    <author>
+      <name>Alessandro Pelizzola</name>
+    </author>
+    <arxiv:doi>10.1103/PhysRevLett.97.068106</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1103/PhysRevLett.97.068106" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0605048v1</id>
+    <title>Transition States in Protein Folding Kinetics: The Structural Interpretation of Phi-values</title>
+    <updated>2006-05-30T10:04:49Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0605048v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0605048v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Phi-values are experimental measures of the effects of mutations on the folding kinetics of a protein. A central question is which structural information Phi-values contain about the transition state of folding. Traditionally, a Phi-value is interpreted as the 'nativeness' of a mutated residue in the transition state. However, this interpretation is often problematic because it assumes a linear relation between the nativeness of the residue and its free-energy contribution. We present here a better structural interpretation of Phi-values for mutations within a given helix. Our interpretation is based on a simple physical model that distinguishes between secondary and tertiary free-energy contributions of helical residues. From a linear fit of our model to the experimental data, we obtain two structural parameters: the extent of helix formation in the transition state, and the nativeness of tertiary interactions in the transition state. We apply our model to all proteins with well-characterized helices for which more than 10 Phi-values are available: protein A, CI2, and protein L. The model captures nonclassical Phi-values &lt;0 or &gt;1 in these helices, and explains how different mutations at a given site can lead to different Phi-values.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-05-30T10:04:49Z</published>
+    <arxiv:comment>26 pages, 7 figures, 5 tables</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Thomas R. Weikl</name>
+    </author>
+    <author>
+      <name>Ken A. Dill</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0603018v1</id>
+    <title>Protein folding in a force-clamp</title>
+    <updated>2006-03-17T00:07:06Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0603018v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0603018v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Kinetics of folding of a protein held in a force-clamp are compared to an unconstrained folding. The comparison is made within a simple topology-based dynamical model of ubiquitin. We demonstrate that the experimentally observed variations in the end-to-end distance reflect microscopic events during folding. However, the folding scenarios in and out of the force-clamp are distinct.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-03-17T00:07:06Z</published>
+    <arxiv:comment>9 pages, 4 figures, Journal of Chemical Physics (in press)</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Marek Cieplak</name>
+    </author>
+    <author>
+      <name>Piotr Szymczak</name>
+    </author>
+    <arxiv:doi>10.1063/1.2192768</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1063/1.2192768" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0602013v1</id>
+    <title>The evaluation of protein folding rate constant is improved by predicting the folding kinetic order with a SVM-based method</title>
+    <updated>2006-02-13T13:26:00Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0602013v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0602013v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Protein folding is a problem of large interest since it concerns the mechanism by which the genetic information is translated into proteins with well defined three-dimensional (3D) structures and functions. Recently theoretical models have been developed to predict the protein folding rate considering the relationships of the process with tolopological parameters derived from the native (atomic-solved) protein structures. Previous works classified proteins in two different groups exhibiting either a single-exponential or a multi-exponential folding kinetics. It is well known that these two classes of proteins are related to different protein structural features. The increasing number of available experimental kinetic data allows the application to the problem of a machine learning approach, in order to predict the kinetic order of the folding process starting from the experimental data so far collected. This information can be used to improve the prediction of the folding rate. In this work first we describe a support vector machine-based method (SVM-KO) to predict for a given protein the kinetic order of the folding process. Using this method we can classify correctly 78% of the folding mechanisms over a set of 63 experimental data. Secondly we focus on the prediction of the logarithm of the folding rate. This value can be obtained as a linear regression task with a SVM-based method. In this paper we show that linear correlation of the predicted with experimental data can improve when the regression task is computed over two different sets, instead of one, each of them composed by the proteins with a correctly predicted two state or multistate kinetic order.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="q-bio.QM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-02-13T13:26:00Z</published>
+    <arxiv:comment>The paper will be published on WSEAS Transaction on Biology and Biomedicine</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Emidio Capriotti</name>
+    </author>
+    <author>
+      <name>Rita Casadio</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0601044v1</id>
+    <title>Hierarchy of events in protein folding: beyond the Go model</title>
+    <updated>2006-01-26T15:03:24Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0601044v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0601044v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  Simplified Go models, where only native contacts interact favorably, have proven useful to characterize some aspects of the folding of small proteins. The success of these models is limited by the fact that all residues interact in the same way, so that the folding features of a protein are determined only by the geometry of its native conformation. We present an extended version of a C-alpha based Go model where different residues interact with different energies. The model is used to calculate the thermodynamics of three small proteins (Protein G, SrcSH3 and CI2) and the effect of mutations on the wildtype sequence. The model allows to investigate some of the most controversial areas in protein folding such as its earliest stages, a subject which has lately received particular attention. The picture which emerges for the three proteins under study is that of a hierarchical process, where local elementary structures (LES) (not necessarily coincident with elements of secondary structure) are formed at the early stages of the folding and drive the protein, through the transition state and the postcritical folding nucleus (FN), resulting from the docking of the LES, to the native conformation.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-01-26T15:03:24Z</published>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Ludovico Sutto</name>
+    </author>
+    <author>
+      <name>Guido Tiana</name>
+    </author>
+    <author>
+      <name>Ricardo A. Broglia</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/q-bio/0601018v1</id>
+    <title>Protein folding dynamics via quantification of kinematic energy landscape</title>
+    <updated>2006-01-12T07:53:09Z</updated>
+    <link href="https://arxiv.org/abs/q-bio/0601018v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/q-bio/0601018v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>  We study folding dynamics of protein-like sequences on square lattice using physical move set that exhausts all possible conformational changes. By analytically solving the master equation, we follow the time-dependent probabilities of occupancy of all 802,075 conformations of 16-mers over 7-orders of time span. We find that (i) folding rates of these protein-like sequences of same length can differ by 4-orders of magnitude, (ii) folding rates of sequences of the same conformation can differ by a factor of 190, and (iii) parameters of the native structures, designability, and thermodynamic properties are weak predictors of the folding rates, rather, basin analysis of the kinematic energy landscape defined by the moves can provide excellent account of the observed folding rates.</summary>
+    <category term="q-bio.BM" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cond-mat.soft" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cond-mat.stat-mech" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.bio-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="physics.chem-ph" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2006-01-12T07:53:09Z</published>
+    <arxiv:comment>4 pages, 4 figures</arxiv:comment>
+    <arxiv:primary_category term="q-bio.BM"/>
+    <author>
+      <name>Sëma Kachalo</name>
+    </author>
+    <author>
+      <name>Hsiao-Mei Lu</name>
+    </author>
+    <author>
+      <name>Jie Liang</name>
+    </author>
+    <arxiv:doi>10.1103/PhysRevLett.96.058106</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1103/PhysRevLett.96.058106" title="doi"/>
+  </entry>
+</feed>

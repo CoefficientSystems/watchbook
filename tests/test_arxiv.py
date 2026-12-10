@@ -33,27 +33,23 @@ def test_each_entry_is_found_at_its_abs_page_with_its_ids() -> None:
 
     found = list(adapter.search(QUERY, None))
 
-    assert [f.url for f in found] == [
-        "https://arxiv.org/abs/1706.03762",
-        "https://arxiv.org/abs/2104.04692",
-        "https://arxiv.org/abs/2501.06425",
-        "https://arxiv.org/abs/2501.05730",
-        "https://arxiv.org/abs/2010.13154",
-    ]
-    first = found[0]
-    assert first.title == "Attention Is All You Need"
+    assert len(found) == 36
+    days = [f.date or "" for f in found]
+    assert days == sorted(days, reverse=True)  # newest first, as the adapter asks
+    paper = next(f for f in found if f.title == "Attention Is All You Need")
+    assert paper.url == "https://arxiv.org/abs/1706.03762"
     # No version in the ID; arXiv's own DOI when it lists no journal's.
-    assert dict(first.external_ids) == {
-        "arxiv": "1706.03762",
-        "doi": "10.48550/arxiv.1706.03762",
-    }
-    assert first.date == "2017-06-12"
-    assert first.query == QUERY
-    assert first.snippet is not None and first.snippet.startswith("The dominant sequence")
-    assert first.payload["authors"][0] == "Ashish Vaswani"
+    assert dict(paper.external_ids) == {"arxiv": "1706.03762", "doi": "10.48550/arxiv.1706.03762"}
+    assert (paper.date, paper.query) == ("2017-06-12", QUERY)
+    assert paper.snippet is not None and paper.snippet.startswith("The dominant sequence")
+    assert paper.payload["authors"][0] == "Ashish Vaswani"
     [request] = asked
-    assert request.url.params["search_query"] == QUERY
-    assert request.url.params["max_results"] == "5"
+    assert dict(request.url.params) == {
+        "search_query": QUERY,
+        "max_results": "5",
+        "sortBy": "submittedDate",
+        "sortOrder": "descending",
+    }
     assert request.headers["user-agent"].startswith("watchbook/")
 
 
@@ -73,13 +69,28 @@ def test_a_journal_doi_arxiv_lists_is_the_doi_and_old_style_ids_keep_their_archi
 
     found = {f.external_ids["arxiv"]: f for f in adapter.search('ti:"protein folding"', None)}
 
-    chirality, network = found["q-bio/0412001"], found["q-bio/0403034"]
-    assert chirality.url == "https://arxiv.org/abs/q-bio/0412001"
-    assert (
-        chirality.external_ids["doi"] == "10.1088/0953-8984/17/18/013"
-    )  # the journal's, in lower case
-    assert network.external_ids["doi"] == "10.48550/arxiv.q-bio/0403034"  # none listed: arXiv's
-    assert found["hep-lat/9909080"].external_ids["doi"] == "10.1016/s0920-5632(00)91848-6"
+    listed, unlisted = found["q-bio/0611061"], found["q-bio/0611062"]
+    assert listed.url == "https://arxiv.org/abs/q-bio/0611061"
+    assert listed.external_ids["doi"] == "10.1088/0953-8984/19/28/285212"
+    assert unlisted.external_ids["doi"] == "10.48550/arxiv.q-bio/0611062"  # none listed: arXiv's
+    # In lower case, as every source gives it; the payload keeps arXiv's spelling.
+    physics = found["cond-mat/0606774"]
+    assert physics.external_ids["doi"] == "10.1103/physrevlett.97.068106"
+    assert physics.payload["doi"] == "10.1103/PhysRevLett.97.068106"
+
+
+def test_of_several_dois_arxiv_lists_the_first_is_the_doi() -> None:
+    # arXiv's metadata separates several DOIs with spaces.
+    two = recorded("journal.xml").replace(
+        b"<arxiv:doi>10.1021/jp053770b</arxiv:doi>",
+        b"<arxiv:doi>10.1021/jp053770b 10.1021/jp053770c</arxiv:doi>",
+    )
+    adapter, _ = answering(two)
+
+    first = next(iter(adapter.search('ti:"protein folding"', None)))
+
+    assert first.external_ids["doi"] == "10.1021/jp053770b"
+    assert first.payload["doi"] == "10.1021/jp053770b 10.1021/jp053770c"
 
 
 @pytest.mark.parametrize(

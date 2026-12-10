@@ -3,7 +3,7 @@
 One search is one request to arXiv's Atom API. The query is arXiv's own search
 syntax, as in ``ti:"attention is all you need"`` or ``cat:cs.CL AND abs:agents``.
 Each entry becomes a Found item at its ``abs`` page, with its arXiv ID and a
-DOI: the journal's when arXiv lists one, else arXiv's own, ``10.48550/arxiv.``
+DOI: the first journal DOI arXiv lists, else arXiv's own, ``10.48550/arxiv.``
 and the ID.
 """
 
@@ -82,7 +82,10 @@ def _found(query: str, entry: Element) -> Found:
         # arXiv reports a malformed query as a feed with one entry describing it.
         raise SearchFailed(f"arXiv refused the query: {text('atom:summary')}")
     arxiv_id = match["id"]
-    journal_doi = text("arxiv:doi").lower()
+    # A paper can list several DOIs, separated by spaces (arXiv's metadata guide):
+    # the first is the one Found gives, and the payload keeps them all.
+    listed = text("arxiv:doi")
+    journal_doi = listed.split()[0].lower() if listed else ""
     summary = text("atom:summary")
     payload: dict[str, Any] = {
         "id": link,
@@ -95,7 +98,7 @@ def _found(query: str, entry: Element) -> Found:
             for author in entry.findall("atom:author", NS)
         ],
         "categories": [c.get("term") for c in entry.findall("atom:category", NS)],
-        "doi": journal_doi or None,
+        "doi": listed or None,
         "journal_ref": text("arxiv:journal_ref") or None,
         "comment": text("arxiv:comment") or None,
     }
