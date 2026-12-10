@@ -17,8 +17,8 @@ import httpx
 from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import fromstring
 
-from watchbook import __version__
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter
+from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.http import get, open_client
 
 API = "https://export.arxiv.org/api/query"
 NS = {
@@ -31,13 +31,21 @@ SNIPPET = 500
 
 
 class Arxiv(SourceAdapter):
-    """Searches arXiv. ``limit`` caps the results of one search, newest first."""
+    """Searches arXiv. ``limit`` caps the results of one search, newest first; a rate
+    limit shorter than ``max_wait`` seconds is waited out (sources/http.py)."""
 
     id = "arxiv"
     url = "https://export.arxiv.org/api"
 
-    def __init__(self, *, limit: int = 100, transport: httpx.BaseTransport | None = None) -> None:
-        self.limit = limit
+    def __init__(
+        self,
+        *,
+        limit: int = 100,
+        max_wait: float = 60,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.limit = checked_limit(limit)
+        self.max_wait = max_wait
         self.transport = transport
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
@@ -48,14 +56,8 @@ class Arxiv(SourceAdapter):
             "sortBy": "submittedDate",
             "sortOrder": "descending",
         }
-        headers = {"user-agent": f"watchbook/{__version__}"}
-        try:
-            with httpx.Client(transport=self.transport, timeout=60, headers=headers) as client:
-                response = client.get(API, params=params)
-        except httpx.HTTPError as error:
-            raise SearchFailed(f"arXiv couldn't be reached: {error}") from None
-        if response.status_code == 429:
-            raise SearchFailed("arXiv is limiting requests (429); search again in a few minutes")
+        with open_client(self.transport) as client:
+            response = get(client, API, source="arXiv", params=params, max_wait=self.max_wait)
         if response.status_code != 200:
             raise SearchFailed(f"arXiv answered {response.status_code}")
         try:

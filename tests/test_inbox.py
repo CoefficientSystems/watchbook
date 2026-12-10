@@ -216,6 +216,7 @@ def test_inbox_lists_new_candidates_unless_told_otherwise(register: Register) ->
         "external_ids",
         "date",
         "snippet",
+        "licence",
         "payload",
         "proposal_id",
         "reason",

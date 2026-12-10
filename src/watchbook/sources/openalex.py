@@ -14,8 +14,8 @@ from typing import Any
 
 import httpx
 
-from watchbook import __version__
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter
+from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.http import get, open_client
 
 API = "https://api.openalex.org/works"
 PER_PAGE = 100  # OpenAlex's most per page
@@ -24,7 +24,8 @@ _ARXIV = re.compile(r"arxiv\.org/abs/(?P<id>.+?)(?:v\d+)?$")
 
 
 class OpenAlex(SourceAdapter):
-    """Searches OpenAlex, with ``api_key`` if given; ``limit`` caps the results of one search."""
+    """Searches OpenAlex, with ``api_key`` if given. ``limit`` caps the results of one search;
+    a rate limit shorter than ``max_wait`` seconds is waited out (sources/http.py)."""
 
     id = "openalex"
     url = "https://api.openalex.org"
@@ -34,10 +35,12 @@ class OpenAlex(SourceAdapter):
         api_key: str | None = None,
         *,
         limit: int = 100,
+        max_wait: float = 60,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._api_key = (api_key or "").strip() or None
-        self.limit = limit
+        self.limit = checked_limit(limit)
+        self.max_wait = max_wait
         self.transport = transport
 
     def __repr__(self) -> str:
@@ -47,11 +50,10 @@ class OpenAlex(SourceAdapter):
         params = {"search": query, "per_page": str(min(self.limit, PER_PAGE))}
         if since is not None:
             params["filter"] = f"from_publication_date:{since.astimezone(UTC):%Y-%m-%d}"
-        headers = {"user-agent": f"watchbook/{__version__}"}
-        if self._api_key:
-            headers["authorization"] = f"Bearer {self._api_key}"
+        # The key goes in a header, never the URL, so no message or log shows it.
+        headers = {"authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         works: list[Mapping[str, Any]] = []
-        with httpx.Client(transport=self.transport, timeout=60, headers=headers) as client:
+        with open_client(self.transport, headers) as client:
             page = 1
             while len(works) < self.limit:
                 found = self._page(client, {**params, "page": str(page)})
@@ -60,28 +62,30 @@ class OpenAlex(SourceAdapter):
                     break
                 page += 1
         for work in works[: self.limit]:
-            if work.get("title"):  # a work without one can't be shown for triage
-                yield _found(query, work)
+            if not isinstance(work, Mapping):
+                raise SearchFailed("OpenAlex's answer holds something that isn't a work")
+            if not work.get("title"):  # a work without one can't be shown for triage
+                continue
+            try:
+                found = _found(query, work)
+            except (KeyError, TypeError, ValueError) as error:
+                # A work missing its ID, or with a date that isn't a day: nonsense from OpenAlex.
+                which = work.get("id") or "with no ID"
+                raise SearchFailed(
+                    f"OpenAlex gave a work Watchbook can't read ({which}): {error}"
+                ) from None
+            yield found
 
     def _page(self, client: httpx.Client, params: Mapping[str, str]) -> list[Mapping[str, Any]]:
-        try:
-            response = client.get(API, params=params)
-        except httpx.HTTPError as error:
-            raise SearchFailed(
-                f"OpenAlex couldn't be reached: {error}"
-            ) from None  # the key is in a header, not the URL
+        hint = (
+            "" if self._api_key else "; a free API key from openalex.org raises the limit tenfold"
+        )
+        response = get(
+            client, API, source="OpenAlex", params=params, max_wait=self.max_wait, hint=hint
+        )
         if response.status_code in (401, 403):
             refused = "the API key" if self._api_key else "the request without an API key"
             raise SearchFailed(f"OpenAlex refused {refused} ({response.status_code})")
-        if response.status_code == 429:
-            if self._api_key:
-                raise SearchFailed(
-                    "OpenAlex is limiting requests (429): the key's rate or daily budget is spent"
-                )
-            raise SearchFailed(
-                "OpenAlex is limiting requests (429): the rate or daily budget without an API key "
-                "is spent; a free key from openalex.org raises it tenfold"
-            )
         if response.status_code != 200:
             raise SearchFailed(f"OpenAlex answered {response.status_code}")
         try:
@@ -109,6 +113,10 @@ def _found(query: str, work: Mapping[str, Any]) -> Found:
         else landing or work.get("doi") or str(work["id"])
     )
     abstract = _abstract(work.get("abstract_inverted_index"))
+    # OpenAlex's own licence names (cc-by, cc-by-nc), on the version it links or the open one.
+    licence = (work.get("primary_location") or {}).get("license") or (
+        work.get("best_oa_location") or {}
+    ).get("license")
     return Found(
         query=query,
         title=" ".join(str(work["title"]).split()),
@@ -116,6 +124,7 @@ def _found(query: str, work: Mapping[str, Any]) -> Found:
         external_ids=external,
         date=work.get("publication_date"),
         snippet=abstract[:SNIPPET] or None,
+        licence=licence,
         payload=dict(work),
     )
 
