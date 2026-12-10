@@ -63,6 +63,8 @@ def test_each_work_is_found_with_its_ids() -> None:
     ]
     assert first.snippet is not None and first.snippet.startswith("The dominant sequence")
     assert first.payload["id"] == "https://openalex.org/W2626778328"
+    # OpenAlex's own licence names, where it gives one.
+    assert [f.licence for f in found] == [None, None, None, None, "cc-by-nc"]
     [request] = asked
     assert dict(request.url.params) == {"search": QUERY, "per_page": "5", "page": "1"}
 
@@ -96,7 +98,9 @@ def test_without_a_key_it_searches_with_no_authorization(key: str | None) -> Non
 def test_without_a_key_a_spent_budget_suggests_one() -> None:
     adapter = OpenAlex(transport=httpx.MockTransport(lambda request: httpx.Response(429)))
 
-    with pytest.raises(SearchFailed, match="without an API key is spent; a free key"):
+    with pytest.raises(
+        SearchFailed, match=r"limiting requests.*a free API key from openalex\.org raises the limit"
+    ):
         list(adapter.search(QUERY, None))
 
 
@@ -164,6 +168,37 @@ def test_a_source_that_cant_be_searched_fails_the_search(status: int, message: s
         list(adapter.search(QUERY, None))
 
     assert KEY not in str(failed.value)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (
+            {"publication_date": "2026-02-30"},
+            r"can't read \(https://openalex\.org/W2626778328\).*date",
+        ),
+        ({"id": None}, r"can't read \(with no ID\)"),
+    ],
+    ids=["impossible-date", "no-id"],
+)
+def test_a_work_openalex_gives_wrongly_fails_the_search(
+    change: dict[str, Any], message: str
+) -> None:
+    page = recorded()
+    page["results"][0] = {**page["results"][0], **change}
+    if change.get("id", "") is None:
+        del page["results"][0]["id"]
+    adapter, _ = answering(page)
+
+    with pytest.raises(SearchFailed, match=message):
+        list(adapter.search(QUERY, None))
+
+
+def test_an_answer_holding_something_that_isnt_a_work_fails_the_search() -> None:
+    adapter, _ = answering({"results": ["not a work"]})
+
+    with pytest.raises(SearchFailed, match="something that isn't a work"):
+        list(adapter.search(QUERY, None))
 
 
 def test_an_answer_that_isnt_a_list_of_works_fails_the_search() -> None:
