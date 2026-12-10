@@ -20,6 +20,9 @@ from watchbook.sources import (
 )
 from watchbook.sources import adapters as adapters_module
 from watchbook.sources.arxiv import Arxiv
+from watchbook.sources.github import GitHub
+from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
+from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
 from watchbook.store.sql import SqlStore
 
@@ -92,7 +95,13 @@ def test_a_badly_mapped_found_is_refused_as_it_is_made(extra: dict[str, Any], pr
 
 def test_fill_inbox_adds_each_item_as_a_new_candidate(store: SqlStore) -> None:
     adapter = Fake(
-        paper("One", external_ids={"doi": "10.1000/1"}, date="2026-11-02", payload={"n": 1}),
+        paper(
+            "One",
+            external_ids={"doi": "10.1000/1"},
+            date="2026-11-02",
+            licence="CC-BY-4.0",
+            payload={"n": 1},
+        ),
         paper("Two", snippet="The second."),
     )
 
@@ -108,7 +117,8 @@ def test_fill_inbox_adds_each_item_as_a_new_candidate(store: SqlStore) -> None:
         "new",
     )
     assert one.external_ids == {"doi": "10.1000/1", "url": "https://example.org/One"}
-    assert (one.date, one.payload) == ("2026-11-02", {"n": 1})
+    assert (one.date, one.licence, one.payload) == ("2026-11-02", "CC-BY-4.0", {"n": 1})
+    assert two.licence is None
     assert (two.snippet, two.external_ids) == ("The second.", {"url": "https://example.org/Two"})
 
 
@@ -204,7 +214,24 @@ RECORDED = Path(__file__).parent / "fixtures" / "sources"
 
 
 def test_watchbook_registers_its_own_adapters() -> None:
-    assert {"arxiv": Arxiv, "openalex": OpenAlex}.items() <= load_adapters().items()
+    shipped = {
+        "arxiv": Arxiv,
+        "github": GitHub,
+        "huggingface-datasets": HuggingFaceDatasets,
+        "huggingface-models": HuggingFaceModels,
+        "kaggle": Kaggle,
+        "openalex": OpenAlex,
+    }
+    assert shipped.items() <= load_adapters().items()
+
+
+@pytest.mark.parametrize("limit", [0, -5])
+@pytest.mark.parametrize(
+    "adapter", [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex]
+)
+def test_every_adapter_refuses_a_limit_below_one(adapter: type[SourceAdapter], limit: int) -> None:
+    with pytest.raises(ValueError, match=f"limit must be at least 1, not {limit}"):
+        adapter(limit=limit)  # pyright: ignore[reportCallIssue]
 
 
 def test_the_same_paper_from_arxiv_and_openalex_gives_matching_ids() -> None:

@@ -6,7 +6,7 @@ so a schema change needs no migration.
 Changing these tables is different: every change bumps STORE_FORMAT and adds
 an upgrade step in watchbook.store.format (ADR 8). Format 1 was edited in place
 until the first release, 0.1.0a1; format 2 is the first change since (ADR 15),
-and format 3 adds the candidates inbox.
+format 3 adds the candidates inbox, and format 4 a candidate's licence.
 """
 
 from datetime import UTC, datetime
@@ -38,7 +38,7 @@ from watchbook.store.interface import (
     ProposalStatus,
 )
 
-STORE_FORMAT = 3
+STORE_FORMAT = 4
 
 
 def one_of(column: str, values: Any) -> CheckConstraint:
@@ -219,6 +219,7 @@ candidates = Table(
     Column("external_ids", JSON, nullable=False),
     Column("date", String(10)),
     Column("snippet", Text),
+    Column("licence", Text),
     Column("payload", OptionalJSON),
     Column("status", String(16), nullable=False),
     Column("proposal_id", Integer, ForeignKey("proposals.id")),
