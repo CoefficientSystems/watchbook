@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xml:lang="en-US">
+  <id>tag:github.com,2008:https://github.com/pallets/flask/releases</id>
+  <link type="text/html" rel="alternate" href="https://github.com/pallets/flask/releases"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/pallets/flask/releases.atom"/>
+  <title>Release notes from flask</title>
+  <updated>2026-02-19T04:56:48Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/3.1.3</id>
+    <updated>2026-02-19T05:01:30Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/3.1.3"/>
+    <title>3.1.3</title>
+    <content type="html">&lt;p&gt;This is the Flask 3.1.3 security fix release, which fixes a security issue but does not otherwise change behavior and should not result in breaking changes compared to the latest feature release.&lt;/p&gt;
+&lt;p&gt;PyPI: &lt;a href=&quot;https://pypi.org/project/Flask/3.1.3/&quot; rel=&quot;nofollow&quot;&gt;https://pypi.org/project/Flask/3.1.3/&lt;/a&gt;&lt;br&gt;
+Changes: &lt;a href=&quot;https://flask.palletsprojects.com/page/changes/#version-3-1-3&quot; rel=&quot;nofollow&quot;&gt;https://flask.palletsprojects.com/page/changes/#version-3-1-3&lt;/a&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The session is marked as accessed for operations that only access the keys but not the values, such as &lt;code&gt;in&lt;/code&gt; and &lt;code&gt;len&lt;/code&gt;. &lt;a href=&quot;https://github.com/pallets/flask/security/advisories/GHSA-68rp-wp8r-4726&quot;&gt;GHSA-68rp-wp8r-4726&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>github-actions[bot]</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/in/15368?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/3.1.2</id>
+    <updated>2025-08-19T21:10:54Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/3.1.2"/>
+    <title>3.1.2</title>
+    <content type="html">&lt;p&gt;This is the Flask 3.1.2 fix release, which fixes bugs but does not otherwise change behavior and should not result in breaking changes compared to the latest feature release.&lt;/p&gt;
+&lt;p&gt;PyPI: &lt;a href=&quot;https://pypi.org/project/Flask/3.1.2/&quot; rel=&quot;nofollow&quot;&gt;https://pypi.org/project/Flask/3.1.2/&lt;/a&gt;&lt;br&gt;
+Changes: &lt;a href=&quot;https://flask.palletsprojects.com/page/changes/#version-3-1-2&quot; rel=&quot;nofollow&quot;&gt;https://flask.palletsprojects.com/page/changes/#version-3-1-2&lt;/a&gt;&lt;br&gt;
+Milestone: &lt;a href=&quot;https://github.com/pallets/flask/milestone/38?closed=1&quot;&gt;https://github.com/pallets/flask/milestone/38?closed=1&lt;/a&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;code&gt;stream_with_context&lt;/code&gt; does not fail inside async views. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;3233706509&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5774&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5774/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5774&quot;&gt;#5774&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;When using &lt;code&gt;follow_redirects&lt;/code&gt; in the test client, the final state of &lt;code&gt;session&lt;/code&gt; is correct. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;3276294392&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5786&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5786/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5786&quot;&gt;#5786&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Relax type hint for passing bytes IO to &lt;code&gt;send_file&lt;/code&gt;. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;3235106841&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5776&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5776/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5776&quot;&gt;#5776&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>github-actions[bot]</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/in/15368?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/3.1.1</id>
+    <updated>2025-05-13T16:54:02Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/3.1.1"/>
+    <title>3.1.1</title>
+    <content type="html">&lt;p&gt;This is the Flask 3.1.1 fix release, which fixes bugs but does not otherwise change behavior and should not result in breaking changes compared to the latest feature release.&lt;/p&gt;
+&lt;p&gt;PyPI: &lt;a href=&quot;https://pypi.org/project/Flask/3.1.1/&quot; rel=&quot;nofollow&quot;&gt;https://pypi.org/project/Flask/3.1.1/&lt;/a&gt;&lt;br&gt;
+Changes: &lt;a href=&quot;https://flask.palletsprojects.com/en/stable/changes/#version-3-1-1&quot; rel=&quot;nofollow&quot;&gt;https://flask.palletsprojects.com/en/stable/changes/#version-3-1-1&lt;/a&gt;&lt;br&gt;
+Milestone &lt;a href=&quot;https://github.com/pallets/flask/milestone/36?closed=1&quot;&gt;https://github.com/pallets/flask/milestone/36?closed=1&lt;/a&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Fix signing key selection order when key rotation is enabled via &lt;code&gt;SECRET_KEY_FALLBACKS&lt;/code&gt;. &lt;a title=&quot;GHSA-4grg-w6v8-c28g&quot; data-hovercard-type=&quot;advisory&quot; data-hovercard-url=&quot;/advisories/GHSA-4grg-w6v8-c28g/hovercard&quot; href=&quot;https://github.com/advisories/GHSA-4grg-w6v8-c28g&quot;&gt;GHSA-4grg-w6v8-c28g&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Fix type hint for &lt;code&gt;cli_runner.invoke&lt;/code&gt;. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2671983595&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5645&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5645/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5645&quot;&gt;#5645&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;flask --help&lt;/code&gt; loads the app and plugins first to make sure all commands are shown. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2814791757&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5673&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5673/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5673&quot;&gt;#5673&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Mark sans-io base class as being able to handle views that return &lt;code&gt;AsyncIterable&lt;/code&gt;. This is not accurate for Flask, but makes typing easier for Quart. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2756826207&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5659&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/pallets/flask/pull/5659/hovercard&quot; href=&quot;https://github.com/pallets/flask/pull/5659&quot;&gt;#5659&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>github-actions[bot]</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/in/15368?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/3.1.0</id>
+    <updated>2024-11-13T18:29:05Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/3.1.0"/>
+    <title>3.1.0</title>
+    <content type="html">&lt;p&gt;This is the Flask 3.1.0 feature release. A feature release may include new features, remove previously deprecated code, add new deprecations, or introduce potentially breaking changes. We encourage everyone to upgrade, and to use a tool such as &lt;a href=&quot;https://pypi.org/project/pip-tools/&quot; rel=&quot;nofollow&quot;&gt;pip-tools&lt;/a&gt; to pin all dependencies and control upgrades. Test with warnings treated as errors to be able to adapt to deprecation warnings early.&lt;/p&gt;
+&lt;p&gt;PyPI: &lt;a href=&quot;https://pypi.org/project/Flask/3.1.0/&quot; rel=&quot;nofollow&quot;&gt;https://pypi.org/project/Flask/3.1.0/&lt;/a&gt;&lt;br&gt;
+Changes: &lt;a href=&quot;https://flask.palletsprojects.com/en/stable/changes/#version-3-1-0&quot; rel=&quot;nofollow&quot;&gt;https://flask.palletsprojects.com/en/stable/changes/#version-3-1-0&lt;/a&gt;&lt;br&gt;
+Milestone: &lt;a href=&quot;https://github.com/pallets/flask/milestone/33?closed=1&quot;&gt;https://github.com/pallets/flask/milestone/33?closed=1&lt;/a&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Drop support for Python 3.8. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2627669065&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5623&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/pallets/flask/pull/5623/hovercard&quot; href=&quot;https://github.com/pallets/flask/pull/5623&quot;&gt;#5623&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Update minimum dependency versions to latest feature releases. Werkzeug &amp;gt;= 3.1, ItsDangerous &amp;gt;= 2.2, Blinker &amp;gt;= 1.9. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2627737758&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5624&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/pallets/flask/pull/5624/hovercard&quot; href=&quot;https://github.com/pallets/flask/pull/5624&quot;&gt;#5624&lt;/a&gt;, &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2644746030&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5633&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/pallets/flask/pull/5633/hovercard&quot; href=&quot;https://github.com/pallets/flask/pull/5633&quot;&gt;#5633&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Provide a configuration option to control automatic option responses. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2335898924&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5496&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/pallets/flask/pull/5496/hovercard&quot; href=&quot;https://github.com/pallets/flask/pull/5496&quot;&gt;#5496&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;Flask.open_resource&lt;/code&gt;/&lt;code&gt;open_instance_resource&lt;/code&gt; and &lt;code&gt;Blueprint.open_resource&lt;/code&gt; take an &lt;code&gt;encoding&lt;/code&gt; parameter to use when opening in text mode. It defaults to &lt;code&gt;utf-8&lt;/code&gt;. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2364798068&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5504&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5504/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5504&quot;&gt;#5504&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;Request.max_content_length&lt;/code&gt; can be customized per-request instead of only through the &lt;code&gt;MAX_CONTENT_LENGTH&lt;/code&gt; config. Added &lt;code&gt;MAX_FORM_MEMORY_SIZE&lt;/code&gt; and &lt;code&gt;MAX_FORM_PARTS&lt;/code&gt; config. Added documentation about resource limits to the security page. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2627748915&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5625&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5625/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5625&quot;&gt;#5625&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Add support for the &lt;code&gt;Partitioned&lt;/code&gt; cookie attribute (CHIPS), with the &lt;code&gt;SESSION_COOKIE_PARTITIONED&lt;/code&gt; config. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2271964542&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5472&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5472/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5472&quot;&gt;#5472&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;-e path&lt;/code&gt; takes precedence over default &lt;code&gt;.env&lt;/code&gt; and &lt;code&gt;.flaskenv&lt;/code&gt; files. &lt;code&gt;load_dotenv&lt;/code&gt; loads default files in addition to a path unless &lt;code&gt;load_defaults=False&lt;/code&gt; is passed. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2638774385&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5628&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5628/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5628&quot;&gt;#5628&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Support key rotation with the &lt;code&gt;SECRET_KEY_FALLBACKS&lt;/code&gt; config, a list of old secret keys that can still be used for unsigning. Extensions will need to add support. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2614169547&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5621&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5621/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5621&quot;&gt;#5621&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Fix how setting &lt;code&gt;host_matching=True&lt;/code&gt; or &lt;code&gt;subdomain_matching=False&lt;/code&gt; interacts with &lt;code&gt;SERVER_NAME&lt;/code&gt;. Setting &lt;code&gt;SERVER_NAME&lt;/code&gt; no longer restricts requests to only that domain. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2467499893&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5553&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5553/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5553&quot;&gt;#5553&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;Request.trusted_hosts&lt;/code&gt; is checked during routing, and can be set through the &lt;code&gt;TRUSTED_HOSTS&lt;/code&gt; config. &lt;a class=&quot;issue-link js-issue-link&quot; data-error-text=&quot;Failed to load title&quot; data-id=&quot;2653862892&quot; data-permission-text=&quot;Title is private&quot; data-url=&quot;https://github.com/pallets/flask/issues/5636&quot; data-hovercard-type=&quot;issue&quot; data-hovercard-url=&quot;/pallets/flask/issues/5636/hovercard&quot; href=&quot;https://github.com/pallets/flask/issues/5636&quot;&gt;#5636&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>github-actions[bot]</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/in/15368?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/2.3.x</id>
+    <updated>2024-10-24T20:19:15Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/2.3.x"/>
+    <title>2.3.x</title>
+    <content type="html">&lt;p&gt;last 2.3.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/2.2.x</id>
+    <updated>2024-10-24T20:19:02Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/2.2.x"/>
+    <title>2.2.x</title>
+    <content type="html">&lt;p&gt;last 2.2.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/2.1.x</id>
+    <updated>2024-10-24T20:18:49Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/2.1.x"/>
+    <title>2.1.x</title>
+    <content type="html">&lt;p&gt;last 2.1.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/2.0.x</id>
+    <updated>2024-10-24T20:18:41Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/2.0.x"/>
+    <title>2.0.x</title>
+    <content type="html">&lt;p&gt;last 2.0.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/1.1.x</id>
+    <updated>2024-10-24T20:18:19Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/1.1.x"/>
+    <title>1.1.x</title>
+    <content type="html">&lt;p&gt;last 1.1.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/596892/1.0.x</id>
+    <updated>2024-10-24T20:18:11Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/pallets/flask/releases/tag/1.0.x"/>
+    <title>1.0.x</title>
+    <content type="html">&lt;p&gt;last 1.0.x maintenance&lt;/p&gt;</content>
+    <author>
+      <name>davidism</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1242887?s=60&amp;v=4"/>
+  </entry>
+</feed>
