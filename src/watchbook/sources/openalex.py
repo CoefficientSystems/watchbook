@@ -14,7 +14,13 @@ from typing import Any
 
 import httpx
 
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.adapters import (
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    checked_limit,
+    checked_since,
+)
 from watchbook.sources.http import get, open_client
 
 API = "https://api.openalex.org/works"
@@ -46,6 +52,7 @@ class OpenAlex(SourceAdapter):
         return f"OpenAlex(limit={self.limit})"  # never the key
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        checked_since(since)
         params = {"search": query, "per_page": str(min(self.limit, PER_PAGE))}
         if since is not None:
             params["filter"] = f"from_publication_date:{since.astimezone(UTC):%Y-%m-%d}"

@@ -14,7 +14,13 @@ from typing import Any
 
 import httpx
 
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.adapters import (
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    checked_limit,
+    checked_since,
+)
 from watchbook.sources.http import get, open_client
 
 API = "https://www.kaggle.com/api/v1/datasets/list"
@@ -51,6 +57,7 @@ class Kaggle(SourceAdapter):
         return f"Kaggle(limit={self.limit})"  # never the key
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        checked_since(since)
         earliest = f"{since.astimezone(UTC):%Y-%m-%d}" if since is not None else ""
         found: list[Found] = []
         with open_client(self.transport) as client:
