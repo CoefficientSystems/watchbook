@@ -83,6 +83,7 @@ Give each kind of ID one lower-case key, the same in every adapter, so the same 
 | `github` | A GitHub repository, as owner and name | `pallets/flask` | GitHub |
 | `huggingface` | A Hugging Face repository, as its path on the Hub: `datasets/` and its name for a dataset, its name alone for a model | `datasets/rajpurkar/squad_v2`, `openai/whisper-large-v3-turbo` | Hugging Face |
 | `kaggle` | A Kaggle dataset, as owner and name | `heptapod/titanic` | Kaggle |
+| `googlenews` | A Google News story's ID, the last part of its Google link | `CBMiekFVX3lx…` | Google News |
 
 A paper can have more than one DOI: arXiv's own (`10.48550/arxiv.` and its ID) and a journal's or conference's. Each source gives the one it knows best, so the same paper can come with different DOIs; its `arxiv` ID is the same from both.
 
@@ -128,6 +129,8 @@ Each records who triaged the candidate and when. A candidate stays `proposed` wh
 | `github` | GitHub's repositories | A token, optional: any GitHub personal access token, with no scopes needed | 10 searches a minute; a token raises it to 30 |
 | `huggingface-datasets`, `huggingface-models` | The Hugging Face Hub's datasets, or its models | A token, optional: a Hugging Face access token, read access | 500 requests per 5 minutes, shared by every request from one address |
 | `kaggle` | Kaggle's datasets | A user name and API key, optional: from a Kaggle account's settings | Answered without them; Kaggle doesn't say its limits |
+| `googlenews` | Google News | None | Google News doesn't say its limits |
+| `rss` | Any RSS or Atom feed | None | Each feed's own |
 
 Credentials are the user's own, passed to the adapter from wherever they keep secrets, never written into code. Each adapter sends them in a header, never in the URL, and never shows them in a found item, an error message or its `repr`.
 
@@ -152,6 +155,18 @@ Every adapter takes `limit`, the most results one search gives (100 by default; 
 ### Kaggle (`kaggle`)
 
 `Kaggle(username=None, key=None, limit=100, max_wait=60)` searches Kaggle's datasets, with a user name and API key if given, both or neither. The query is Kaggle's dataset search. Results come newest published first, 20 a page, up to `limit`. Kaggle gives only when a dataset was last updated, so that is its date, and a search stops at the first dataset updated before `since`: it finds every dataset published since then, and some older ones updated since. Each dataset is found at its Kaggle page, with its title, its subtitle as the snippet, its licence as Kaggle names it (such as `CC0: Public Domain`; none when Kaggle says `Unknown`), and the ID `kaggle`. Kaggle's pages are built with JavaScript, so the quote check may not read them: a proposal from a Kaggle candidate may need to cite another page.
+
+### RSS and Atom feeds (`rss`)
+
+`Rss(limit=100, max_wait=60)` reads any RSS or Atom feed: the query is the feed's address, as in `https://feeds.bbci.co.uk/news/technology/rss.xml`, so one adapter serves every feed. A search reads the feed once and gives its entries in the feed's order, up to `limit`, leaving out those published before `since`; an entry with no date is kept, and one with no link or title is left out. Each entry is found at its link, without tracking parameters (`utm_*` and a few others, such as `fbclid` and the BBC's `at_medium`), so the same article from two feeds has one URL; with its title, date and summary, and the feed's Creative Commons licence if it names one. A slightly broken feed, such as one with an unescaped `&`, is read anyway; one that isn't a feed at all fails the search.
+
+### Google News (`googlenews`)
+
+`GoogleNews(editions=("GB:en",), slice_days=7, pause_seconds=1, limit=100, max_wait=60)` searches Google News. The query is Google News's own search, as in `deepfake site:bbc.co.uk`. One query gives at most 100 stories, so a search fans out: across `editions`, each a country and language as Google names it (`GB:en`, `US:en`, `BR:pt-419`), or one edition given as a string, and, when `since` is given, across date slices of `slice_days` days from then to today. The same story from two requests is kept once. Stories come newest first, up to `limit`, with the publisher's name ending each title removed. Google refuses a quick burst of searches (429) without saying how long to wait, so the requests are `pause_seconds` apart, and slices are a week long by default: two editions over a week is two to four requests. Its limit is undocumented, and it has refused five requests a second apart, so keep editions and slices few; a topic with more than 100 stories a week needs shorter slices, and more requests.
+
+A story's URL is Google's own link to it, stable and unique per story, and its ID is `googlenews`. Watchbook doesn't decode that link to the publisher's address: decoding means skipping Google's consent page and calling an undocumented endpoint. Opened from the EU, the link shows Google's consent page, not the story, so it is no use as evidence. The snippet names the publisher and its homepage, as in `Full Fact (https://fullfact.org)`: whoever triages finds the story on the publisher's site and cites that page.
+
+Every feed adapter, arXiv's included, reads feeds with feedparser, which never expands an XML entity bomb or reads an external entity.
 
 ## Registering one
 
