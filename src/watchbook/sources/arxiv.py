@@ -34,7 +34,6 @@ class Arxiv(SourceAdapter):
     """Searches arXiv. ``limit`` caps the results of one search, newest first."""
 
     id = "arxiv"
-    url = "https://export.arxiv.org/api"
 
     def __init__(self, *, limit: int = 100, transport: httpx.BaseTransport | None = None) -> None:
         self.limit = limit

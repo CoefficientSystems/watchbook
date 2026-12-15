@@ -27,7 +27,6 @@ class OpenAlex(SourceAdapter):
     """Searches OpenAlex, with ``api_key`` if given; ``limit`` caps the results of one search."""
 
     id = "openalex"
-    url = "https://api.openalex.org"
 
     def __init__(
         self,

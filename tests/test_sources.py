@@ -254,7 +254,7 @@ RECORDED = Path(__file__).parent / "fixtures" / "sources"
 
 
 def test_watchbook_registers_its_own_adapters() -> None:
-    assert {"arxiv": Arxiv, "openalex": OpenAlex}.items() <= load_adapters().items()
+    assert {"arxiv": Arxiv, "openalex": OpenAlex}.items() <= load_adapters().adapters.items()
 
 
 def test_the_same_paper_from_arxiv_and_openalex_gives_matching_ids() -> None:
