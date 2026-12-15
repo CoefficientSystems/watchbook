@@ -148,22 +148,33 @@ def find_adapter(name: str) -> type[SourceAdapter]:
         known = ", ".join(sorted(p.name for p in entry_points(group=GROUP))) or "none"
         raise AdapterLoadError(f"no adapter is called {name!r}; installed: {known}")
     if len(points) > 1:
-        listed = "; ".join(point.value for point in points)
-        raise AdapterLoadError(f"more than one package installs an adapter {name!r}: {listed}")
+        raise AdapterLoadError(_clash(name, points))
     return _loaded(points[0])
 
 
 def load_adapters() -> Loaded:
-    """Every installed adapter, by ID. An entry point that isn't a usable adapter is left
-    out and its problem listed, so one broken package doesn't hide the others."""
+    """Every installed adapter, by ID. An entry point that isn't a usable adapter, or a
+    name more than one package installs, is left out and its problem listed, as
+    ``find_adapter`` refuses it, so one broken package doesn't hide the others."""
+    by_name: dict[str, list[EntryPoint]] = {}
+    for point in entry_points(group=GROUP):
+        by_name.setdefault(point.name, []).append(point)
     adapters: dict[str, type[SourceAdapter]] = {}
     problems: list[str] = []
-    for point in entry_points(group=GROUP):
+    for name, points in by_name.items():
+        if len(points) > 1:
+            problems.append(_clash(name, points))
+            continue
         try:
-            adapters[point.name] = _loaded(point)
+            adapters[name] = _loaded(points[0])
         except AdapterLoadError as error:
             problems.append(str(error))
     return Loaded(adapters, problems)
+
+
+def _clash(name: str, points: list[EntryPoint]) -> str:
+    listed = "; ".join(point.value for point in points)
+    return f"more than one package installs an adapter {name!r}: {listed}"
 
 
 def _loaded(point: EntryPoint) -> type[SourceAdapter]:

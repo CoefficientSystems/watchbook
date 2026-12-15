@@ -388,6 +388,57 @@ def test_inbox_propose_dry_run_stores_nothing_and_says_so(register: Register, is
     assert register.store.list_proposals() == []
 
 
+NOTES = """tables:
+  notes:
+    label: Notes
+    description: Notes that need no evidence.
+    id_pattern: "N{n:03}"
+    name_field: title
+    fields:
+      title:
+        type: text
+        required: true
+        description: The note's title.
+"""
+
+
+def test_inbox_propose_url_without_quotes_is_refused(register: Register) -> None:
+    """On a table whose fields need no evidence, a page to cite with nothing to cite it for
+    would otherwise be dropped without a word."""
+    schema = register.project.root / "schema" / "register.yaml"
+    schema.write_text(schema.read_text().replace("tables:\n", NOTES, 1))
+    candidate = found(register)
+    fields = json.dumps({"title": "A note"})
+
+    for url in ("https://publisher.example/story", "javascript:alert(1)"):
+        result = inbox(
+            register,
+            "propose",
+            str(candidate.id),
+            "--table",
+            "notes",
+            "--fields",
+            fields,
+            "--url",
+            url,
+            "--json",
+        )
+
+        assert result.exit_code == 4, result.output
+        [error] = json.loads(result.stdout)["errors"]
+        assert error["code"] == "evidence.missing"
+        assert "a page to cite was given, but no quotes" in error["message"]
+    assert register.store.get_candidate(candidate.id) == candidate
+    assert register.store.list_proposals() == []
+    # Without --url, the same proposal needs no evidence and is made.
+    made = data(
+        inbox(
+            register, "propose", str(candidate.id), "--table", "notes", "--fields", fields, "--json"
+        )
+    )
+    assert made["proposals"][0]["evidence"] is None
+
+
 def test_inbox_propose_url_cites_another_page(register: Register, isc: None) -> None:
     candidate = register.store.add_candidate(
         source="news",

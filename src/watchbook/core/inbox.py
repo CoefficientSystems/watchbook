@@ -53,6 +53,12 @@ def propose_from_candidate(
     with no ``proposal_id`` or ``triaged_at``.
     """
     candidate = _untriaged(register, candidate_id)
+    if evidence_url is not None and not quotes:
+        # Without a quote there is nothing to cite it for, and dropping it would hide that.
+        message = (
+            "a page to cite was given, but no quotes: give a quote for each field the page supports"
+        )
+        raise Refused.one("evidence.missing", message)
     evidence: dict[str, Evidence] = {}
     if quotes:
         own = candidate.external_ids.get("url")

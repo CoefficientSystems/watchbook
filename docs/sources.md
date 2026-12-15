@@ -117,7 +117,7 @@ An installed package registers its adapters under the `watchbook.sources` entry 
 releases = "my_package.releases:Releases"
 ```
 
-`find_adapter(name)` gives the installed adapter class with that ID, loading no other, so a broken package elsewhere can't stop it. It raises `AdapterLoadError` when no package, or more than one, installs an adapter by that name, or when its entry point fails to load, doesn't name a `SourceAdapter` subclass, or is named other than the adapter's `id`. `load_adapters()` gives every installed adapter that loads, by ID, and lists what is wrong with each one that doesn't, so one broken package doesn't hide the others.
+`find_adapter(name)` gives the installed adapter class with that ID, loading no other, so a broken package elsewhere can't stop it. It raises `AdapterLoadError` when no package, or more than one, installs an adapter by that name, or when its entry point fails to load, doesn't name a `SourceAdapter` subclass, or is named other than the adapter's `id`. `load_adapters()` gives every installed adapter that loads, by ID, and lists what is wrong with each one that doesn't, so one broken package doesn't hide the others. A name that more than one package installs is left out and listed too, as `find_adapter` refuses it.
 
 ## Testing one
 

@@ -231,6 +231,20 @@ def test_an_adapter_nobody_installed_or_two_packages_did_is_refused(
         find_adapter("fake")
 
 
+def test_a_name_two_packages_install_is_left_out_and_listed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """As find_adapter refuses it: neither package's adapter is the one meant."""
+    installed(
+        monkeypatch, Point("fake", Fake), Point("fake", Fake, "elsewhere:Fake"), Point("down", Down)
+    )
+
+    assert load_adapters() == Loaded(
+        {"down": Down},
+        ["more than one package installs an adapter 'fake': somewhere:Adapter; elsewhere:Fake"],
+    )
+
+
 # The guide
 
 
