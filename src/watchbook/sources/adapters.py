@@ -85,6 +85,13 @@ class SourceAdapter(ABC):
         ...
 
 
+def checked_limit(limit: int) -> int:
+    """``limit``, the most results one search gives, refused with ValueError below 1."""
+    if limit < 1:
+        raise ValueError(f"limit must be at least 1, not {limit}")
+    return limit
+
+
 class AdapterLoadError(Exception):
     """An entry point in ``watchbook.sources`` isn't a usable adapter."""
 
