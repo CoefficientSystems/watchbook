@@ -15,7 +15,13 @@ from typing import Any
 
 import httpx
 
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.adapters import (
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    checked_limit,
+    checked_since,
+)
 from watchbook.sources.http import get, open_client
 
 API = "https://api.github.com/search/repositories"
@@ -46,6 +52,7 @@ class GitHub(SourceAdapter):
         return f"GitHub(limit={self.limit})"  # never the token
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        checked_since(since)
         terms = f"{query} created:>={since.astimezone(UTC):%Y-%m-%d}" if since else query
         per_page = min(self.limit, PER_PAGE)
         headers = {

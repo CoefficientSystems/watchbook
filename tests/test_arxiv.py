@@ -98,7 +98,7 @@ def test_of_several_dois_arxiv_lists_the_first_is_the_doi() -> None:
     [
         (429, b"", "arXiv is limiting requests"),
         (503, b"", "arXiv answered 503"),
-        (200, b"<html>not a feed", "isn't an Atom feed"),
+        (200, b"<html>not a feed", "isn't a feed it can read"),
     ],
     ids=["rate-limited", "down", "not-a-feed"],
 )
@@ -111,16 +111,38 @@ def test_a_source_that_cant_be_searched_fails_the_search(
         list(adapter.search(QUERY, None))
 
 
-def test_a_feed_with_entity_tricks_is_refused() -> None:
+def test_an_entity_expansion_bomb_fails_the_search() -> None:
+    # Each entity ten of the one before: a billion characters, if expanded.
+    levels = b"".join(b'<!ENTITY e%d "%s">' % (n, b"&e%d;" % (n - 1) * 10) for n in range(1, 9))
     bomb = (
-        b'<?xml version="1.0"?><!DOCTYPE feed [<!ENTITY a "aaaaaaaaaa">'
-        b'<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
-        b'<feed xmlns="http://www.w3.org/2005/Atom"><title>&b;</title></feed>'
+        b'<?xml version="1.0"?><!DOCTYPE feed [<!ENTITY e0 "aaaaaaaaaa">' + levels + b"]>"
+        b'<feed xmlns="http://www.w3.org/2005/Atom"><title>&e8;</title></feed>'
     )
     adapter, _ = answering(bomb)
 
-    with pytest.raises(SearchFailed, match="isn't an Atom feed"):
+    with pytest.raises(SearchFailed, match="isn't a feed it can read"):
         list(adapter.search(QUERY, None))
+
+
+def test_a_feed_naming_an_external_entity_fails_without_reading_it(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("not for the inbox")
+    feed = (
+        recorded("attention.xml")
+        .replace(
+            b"<feed ",
+            b'<!DOCTYPE feed [<!ENTITY x SYSTEM "file://%s">]><feed ' % str(secret).encode(),
+            1,
+        )
+        .replace(b"<title>Attention Is All You Need</title>", b"<title>Attention &x;</title>", 1)
+    )
+    adapter, _ = answering(feed)
+
+    # feedparser leaves the entity unread, and strict reading refuses what's left.
+    with pytest.raises(SearchFailed, match="isn't a feed it can read") as failed:
+        list(adapter.search(QUERY, None))
+
+    assert "not for the inbox" not in str(failed.value)
 
 
 def test_a_query_arxiv_refuses_fails_the_search() -> None:
