@@ -769,11 +769,17 @@ REFUSED_OTHERWISE = {
     "proposal.stale",
     "review.no_terminal",
     "review.undo",
+    "candidate.not_found",
+    "candidate.triaged",
 }
 
 
 def test_every_refusal_code_has_a_deliberate_exit_code() -> None:
-    families = {c for c in CODES if c.split(".")[0] in ("record", "proposal", "evidence", "review")}
+    families = {
+        c
+        for c in CODES
+        if c.split(".")[0] in ("record", "proposal", "evidence", "review", "candidate")
+    }
 
     assert REFUSED_INPUT <= CODES
     assert not REFUSED_INPUT & REFUSED_OTHERWISE
@@ -876,6 +882,7 @@ def test_help_lists_commands_in_the_order_people_use_them() -> None:
         "propose",
         "evidence",
         "undo",
+        "inbox",
         "review",
         "accept",
         "reject",

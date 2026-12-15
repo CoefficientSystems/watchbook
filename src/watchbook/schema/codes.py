@@ -65,6 +65,9 @@ ErrorCode = Literal[
     "proposal.not_found",
     "proposal.not_pending",
     "proposal.stale",
+    "candidate.invalid",
+    "candidate.not_found",
+    "candidate.triaged",
     "evidence.missing",
     "evidence.quote_short",
     "evidence.recorded",
@@ -100,6 +103,7 @@ CODES: frozenset[str] = frozenset(get_args(ErrorCode))
 REFUSED_INPUT: frozenset[ErrorCode] = frozenset(
     {
         "proposal.invalid",
+        "candidate.invalid",
         "evidence.missing",
         "evidence.quote_short",
         "record.id",

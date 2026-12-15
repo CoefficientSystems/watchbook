@@ -19,10 +19,16 @@ WRITES = {
     "seed_records": {"cli/importer.py"},
     "replace_seed": {"cli/importer.py"},
     # Restore loads a snapshot into an empty store, history and all (ADR 8).
-    # io/exporters.py and schema/project_code.py call importlib.metadata's
-    # EntryPoint.load, not the store's: this check matches names, and neither
-    # holds a store (exporters only ever get a ReadOnlyStore).
-    "load": {"io/snapshot.py", "io/exporters.py", "schema/project_code.py"},
+    # io/exporters.py, schema/project_code.py and sources/adapters.py call
+    # importlib.metadata's EntryPoint.load, not the store's: this check matches
+    # names, and none loads a state into a store (exporters only ever get a
+    # ReadOnlyStore).
+    "load": {
+        "io/snapshot.py",
+        "io/exporters.py",
+        "schema/project_code.py",
+        "sources/adapters.py",
+    },
 }
 
 # Modules an agent reaches: they must never import the people-only decide module.
@@ -30,6 +36,7 @@ AGENT_FACING = [
     "watchbook.core",
     "watchbook.core.proposals",
     "watchbook.core.history",
+    "watchbook.core.inbox",
     "watchbook.core.policy",
     "watchbook.core.undo",
     "watchbook.evidence",

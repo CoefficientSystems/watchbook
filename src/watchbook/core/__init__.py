@@ -1,4 +1,4 @@
-"""Core services: validation, lint, proposals, the quote check, history and the bulk-accept plan.
+"""Core services: validation, lint, proposals, the inbox, history and the bulk-accept plan.
 
 Everything exported here is safe for agent surfaces: it reads, or adds
 proposals. Deciding on proposals (accept, reject, bulk accept) is a person's
@@ -8,6 +8,7 @@ and ``apply_change``, the one record write, in ``watchbook.core.apply`` (ADR 5).
 
 from watchbook.core.filters import check_where, find_records
 from watchbook.core.history import Entry, history
+from watchbook.core.inbox import FromCandidate, dismiss_candidate, propose_from_candidate
 from watchbook.core.links import Link, linking_to
 from watchbook.core.lint import lint_register
 from watchbook.core.policy import Plan, SpotCheckReport, plan, spot_check_report, why_not_eligible
@@ -41,6 +42,7 @@ __all__ = [
     "Draft",
     "Entry",
     "Evidence",
+    "FromCandidate",
     "Link",
     "Plan",
     "Problem",
@@ -52,6 +54,7 @@ __all__ = [
     "Violation",
     "check_value",
     "check_where",
+    "dismiss_candidate",
     "draft_from_json",
     "errors",
     "find_records",
@@ -63,6 +66,7 @@ __all__ = [
     "parse_value",
     "plan",
     "propose",
+    "propose_from_candidate",
     "propose_many",
     "propose_undo",
     "recheck",

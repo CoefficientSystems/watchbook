@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-17
-- Superseded in part by: [ADR 10](0010-reviewing-in-bulk.md), on bulk accept and who sets a proposal's origin
+- Superseded in part by: [ADR 10](0010-reviewing-in-bulk.md), on bulk accept and who sets a proposal's origin; [ADR 17](0017-agents-triage-the-inbox.md) (proposed), on agents triaging the inbox
 
 ## Context
 

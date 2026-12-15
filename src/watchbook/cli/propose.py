@@ -7,6 +7,7 @@ watchbook.core.proposals.
 
 import json
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -136,7 +137,7 @@ def _propose_jsonl(jsonl: Path, *, project: Path, as_json: bool, dry_run: bool) 
         raise Refused.one("proposal.invalid", "the input holds no proposals")
     with open_register(project) as register:
         made = propose_many(register, drafts, origin=SURFACE, dry_run=dry_run)
-    _report(made, as_json, dry_run)
+    report(made, as_json, dry_run)
 
 
 def _read(path: Path) -> str:
@@ -184,13 +185,13 @@ def propose_set(
             field=field,
             value=parsed,
             evidence=_evidence(url, quote, title),
-            confidence=_confidence(confidence),
+            confidence=parse_confidence(confidence),
             reason=reason,
             run=run,
             note=note,
         )
         made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
-    _report([made], as_json, dry_run)
+    report([made], as_json, dry_run)
 
 
 @app.command("create", short_help="Propose a new record.")
@@ -253,13 +254,13 @@ def propose_create(
             rid=rid,
             fields=fields,
             evidence_by_field=by_field or None,
-            confidence=_confidence(confidence),
+            confidence=parse_confidence(confidence),
             reason=reason,
             run=run,
             note=note,
         )
         made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
-    _report([made], as_json, dry_run)
+    report([made], as_json, dry_run)
 
 
 @app.command("retire", short_help="Propose retiring a record.")
@@ -289,13 +290,13 @@ def propose_retire(
             kind="retire",
             rid=rid,
             evidence=_evidence(url, quote, title),
-            confidence=_confidence(confidence),
+            confidence=parse_confidence(confidence),
             reason=reason,
             run=run,
             note=note,
         )
         made = propose(register, draft, origin=SURFACE, dry_run=dry_run)
-    _report([made], as_json, dry_run)
+    report([made], as_json, dry_run)
 
 
 def _evidence(url: str | None, quote: str | None, title: str | None) -> Evidence | None:
@@ -304,19 +305,26 @@ def _evidence(url: str | None, quote: str | None, title: str | None) -> Evidence
     return Evidence(url or "", quote or "", title)
 
 
-def _confidence(value: str | None) -> Confidence | None:
+def parse_confidence(value: str | None) -> Confidence | None:
     if value is not None and value not in CONFIDENCES:
         message = f"--confidence {value!r} isn't high, medium or low"
         raise Refused.one("proposal.invalid", message)
     return value  # pyright: ignore[reportReturnType]
 
 
-def _report(made: list[Proposal], as_json: bool, dry_run: bool = False) -> None:
+def report(
+    made: list[Proposal],
+    as_json: bool,
+    dry_run: bool = False,
+    also: Mapping[str, Any] | None = None,
+) -> None:
+    """Report proposals made, or that a dry run would make. ``also`` adds keys to --json's data."""
     if as_json:
         if dry_run:
-            emit_json({"dry_run": True, "proposals": [dry_run_proposal_json(p) for p in made]})
+            shown = [dry_run_proposal_json(p) for p in made]
+            emit_json({"dry_run": True, "proposals": shown, **(also or {})})
         else:
-            emit_json({"proposals": [proposal_json(p) for p in made]})
+            emit_json({"proposals": [proposal_json(p) for p in made], **(also or {})})
         return
     for proposal in made:
         line = summary_line(proposal)
@@ -407,4 +415,4 @@ def undo(
         made = propose_undo(
             register, proposal_id, by=person(register.project, "undoing"), reason=reason
         )
-    _report([made], as_json)
+    report([made], as_json)

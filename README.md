@@ -104,6 +104,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 | [docs/importing.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/importing.md) | Importing a spreadsheet: step-by-step workflows, a checklist for the workbook, and how to fix a refused import |
 | [docs/store.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/store.md) | The store, for engine developers: opening a register, reading and writing records, transactions, history and errors |
 | [docs/exporters.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/exporters.md) | Exporter plug-ins: writing the register out in your own layout, with a worked example that fills a template |
+| [docs/sources.md](https://github.com/CoefficientSystems/watchbook/blob/main/docs/sources.md) | Source adapters: searching a source for new records, and triaging the inbox it fills |
 | [examples/frameworks/](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/README.md) | A worked example register, also the shared test fixture |
 | [examples/frameworks/DEMO.md](https://github.com/CoefficientSystems/watchbook/blob/main/examples/frameworks/DEMO.md) | The loop end to end: propose with quotes, the quote check, review and export |
 | [ROADMAP.md](https://github.com/CoefficientSystems/watchbook/blob/main/ROADMAP.md) | What's still to come for v0.1, what comes next in v0.2, and later ideas |
@@ -117,7 +118,7 @@ Agents use `propose`, `search`, `get`, `proposals` and `history`, each with `--j
 
 | Path | What it holds |
 |------|---------------|
-| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history and undo; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; and `skills` has the agent skills `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`; and `web` has `watchbook serve`'s app, with a read-only list of pending proposals until the review queue and record browser land |
+| `src/watchbook/` | The package. `schema`, `store`, `cli`, `init` and `evidence` are implemented; `core` has validation, lint, proposals, decisions, the bulk-accept policy, history, undo and triaging the inbox; `io` has the YAML snapshot and the XLSX import and export; `mcp` has the MCP server; `sources` has the source adapter interface and fills the inbox; and `skills` has the agent skills `watchbook-schema`, `watchbook-import`, `watchbook-research`, `watchbook-review` and `watchbook-export`; and `web` has `watchbook serve`'s app, with a read-only list of pending proposals until the review queue and record browser land |
 | `tests/` | The test suite |
 | `examples/frameworks/` | The example register and its recorded source pages |
 | `docs/` | The format spec, the CLI contract, the store guide and the ADRs |
