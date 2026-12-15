@@ -56,6 +56,7 @@ def candidate_json(candidate: Candidate) -> dict[str, Any]:
         "external_ids": dict(candidate.external_ids),
         "date": candidate.date,
         "snippet": candidate.snippet,
+        "licence": candidate.licence,
         "payload": candidate.payload,
         "proposal_id": candidate.proposal_id,
         "reason": candidate.reason,

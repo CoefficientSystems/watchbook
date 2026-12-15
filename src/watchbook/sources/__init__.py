@@ -8,17 +8,21 @@ a page cited as evidence.
 from watchbook.sources.adapters import (
     AdapterLoadError,
     Found,
+    Loaded,
     SearchFailed,
     SourceAdapter,
     fill_inbox,
+    find_adapter,
     load_adapters,
 )
 
 __all__ = [
     "AdapterLoadError",
     "Found",
+    "Loaded",
     "SearchFailed",
     "SourceAdapter",
     "fill_inbox",
+    "find_adapter",
     "load_adapters",
 ]

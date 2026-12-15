@@ -210,7 +210,8 @@ class Candidate:
     ``source`` names the adapter that found it and ``query`` the search that did.
     ``external_ids`` name the item where it came from (``url``, ``doi``,
     ``arxiv``, a repository ID and so on); ``date`` is the item's own date as
-    ``YYYY-MM-DD``, if it has one; ``payload`` is the adapter's raw result.
+    ``YYYY-MM-DD``, if it has one; ``licence`` is its licence as the source
+    names it, if it names one; ``payload`` is the adapter's raw result.
     ``reason`` says why it was dismissed, and ``proposal_id`` names the proposal
     made from it. ``triaged_by`` and ``triaged_at`` record the last status change.
     """
@@ -222,6 +223,7 @@ class Candidate:
     external_ids: Mapping[str, JSON]
     date: str | None
     snippet: str | None
+    licence: str | None
     payload: JSON
     status: CandidateStatus
     proposal_id: int | None
@@ -585,6 +587,7 @@ class Store(StoreReader, Protocol):
         external_ids: Mapping[str, JSON],
         date: str | None = None,
         snippet: str | None = None,
+        licence: str | None = None,
         payload: JSON = None,
     ) -> Candidate:
         """Add a candidate with status new."""

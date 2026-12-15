@@ -26,7 +26,7 @@ from watchbook.cli import app
 from watchbook.core import Draft, propose
 from watchbook.core.register import Register
 from watchbook.mcp import TOOLS, build_server
-from watchbook.sources import Found, SourceAdapter, fill_inbox, load_adapters
+from watchbook.sources import Found, SourceAdapter, fill_inbox, find_adapter
 from watchbook.sources import adapters as adapters_module
 from watchbook.store import Proposal
 
@@ -302,7 +302,15 @@ def test_the_propose_tools_take_the_arguments_agreed_and_no_others(register: Reg
         "propose_change": ["rid", "field", "value", "evidence", "reason"],
         "propose_record": ["table", "fields", "evidence", "rid", "reason"],
         "propose_retire": ["rid", "reason", "evidence"],
-        "propose_from_candidate": ["candidate_id", "table", "fields", "quotes", "rid", "reason"],
+        "propose_from_candidate": [
+            "candidate_id",
+            "table",
+            "fields",
+            "quotes",
+            "evidence_url",
+            "rid",
+            "reason",
+        ],
         "dismiss_candidate": ["candidate_id", "reason"],
     }
 
@@ -403,6 +411,27 @@ def test_propose_from_candidate_cites_its_link_and_names_the_client(
     assert made["candidate"]["triaged_by"] == "mcp:fastmcp"
 
 
+def test_propose_from_candidate_can_cite_the_publishers_page(register: Register, isc: None) -> None:
+    aggregated = register.store.add_candidate(
+        source="news",
+        query="q",
+        title="Via an aggregator",
+        external_ids={"url": "https://agg.example/1"},
+    ).id
+
+    made = call(
+        register,
+        "propose_from_candidate",
+        candidate_id=aggregated,
+        table="licences",
+        fields=LICENCE,
+        quotes=QUOTES,
+        evidence_url=ISC,
+    )
+
+    assert {e["url"] for e in made["proposals"][0]["evidence"].values()} == {ISC}
+
+
 def test_dismiss_candidate_says_why_and_triages_once(register: Register) -> None:
     candidate = found(register)
 
@@ -436,7 +465,6 @@ class Licences(SourceAdapter):
     """A fake adapter: finds two licences the register lacks, and a page that isn't one."""
 
     id = "licences"
-    url = "https://licences.example"
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         yield Found(query=query, title="ISC License", url=ISC, external_ids={"spdx": "ISC"})
@@ -456,7 +484,7 @@ def test_an_agent_triages_what_a_fake_adapter_found(
         def load(self) -> type[SourceAdapter]:
             return Licences
 
-    monkeypatch.setattr(adapters_module, "entry_points", lambda *, group: [Point()])
+    monkeypatch.setattr(adapters_module, "entry_points", lambda *, group, name=None: [Point()])
 
     def serve(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -464,7 +492,7 @@ def test_an_agent_triages_what_a_fake_adapter_found(
         )
 
     register.transport = httpx.MockTransport(serve)
-    adapter = load_adapters()["licences"]()
+    adapter = find_adapter("licences")()
     found = fill_inbox(register.store, adapter, "permissive licences", None)
     records_before = register.store.dump().records
 

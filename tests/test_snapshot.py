@@ -157,6 +157,7 @@ def busy(store: Store) -> Store:
         external_ids={"url": "https://example.org/django-6", "doi": "10.1000/6.0"},
         date="2026-11-01",  # text that looks like a date
         snippet="Line one.\nLine two.",
+        licence="BSD-3-Clause",
         payload={"score": 0.9, "tags": ["release", "true"]},
     )
     store.set_candidate_status(found.id, "proposed", actor="agent", proposal_id=proposal.id)

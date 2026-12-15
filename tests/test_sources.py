@@ -12,9 +12,11 @@ import pytest
 from watchbook.sources import (
     AdapterLoadError,
     Found,
+    Loaded,
     SearchFailed,
     SourceAdapter,
     fill_inbox,
+    find_adapter,
     load_adapters,
 )
 from watchbook.sources import adapters as adapters_module
@@ -27,7 +29,6 @@ class Fake(SourceAdapter):
     """Finds what it was given, and remembers what it was asked."""
 
     id = "fake"
-    url = "https://fake.example"
 
     def __init__(self, *found: Found) -> None:
         self.found = found
@@ -40,7 +41,6 @@ class Fake(SourceAdapter):
 
 class Down(SourceAdapter):
     id = "down"
-    url = "https://down.example"
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         yield paper("One")
@@ -75,6 +75,9 @@ def test_found_keeps_its_url_normalised() -> None:
         ({"external_ids": {"url": "https://example.org/x"}}, "as url, not in external_ids"),
         ({"date": "2026-11"}, "date must be YYYY-MM-DD"),
         ({"date": "2026-02-30"}, "date must be YYYY-MM-DD"),
+        ({"url": ""}, "the evidence needs a url"),
+        ({"url": "javascript:alert(1)"}, "isn't an http:// or https:// URL"),
+        ({"url": "not a url"}, "isn't an http:// or https:// URL"),
     ],
 )
 def test_a_badly_mapped_found_is_refused_as_it_is_made(extra: dict[str, Any], problem: str) -> None:
@@ -89,7 +92,13 @@ def test_a_badly_mapped_found_is_refused_as_it_is_made(extra: dict[str, Any], pr
 
 def test_fill_inbox_adds_each_item_as_a_new_candidate(store: SqlStore) -> None:
     adapter = Fake(
-        paper("One", external_ids={"doi": "10.1000/1"}, date="2026-11-02", payload={"n": 1}),
+        paper(
+            "One",
+            external_ids={"doi": "10.1000/1"},
+            date="2026-11-02",
+            licence="CC-BY-4.0",
+            payload={"n": 1},
+        ),
         paper("Two", snippet="The second."),
     )
 
@@ -105,7 +114,8 @@ def test_fill_inbox_adds_each_item_as_a_new_candidate(store: SqlStore) -> None:
         "new",
     )
     assert one.external_ids == {"doi": "10.1000/1", "url": "https://example.org/One"}
-    assert (one.date, one.payload) == ("2026-11-02", {"n": 1})
+    assert (one.date, one.licence, one.payload) == ("2026-11-02", "CC-BY-4.0", {"n": 1})
+    assert two.licence is None
     assert (two.snippet, two.external_ids) == ("The second.", {"url": "https://example.org/Two"})
 
 
@@ -157,9 +167,9 @@ class Point:
 
 
 def installed(monkeypatch: pytest.MonkeyPatch, *points: Point) -> None:
-    def entry_points(*, group: str) -> list[Point]:
+    def entry_points(*, group: str, name: str | None = None) -> list[Point]:
         assert group == "watchbook.sources"
-        return list(points)
+        return [point for point in points if name is None or point.name == name]
 
     monkeypatch.setattr(adapters_module, "entry_points", entry_points)
 
@@ -167,32 +177,58 @@ def installed(monkeypatch: pytest.MonkeyPatch, *points: Point) -> None:
 def test_load_adapters_gives_each_installed_adapter_by_id(monkeypatch: pytest.MonkeyPatch) -> None:
     installed(monkeypatch, Point("fake", Fake), Point("down", Down))
 
-    assert load_adapters() == {"fake": Fake, "down": Down}
+    assert load_adapters() == Loaded({"fake": Fake, "down": Down}, [])
 
 
-class NoUrl(Fake):
-    id = "no-url"
-    url = ""
+UNUSABLE = [
+    (Point("broken", ImportError("no module named broken")), "can't be loaded: no module named"),
+    (Point("broken", object), "isn't a SourceAdapter subclass"),
+    (Point("broken", Fake()), "isn't a SourceAdapter subclass"),
+    (Point("broken", Fake), "with the ID 'fake'; the entry point must be named"),
+]
+UNUSABLE_IDS = ["fails", "not-an-adapter", "an-instance", "wrong-name"]
 
 
-@pytest.mark.parametrize(
-    ("point", "problem"),
-    [
-        (Point("fake", ImportError("no module named fake")), "can't be loaded: no module named"),
-        (Point("fake", object), "isn't a SourceAdapter subclass"),
-        (Point("fake", Fake()), "isn't a SourceAdapter subclass"),
-        (Point("arxiv", Fake), "with the ID 'fake'; the entry point must be named"),
-        (Point("no-url", NoUrl), "with no url"),
-    ],
-    ids=["fails", "not-an-adapter", "an-instance", "wrong-name", "no-url"],
-)
-def test_an_unusable_entry_point_is_refused(
+@pytest.mark.parametrize(("point", "problem"), UNUSABLE, ids=UNUSABLE_IDS)
+def test_an_unusable_entry_point_is_listed_and_the_others_still_load(
+    monkeypatch: pytest.MonkeyPatch, point: Point, problem: str
+) -> None:
+    installed(monkeypatch, Point("fake", Fake), point)
+
+    loaded = load_adapters()
+
+    assert loaded.adapters == {"fake": Fake}
+    [listed] = loaded.problems
+    assert re.search(f"entry point 'broken'.*{problem}", listed)
+
+
+@pytest.mark.parametrize(("point", "problem"), UNUSABLE, ids=UNUSABLE_IDS)
+def test_finding_an_unusable_adapter_by_name_is_refused(
     monkeypatch: pytest.MonkeyPatch, point: Point, problem: str
 ) -> None:
     installed(monkeypatch, point)
 
-    with pytest.raises(AdapterLoadError, match=f"entry point '{point.name}'.*{problem}"):
-        load_adapters()
+    with pytest.raises(AdapterLoadError, match=f"entry point 'broken'.*{problem}"):
+        find_adapter("broken")
+
+
+def test_an_adapter_is_found_by_name_without_loading_the_others(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installed(monkeypatch, Point("fake", Fake), Point("broken", ImportError("broken")))
+
+    assert find_adapter("fake") is Fake
+
+
+def test_an_adapter_nobody_installed_or_two_packages_did_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    installed(monkeypatch, Point("fake", Fake), Point("fake", Fake, "elsewhere:Fake"))
+
+    with pytest.raises(AdapterLoadError, match="no adapter is called 'arxiv'; installed: fake"):
+        find_adapter("arxiv")
+    with pytest.raises(AdapterLoadError, match="more than one package installs an adapter 'fake'"):
+        find_adapter("fake")
 
 
 # The guide

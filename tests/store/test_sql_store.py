@@ -635,6 +635,7 @@ def test_the_seed_guard_covers_every_table_that_holds_work() -> None:
 
 
 FORMAT_1 = Path(__file__).parents[1] / "fixtures" / "store" / "format-1.sql"
+FORMAT_2 = Path(__file__).parents[1] / "fixtures" / "store" / "format-2.sql"
 
 
 def format_1_store(path: Path, *extra: str) -> None:
@@ -767,6 +768,37 @@ def test_a_store_whose_tables_arent_format_1_is_refused_and_left_alone(
     assert schema_of(path) == before
     with closing(sqlite3.connect(path)) as connection:
         assert connection.execute("SELECT value FROM meta").fetchall() == [("1",)]
+
+
+def test_a_format_2_store_upgrades_to_format_3_keeping_every_row(tmp_path: Path) -> None:
+    old = tmp_path / "old.db"
+    with closing(sqlite3.connect(old)) as connection:
+        connection.executescript(FORMAT_2.read_text())
+        connection.executescript(
+            """
+            INSERT INTO records VALUES (1, 'frameworks', 'F001', '{"name": "Flask"}', 1,
+                '2026-12-01T09:00:00.000000Z', '2026-12-01T09:00:00.000000Z', NULL);
+            INSERT INTO proposals VALUES (1, 'unretire', 'frameworks', 'F001', NULL, 1, NULL,
+                NULL, NULL, 'undo', NULL, NULL, '', NULL, NULL, '{}', '', 'pending',
+                '2026-12-01T10:00:00.000000Z');
+            """
+        )
+        connection.commit()
+    before = rows_of(old)
+
+    store = SqlStore(url_for(old))
+    assert [p.kind for p in store.list_proposals()] == ["unretire"]
+    assert store.list_candidates() == []
+    store.close()
+
+    assert rows_of(old) == {
+        **before,
+        "candidates": [],
+        "meta": [("store_format", str(STORE_FORMAT))],
+    }
+    new = tmp_path / "new.db"
+    SqlStore(url_for(new), create=True).close()
+    assert schema_of(old) == schema_of(new)
 
 
 def test_a_store_that_already_has_a_candidates_table_is_refused_and_left_alone(

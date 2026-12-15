@@ -13,7 +13,7 @@ from watchbook.cli import app
 from watchbook.core import Refused, dismiss_candidate, propose_from_candidate
 from watchbook.core.register import Register
 from watchbook.evidence.recorded import RECORDED_PAGES, recorded_transport
-from watchbook.store import Candidate
+from watchbook.store import Candidate, StoreBusy
 
 runner = CliRunner()
 
@@ -138,6 +138,94 @@ def test_a_candidate_without_a_url_cant_be_cited(register: Register) -> None:
     assert "has no url" in str(refused.value)
 
 
+def test_another_page_can_be_cited_instead_of_the_candidates(register: Register, isc: None) -> None:
+    """A candidate found through an aggregator, citing the publisher's page instead."""
+    candidate = register.store.add_candidate(
+        source="news",
+        query="q",
+        title="ISC License, via an aggregator",
+        external_ids={"url": "https://aggregator.example/story/1"},
+    )
+
+    made = propose_from_candidate(
+        register,
+        candidate.id,
+        table="licences",
+        fields=FIELDS,
+        quotes=QUOTES,
+        evidence_url=ISC,
+        by="agent",
+    )
+
+    # The page cited, with no title: the candidate's title names its own page.
+    assert made.proposal.evidence == {
+        name: {"url": ISC, "quote": quote} for name, quote in QUOTES.items()
+    }
+    assert (made.proposal.quote_check or {})["result"] == "verified"
+    assert made.candidate.status == "proposed"
+
+
+def test_a_candidate_without_a_url_can_cite_another_page(register: Register, isc: None) -> None:
+    candidate = register.store.add_candidate(
+        source="fake", query="q", title="No link", external_ids={"doi": "10.1000/1"}
+    )
+
+    made = propose_from_candidate(
+        register,
+        candidate.id,
+        table="licences",
+        fields=FIELDS,
+        quotes=QUOTES,
+        evidence_url=ISC,
+        by="agent",
+    )
+
+    assert {e["url"] for e in (made.proposal.evidence or {}).values()} == {ISC}
+
+
+def test_an_evidence_url_that_isnt_a_web_page_is_refused(register: Register) -> None:
+    candidate = found(register)
+
+    with pytest.raises(Refused) as refused:
+        propose_from_candidate(
+            register,
+            candidate.id,
+            table="licences",
+            fields=FIELDS,
+            quotes=QUOTES,
+            evidence_url="javascript:alert(1)",
+            by="agent",
+        )
+
+    assert set(codes(refused)) == {"evidence.missing"}
+    assert register.store.get_candidate(candidate.id) == candidate
+
+
+def test_a_busy_store_runs_the_proposal_and_the_triage_again_together(
+    register: Register, isc: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    candidate = found(register)
+    real = register.store.set_candidate_status
+    calls: list[int] = []
+
+    def busy_once(*args: Any, **kwargs: Any) -> Candidate:
+        calls.append(1)
+        if len(calls) == 1:
+            raise StoreBusy("the store is locked")  # rolls the proposal back too
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(register.store, "set_candidate_status", busy_once)
+
+    made = propose_from_candidate(
+        register, candidate.id, table="licences", fields=FIELDS, quotes=QUOTES, by="agent"
+    )
+
+    assert len(calls) == 2
+    assert [p.id for p in register.store.list_proposals()] == [made.proposal.id]
+    stored = register.store.get_candidate(candidate.id)
+    assert stored is not None and stored.proposal_id == made.proposal.id
+
+
 # Dismissing
 
 
@@ -216,6 +304,7 @@ def test_inbox_lists_new_candidates_unless_told_otherwise(register: Register) ->
         "external_ids",
         "date",
         "snippet",
+        "licence",
         "payload",
         "proposal_id",
         "reason",
@@ -297,6 +386,34 @@ def test_inbox_propose_dry_run_stores_nothing_and_says_so(register: Register, is
     assert "is now proposed" not in text.stdout
     assert register.store.get_candidate(candidate.id) == candidate
     assert register.store.list_proposals() == []
+
+
+def test_inbox_propose_url_cites_another_page(register: Register, isc: None) -> None:
+    candidate = register.store.add_candidate(
+        source="news",
+        query="q",
+        title="Via an aggregator",
+        external_ids={"url": "https://agg.example/1"},
+    )
+    quotes = [f"--quote={name}={quote}" for name, quote in QUOTES.items()]
+
+    made = data(
+        inbox(
+            register,
+            "propose",
+            str(candidate.id),
+            "--table",
+            "licences",
+            "--fields",
+            json.dumps(FIELDS),
+            *quotes,
+            "--url",
+            ISC,
+            "--json",
+        )
+    )
+
+    assert {e["url"] for e in made["proposals"][0]["evidence"].values()} == {ISC}
 
 
 @pytest.mark.parametrize(

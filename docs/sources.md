@@ -6,7 +6,7 @@ An adapter isn't a **source** in the store's sense, which is a page cited as evi
 
 ## Writing one
 
-An adapter extends `SourceAdapter`, gives its `id` and the `url` it searches, and implements `search`:
+An adapter extends `SourceAdapter`, gives its `id`, and implements `search`:
 
 ```python
 from collections.abc import Iterator
@@ -19,7 +19,6 @@ class Releases(SourceAdapter):
     """Finds framework releases in a feed (here, a fixed list)."""
 
     id = "releases"
-    url = "https://releases.example"
 
     def __init__(self, token: str | None = None) -> None:
         self.token = token  # settings are the adapter's own arguments
@@ -52,7 +51,6 @@ class Releases(SourceAdapter):
 ```
 
 - `id` names the adapter: candidates record it as their `source`, and it is the name of its entry point (below).
-- `url` is the address the adapter searches.
 - `search(query, since)` gives what the source holds for `query`, new since `since`, an aware time, or with no lower bound when it is `None`. Raise `SearchFailed` when the source can't be searched: it is down, refuses the request or answers with nonsense. Any other exception is a bug in the adapter.
 - Settings such as an API token are the adapter's own `__init__` arguments.
 
@@ -64,13 +62,14 @@ A `Found` is one result, as the adapter maps it:
 |-------|---------------|
 | `query` | The search that found it. |
 | `title` | The item's title. |
-| `url` | The item's own page, which becomes the evidence if it is proposed. It is kept normalised: scheme and host in lower case, no default port, no fragment. |
+| `url` | The item's own page, an `http` or `https` address, which is the evidence if it is proposed and no other page is cited. It is kept normalised: scheme and host in lower case, no default port, no fragment. |
 | `external_ids` | Its other IDs, such as a DOI or a repository's name. Not `url`, which has its own field. |
 | `date` | The item's own date, as `YYYY-MM-DD`, if it has one. |
 | `snippet` | A short extract, for whoever triages it. |
+| `licence` | Its licence as the source names it, if it names one: an SPDX ID (`MIT`, `CC-BY-4.0`) where the source gives one, else the source's own name for it. |
 | `payload` | The source's raw result, as JSON, so nothing the source said is lost. |
 
-A `Found` that breaks these rules (no title or query, a `url` in `external_ids`, a date that isn't a real `YYYY-MM-DD` day) raises `ValueError` as it is made, so a badly mapped result fails in the adapter rather than reaching the inbox.
+A `Found` that breaks these rules (no title or query, a `url` that isn't an `http` or `https` address, a `url` in `external_ids`, a date that isn't a real `YYYY-MM-DD` day) raises `ValueError` as it is made, so a badly mapped result fails in the adapter rather than reaching the inbox.
 
 ### External ID keys
 
@@ -100,10 +99,14 @@ assert again == []  # already in the inbox
 Each new candidate is triaged once, from the command line or over MCP ([cli.md](cli.md)):
 
 - `watchbook inbox` (MCP `list_candidates`) lists the new candidates.
-- `watchbook inbox propose ID --table T --fields JSON --quote FIELD=QUOTE` (MCP `propose_from_candidate`) turns one into a `create` proposal, with the candidate's URL as the evidence for each quoted field, and marks it `proposed`.
+- `watchbook inbox propose ID --table T --fields JSON --quote FIELD=QUOTE` (MCP `propose_from_candidate`) turns one into a `create` proposal, and marks it `proposed`. Each quote cites the candidate's own URL, or the page `--url` (MCP `evidence_url`) names instead: the publisher's page, say, for a candidate found through an aggregator or a redirect link, as research cites the primary source.
 - `watchbook inbox dismiss ID --reason TEXT` (MCP `dismiss_candidate`) dismisses one, saying why.
 
 Each records who triaged the candidate and when. A candidate stays `proposed` whatever happens to its proposal; the status `duplicate` is kept for matching candidates against each other and the register, which is still to come.
+
+## Adapters and the network policy
+
+[ADR 12](adr/0012-fetcher-network-policy.md) keeps the quote check from fetching internal addresses, because the pages it fetches are named by agents. It doesn't apply to an adapter's own requests: an adapter is installed code that asks the source it was written for, at addresses set in its code or its settings. What an adapter finds is different: a candidate's URL comes from outside, so Watchbook only ever fetches it through the quote check, under ADR 12, when a proposal cites it.
 
 ## Registering one
 
@@ -114,7 +117,7 @@ An installed package registers its adapters under the `watchbook.sources` entry 
 releases = "my_package.releases:Releases"
 ```
 
-`load_adapters()` gives every installed adapter class by its ID. It raises `AdapterLoadError` for an entry point that fails to load, doesn't name a `SourceAdapter` subclass, is named other than the adapter's `id`, or whose adapter has no `url`.
+`find_adapter(name)` gives the installed adapter class with that ID, loading no other, so a broken package elsewhere can't stop it. It raises `AdapterLoadError` when no package, or more than one, installs an adapter by that name, or when its entry point fails to load, doesn't name a `SourceAdapter` subclass, or is named other than the adapter's `id`. `load_adapters()` gives every installed adapter that loads, by ID, and lists what is wrong with each one that doesn't, so one broken package doesn't hide the others.
 
 ## Testing one
 

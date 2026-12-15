@@ -169,6 +169,7 @@ _FORMAT_3_CANDIDATES = [
     "external_ids JSON NOT NULL",
     "date VARCHAR(10)",
     "snippet TEXT",
+    "licence TEXT",
     "payload JSON",
     "status VARCHAR(16) NOT NULL",
     "proposal_id INTEGER",
@@ -186,8 +187,8 @@ _FORMAT_3_CANDIDATES = [
 def _to_format_3(connection: Connection) -> None:
     if "candidates" in inspect(connection).get_table_names():
         raise StoreFormatError(
-            "this store says format 2, but it already has a candidates table, which format 2 "
-            f"doesn't make, so it can't be upgraded. {RECREATE}"
+            "this store is older than format 3, but it already has a candidates table, which "
+            f"only format 3 makes, so it can't be upgraded. {RECREATE}"
         )
     # Laid out as a new store's is, so the two stores' definitions match.
     columns = ", \n\t".join(_FORMAT_3_CANDIDATES)

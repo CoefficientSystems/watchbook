@@ -8,7 +8,7 @@ candidate is triaged once: either refuses one that isn't ``new``.
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from watchbook.core.proposals import Draft, Evidence, propose
+from watchbook.core.proposals import Draft, Evidence, _propose_then
 from watchbook.core.refused import Refused
 from watchbook.core.register import Register
 from watchbook.store import Candidate, Proposal, retry_busy
@@ -30,6 +30,7 @@ def propose_from_candidate(
     table: str,
     fields: Mapping[str, JSON],
     quotes: Mapping[str, str] | None = None,
+    evidence_url: str | None = None,
     by: str,
     rid: str | None = None,
     confidence: Confidence | None = None,
@@ -42,9 +43,11 @@ def propose_from_candidate(
 ) -> FromCandidate:
     """Propose a new record from a ``new`` candidate, and mark the candidate ``proposed``.
 
-    The candidate's link is the evidence: each field in ``quotes`` cites the
-    candidate's ``url`` with its quote, and a checkable field needs one, as for
-    any create. ``proposer_meta`` gains ``candidate``, its ID. The proposal and
+    Each field in ``quotes`` cites a page with its quote, and a checkable field
+    needs one, as for any create. The page is the candidate's own ``url``, unless
+    ``evidence_url`` names another: the publisher's page, say, for a candidate
+    found through an aggregator or a redirect link, as research cites the
+    primary source. ``proposer_meta`` gains ``candidate``, its ID. The proposal and
     the triage are stored together or not at all. Raises Refused. With
     ``dry_run``, nothing is kept, and the candidate comes back as it would be,
     with no ``proposal_id`` or ``triaged_at``.
@@ -52,11 +55,17 @@ def propose_from_candidate(
     candidate = _untriaged(register, candidate_id)
     evidence: dict[str, Evidence] = {}
     if quotes:
-        url = candidate.external_ids.get("url")
+        own = candidate.external_ids.get("url")
+        url = evidence_url or own
         if not isinstance(url, str) or not url:
-            message = f"candidate {candidate_id} has no url, so it can't be cited as evidence"
+            message = (
+                f"candidate {candidate_id} has no url, so it can't be cited as evidence: "
+                "give the page to cite"
+            )
             raise Refused.one("evidence.missing", message)
-        evidence = {name: Evidence(url, quote, candidate.title) for name, quote in quotes.items()}
+        # The candidate's title names its own page, not another one cited instead.
+        title = candidate.title if url == own else None
+        evidence = {name: Evidence(url, quote, title) for name, quote in quotes.items()}
     draft = Draft(
         kind="create",
         table=table,
@@ -78,7 +87,7 @@ def propose_from_candidate(
         )
         triaged.append(marked)
 
-    proposal = propose(register, draft, origin=origin, dry_run=dry_run, then=mark)
+    [proposal] = _propose_then(register, [draft], origin=origin, dry_run=dry_run, then=mark)
     shown = triaged[-1]
     if dry_run:
         shown = replace(shown, proposal_id=None, triaged_at=None)

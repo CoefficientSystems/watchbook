@@ -110,8 +110,16 @@ def inbox_propose(
         typer.Option(
             "--quote",
             metavar="FIELD=QUOTE",
-            help="Words copied exactly from the candidate's page, the evidence for one field. "
+            help="Words copied exactly from the page cited, the evidence for one field. "
             "Repeat for each checkable field.",
+        ),
+    ] = None,
+    url: Annotated[
+        str | None,
+        typer.Option(
+            "--url",
+            help="The page the quotes are on, if not the candidate's own: the publisher's, "
+            "say, for a candidate found through an aggregator.",
         ),
     ] = None,
     rid: Annotated[
@@ -127,8 +135,8 @@ def inbox_propose(
 ) -> None:
     """Propose a new record from a new candidate, and mark the candidate proposed.
 
-    The candidate's url is the evidence: each --quote cites it, and a checkable
-    field needs one. With --json, data holds proposals (the one proposal made)
+    Each --quote cites the candidate's url, or the page --url names, and a
+    checkable field needs one. With --json, data holds proposals (the one proposal made)
     and candidate (as triaged); with --dry-run, data has dry_run true, and
     nothing is stored.
     """
@@ -146,6 +154,7 @@ def inbox_propose(
             table=table,
             fields=values,
             quotes=by_field,
+            evidence_url=url,
             by=person(register.project, "triaging"),
             rid=rid,
             confidence=parse_confidence(confidence),

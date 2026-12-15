@@ -337,10 +337,11 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         description=(
             "Propose a new record from a new candidate, for a person to review, and mark the "
             "candidate proposed. `fields` holds the record's values, as JSON (see "
-            "propose_change). The candidate's url is the evidence: `quotes` maps each checkable "
-            "field to words copied exactly from the candidate's page, at least 16 characters; "
-            "Watchbook fetches the page and checks them. Watchbook gives the record the next "
-            "free ID unless `rid` names one. Refused for a candidate already triaged.\n\n"
+            "propose_change). `quotes` maps each checkable field to words copied exactly from the "
+            "page cited, at least 16 characters: the candidate's url, or `evidence_url` when the "
+            "candidate is an aggregator's or redirect link and the publisher's page is the "
+            "primary source. Watchbook fetches the page and checks them. It gives the record "
+            "the next free ID unless `rid` names one. Refused for a candidate already triaged.\n\n"
             + _fields_guide(schema.tables)
         ),
     )
@@ -351,6 +352,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
         fields: dict[str, FieldValue],
         ctx: Context,
         quotes: dict[str, str] | None = None,
+        evidence_url: str | None = None,
         rid: str | None = None,
         reason: str = "",
     ) -> dict[str, Any]:
@@ -362,6 +364,7 @@ def build_server(project: Project, *, transport: httpx.BaseTransport | None = No
                 table=table,
                 fields=fields,
                 quotes=quotes,
+                evidence_url=evidence_url,
                 by=_triager(client),
                 rid=rid,
                 reason=reason,

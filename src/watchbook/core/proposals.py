@@ -215,20 +215,15 @@ def propose(
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
     dry_run: bool = False,
-    then: Callable[[list[Proposal]], None] | None = None,
 ) -> Proposal:
     """Check ``draft``, check its quotes, and store it as a proposal. Raises Refused.
 
     The proposal is ``pending``, or ``already`` when the record already holds
     the value and no evidence came with it (or, for a retire, the record is
     already retired). Pass ``checker`` to share fetches across several calls.
-    With ``dry_run``, every check runs and nothing is kept. ``then`` is as for
-    ``propose_many``.
+    With ``dry_run``, every check runs and nothing is kept.
     """
-    made = propose_many(
-        register, [draft], origin=origin, checker=checker, dry_run=dry_run, then=then
-    )
-    return made[0]
+    return propose_many(register, [draft], origin=origin, checker=checker, dry_run=dry_run)[0]
 
 
 def propose_many(
@@ -238,7 +233,6 @@ def propose_many(
     origin: Origin = "cli",
     checker: QuoteChecker | None = None,
     dry_run: bool = False,
-    then: Callable[[list[Proposal]], None] | None = None,
 ) -> list[Proposal]:
     """Propose every draft, or none. Raises Refused listing every bad draft.
 
@@ -250,10 +244,26 @@ def propose_many(
     nothing is kept, not even page text. Their IDs and creation times were
     never kept and the next proposal may reuse them, so show them with
     ``dry_run_proposal_json``.
+    """
+    return _propose_then(register, drafts, origin=origin, checker=checker, dry_run=dry_run)
 
-    ``then`` runs in the transaction that stores the proposals, after they are
-    stored, for a write that must happen with them or not at all: if it raises,
-    nothing is kept. In a dry run it runs too, and is rolled back with the rest.
+
+def _propose_then(
+    register: Register,
+    drafts: Sequence[Draft],
+    *,
+    origin: Origin,
+    checker: QuoteChecker | None = None,
+    dry_run: bool = False,
+    then: Callable[[list[Proposal]], None] | None = None,
+) -> list[Proposal]:
+    """``propose_many``, running ``then`` in the transaction that stores the proposals.
+
+    ``then`` is for a write that must happen with them or not at all: if it
+    raises, nothing is kept, and it runs again if the transaction is retried. In
+    a dry run it runs too, and is rolled back with the rest. Private, as it lets a
+    caller write anything: only the inbox's triage uses it (core/inbox.py), and
+    what ``watchbook.core`` exports stays safe for agents (ADR 5).
     """
     checked: list[_Checked] = []
     problems: list[Problem] = []

@@ -219,6 +219,7 @@ candidates = Table(
     Column("external_ids", JSON, nullable=False),
     Column("date", String(10)),
     Column("snippet", Text),
+    Column("licence", Text),
     Column("payload", OptionalJSON),
     Column("status", String(16), nullable=False),
     Column("proposal_id", Integer, ForeignKey("proposals.id")),
