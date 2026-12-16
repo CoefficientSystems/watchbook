@@ -19,10 +19,12 @@ from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     checked_limit,
     checked_since,
     mapped,
     paged,
+    required,
 )
 from watchbook.sources.http import Answer, get, open_client, secret
 
@@ -113,7 +115,7 @@ class _HubSearch(SourceAdapter):
         return repositories  # pyright: ignore[reportUnknownVariableType]
 
     def _found(self, query: str, repository: Mapping[str, Any]) -> Found:
-        name = str(repository["id"])
+        name = str(required(repository, "id"))
         path = name if self.kind == "models" else f"{self.kind}/{name}"
         description = " ".join(str(repository.get("description") or "").split())
         return Found(
@@ -139,6 +141,8 @@ def _created(repository: Any) -> str:
 def _licence(repository: Mapping[str, Any]) -> str | None:
     """The licence the repository's tags give, as the Hub names it (``license:mit``)."""
     tags = repository.get("tags") or []
+    if not isinstance(tags, list):
+        raise Unreadable("its 'tags' isn't a list")
     named = [str(t).removeprefix("license:") for t in tags if str(t).startswith("license:")]
     return named[0] if named else None
 

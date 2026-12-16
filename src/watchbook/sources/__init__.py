@@ -14,11 +14,14 @@ from watchbook.sources.adapters import (
     Loaded,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     fill_inbox,
     find_adapter,
     load_adapters,
     mapped,
+    nested,
     paged,
+    required,
 )
 
 __all__ = [
@@ -27,10 +30,13 @@ __all__ = [
     "Loaded",
     "SearchFailed",
     "SourceAdapter",
+    "Unreadable",
     "fill_inbox",
     "find_adapter",
     "ids",
     "load_adapters",
     "mapped",
+    "nested",
     "paged",
+    "required",
 ]

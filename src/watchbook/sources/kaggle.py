@@ -22,6 +22,7 @@ from watchbook.sources.adapters import (
     checked_since,
     mapped,
     paged,
+    required,
 )
 from watchbook.sources.http import Answer, get, open_client, secret
 
@@ -108,7 +109,7 @@ def _updated(dataset: Any) -> str:
 
 
 def _found(query: str, dataset: Mapping[str, Any]) -> Found:
-    ref = str(dataset["ref"])
+    ref = str(required(dataset, "ref"))
     # Kaggle names a licence, or says Unknown when the owner gave none.
     licence = str(dataset.get("licenseName") or "")
     subtitle = " ".join(str(dataset.get("subtitle") or "").split())

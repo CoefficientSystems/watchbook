@@ -22,7 +22,9 @@ from watchbook.sources.adapters import (
     checked_limit,
     checked_since,
     mapped,
+    nested,
     paged,
+    required,
 )
 from watchbook.sources.http import Answer, get, open_client, secret
 
@@ -93,15 +95,15 @@ def _repositories(answer: Answer) -> list[Any]:
 
 
 def _found(query: str, repository: Mapping[str, Any]) -> Found:
-    licence: Mapping[str, Any] = repository.get("license") or {}
+    licence = nested(repository, "license")
     spdx = licence.get("spdx_id")
     # GitHub says NOASSERTION for a licence file it can't identify; its name says "Other".
     named = spdx if spdx and spdx != "NOASSERTION" else licence.get("name")
     description = " ".join(str(repository.get("description") or "").split())
     return Found(
         query=query,
-        title=str(repository["full_name"]),
-        url=str(repository["html_url"]),
+        title=str(required(repository, "full_name")),
+        url=str(required(repository, "html_url")),
         external_ids={"github": str(repository["full_name"])},
         date=str(repository.get("created_at") or "")[:10] or None,
         snippet=description[:SNIPPET] or None,

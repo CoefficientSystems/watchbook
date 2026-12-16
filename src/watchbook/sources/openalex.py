@@ -9,7 +9,7 @@ search pages through the results by page number, up to ``limit``.
 
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
@@ -18,10 +18,13 @@ from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     checked_limit,
     checked_since,
     mapped,
+    nested,
     paged,
+    required,
 )
 from watchbook.sources.http import Answer, get, open_client, secret
 
@@ -97,13 +100,13 @@ def _works(answer: Answer) -> list[Any]:
 def _found(query: str, work: Mapping[str, Any]) -> Found | None:
     if not work.get("title"):
         return None  # nothing to triage
-    ids_given: Mapping[str, Any] = work.get("ids") or {}
-    external: dict[str, str] = {"openalex": str(work["id"]).rsplit("/", 1)[-1]}
+    ids_given = nested(work, "ids")
+    external: dict[str, str] = {"openalex": str(required(work, "id")).rsplit("/", 1)[-1]}
     if doi := work.get("doi"):
         external["doi"] = ids.doi(str(doi))
     if arxiv := ids_given.get("arxiv"):
         external["arxiv"] = ids.arxiv(str(arxiv))
-    landing = (work.get("primary_location") or {}).get("landing_page_url")
+    landing = nested(work, "primary_location").get("landing_page_url")
     # The page a reviewer can read: arXiv's abstract page, the publisher's, the DOI.
     url = (
         f"https://arxiv.org/abs/{external['arxiv']}"
@@ -112,8 +115,8 @@ def _found(query: str, work: Mapping[str, Any]) -> Found | None:
     )
     abstract = _abstract(work.get("abstract_inverted_index"))
     # OpenAlex's own licence names (cc-by, cc-by-nc), on the version it links or the open one.
-    licence = (work.get("primary_location") or {}).get("license") or (
-        work.get("best_oa_location") or {}
+    licence = nested(work, "primary_location").get("license") or nested(
+        work, "best_oa_location"
     ).get("license")
     return Found(
         query=query,
@@ -127,9 +130,15 @@ def _found(query: str, work: Mapping[str, Any]) -> Found | None:
     )
 
 
-def _abstract(inverted: Mapping[str, list[int]] | None) -> str:
+def _abstract(inverted: Any) -> str:
     """The abstract, from the word-to-positions index OpenAlex gives instead of text."""
     if not inverted:
         return ""
-    at = {position: word for word, positions in inverted.items() for position in positions}
+    if not isinstance(inverted, Mapping) or not all(
+        isinstance(positions, list) and all(isinstance(n, int) for n in positions)  # pyright: ignore[reportUnknownVariableType]
+        for positions in inverted.values()  # pyright: ignore[reportUnknownVariableType]
+    ):
+        raise Unreadable("its abstract isn't an index of words to positions")
+    index = cast(Mapping[str, list[int]], inverted)
+    at = {position: str(word) for word, positions in index.items() for position in positions}
     return " ".join(at[n] for n in sorted(at))

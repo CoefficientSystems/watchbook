@@ -132,10 +132,12 @@ def mapped(
     """Each of ``items`` as ``found`` maps it, under one policy for a malformed item.
 
     ``found`` gives None for an item with nothing to triage, no title or no page
-    to cite, and it is left out. Any item ``found`` can't map (one that isn't an
-    object, or has a field missing or of the wrong kind, or a date that isn't a
-    day) fails the search with SearchFailed naming it: the source answered with
-    nonsense, and an item quietly dropped would hide that.
+    to cite, and it is left out. An item that isn't an object, one ``found``
+    raises Unreadable for (a field missing or of the wrong kind), or one whose
+    Found raises ValueError (a date that isn't a day) fails the search with
+    SearchFailed naming it: the source answered with nonsense, and an item
+    quietly dropped would hide that. Any other exception is a bug in the
+    adapter, and is raised as it is.
     """
     for item in items:
         if not isinstance(item, Mapping):
@@ -143,13 +145,34 @@ def mapped(
             raise SearchFailed(f"{source} gave something that isn't an item (a {kind})")
         try:
             result = found(cast(Mapping[str, Any], item))
-        except (KeyError, TypeError, ValueError, AttributeError) as error:
-            problem = f"it has no {error.args[0]!r}" if isinstance(error, KeyError) else error
+        except (Unreadable, ValueError) as error:
             raise SearchFailed(
-                f"{source} gave an item Watchbook can't read ({_named(item)}): {problem}"
+                f"{source} gave an item Watchbook can't read ({_named(item)}): {error}"
             ) from None
         if result is not None:
             yield result
+
+
+class Unreadable(Exception):
+    """An item a source gave isn't the shape its adapter reads: a field is missing
+    or of the wrong kind. Raised while ``mapped`` maps it, it fails the search."""
+
+
+def required(item: Mapping[str, Any], key: str) -> Any:
+    """The item's ``key``, refused with Unreadable when it is missing or null."""
+    value = item.get(key)
+    if value is None:
+        raise Unreadable(f"it has no {key!r}")
+    return value
+
+
+def nested(item: Mapping[str, Any], key: str) -> Mapping[str, Any]:
+    """The object the item holds under ``key``, empty when there is none; refused with
+    Unreadable when it is something else."""
+    value = item.get(key) or {}
+    if not isinstance(value, Mapping):
+        raise Unreadable(f"its {key!r} isn't an object")
+    return cast(Mapping[str, Any], value)
 
 
 def _named(item: Mapping[Any, Any]) -> str:

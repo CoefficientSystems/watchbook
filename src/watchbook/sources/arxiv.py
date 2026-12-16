@@ -19,6 +19,7 @@ from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     checked_limit,
     checked_since,
     mapped,
@@ -83,7 +84,7 @@ def _found(query: str, entry: Mapping[str, Any]) -> Found | None:
         # arXiv reports a malformed query as a feed with one entry describing it.
         raise SearchFailed(f"arXiv refused the query: {field('summary')}")
     if not _ABS.match(link):
-        raise ValueError(f"its ID isn't an abstract page: {link!r}")
+        raise Unreadable(f"its ID isn't an abstract page: {link!r}")
     if not field("title"):
         return None  # nothing to triage
     arxiv_id = ids.arxiv(link)

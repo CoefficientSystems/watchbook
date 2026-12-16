@@ -15,7 +15,7 @@ The answers are copies of what each source published, kept so tests can run offl
 | Folder | Source | Terms |
 |--------|--------|-------|
 | `arxiv/` | arXiv's API | arXiv makes the descriptive metadata of its papers, abstracts included, available under the [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) public domain declaration ([Terms of Use for arXiv APIs](https://info.arxiv.org/help/api/tou.html)). Thank you to arXiv for use of its open access interoperability. |
-| `openalex/` | OpenAlex's API | OpenAlex publishes its data under [CC0](https://help.openalex.org/data/licenses/). Its abstracts are its authors' text, which reaches OpenAlex from publishers, mostly through Crossref, so the authors' and publishers' rights in that text may still apply. |
+| `openalex/` | OpenAlex's API | OpenAlex publishes its data under [CC0](https://help.openalex.org/data/licenses/). Its abstracts are their authors' text, and its licence page doesn't say whether CC0 covers them, so the authors' and publishers' rights in that text may still apply. |
 | `github/` | GitHub's search API | Repository details under [GitHub's Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service); each description is its repository owner's. |
 | `huggingface/` | The Hugging Face Hub's API | Repository details under [Hugging Face's terms](https://huggingface.co/terms-of-service); each description and tag is its repository owner's. |
 | `kaggle/` | Kaggle's API | Dataset details under [Kaggle's terms](https://www.kaggle.com/terms); each title and subtitle is its dataset owner's. |
