@@ -14,19 +14,23 @@ from typing import Any
 
 import httpx
 
+from watchbook.sources import ids
 from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
     checked_limit,
     checked_since,
+    mapped,
 )
 from watchbook.sources.feeds import entries, read, text
 from watchbook.sources.http import get, open_client
 
 API = "https://export.arxiv.org/api/query"
-# An ID after /abs/, old style (hep-th/9901001) or new (1706.03762), and its version.
-_ID = re.compile(r"/abs/(?P<id>.+?)(?:v\d+)?$")
+# arXiv's date filter needs an upper bound; this one means none.
+NO_UPPER_BOUND = "999912312359"
+# An abstract page's address, as each entry's ID gives it.
+_ABS = re.compile(r"^https?://arxiv\.org/abs/.+")
 SNIPPET = 500
 
 
@@ -49,7 +53,9 @@ class Arxiv(SourceAdapter):
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         checked_since(since)
-        terms = f"({query}) AND submittedDate:[{_stamp(since)} TO 999912312359]" if since else query
+        terms = (
+            f"({query}) AND submittedDate:[{_stamp(since)} TO {NO_UPPER_BOUND}]" if since else query
+        )
         params = {
             "search_query": terms,
             "max_results": str(self.limit),
@@ -57,12 +63,10 @@ class Arxiv(SourceAdapter):
             "sortOrder": "descending",
         }
         with open_client(self.transport) as client:
-            response = get(client, API, source="arXiv", params=params, max_wait=self.max_wait)
-        if response.status_code != 200:
-            raise SearchFailed(f"arXiv answered {response.status_code}")
+            answer = get(client, API, source="arXiv", params=params, max_wait=self.max_wait)
         # arXiv always answers with a valid feed, so one read loosely is refused.
-        for entry in entries(read(response.content, source="arXiv", strict=True)):
-            yield _found(query, entry)
+        feed = entries(read(answer.content, source="arXiv", strict=True))
+        yield from mapped("arXiv", feed, lambda entry: _found(query, entry))
 
 
 def _stamp(since: datetime) -> str:
@@ -70,20 +74,23 @@ def _stamp(since: datetime) -> str:
     return since.astimezone(UTC).strftime("%Y%m%d%H%M")
 
 
-def _found(query: str, entry: Mapping[str, Any]) -> Found:
+def _found(query: str, entry: Mapping[str, Any]) -> Found | None:
     def field(name: str) -> str:
         return text(entry.get(name))
 
     link = field("id")
-    match = _ID.search(link)
-    if match is None or "/api/errors" in link:
+    if "arxiv.org/api/errors" in link:
         # arXiv reports a malformed query as a feed with one entry describing it.
         raise SearchFailed(f"arXiv refused the query: {field('summary')}")
-    arxiv_id = match["id"]
+    if not _ABS.match(link):
+        raise ValueError(f"its ID isn't an abstract page: {link!r}")
+    if not field("title"):
+        return None  # nothing to triage
+    arxiv_id = ids.arxiv(link)
     # A paper can list several DOIs, separated by spaces (arXiv's metadata guide):
     # the first is the one Found gives, and the payload keeps them all.
     listed = field("arxiv_doi")
-    journal_doi = listed.split()[0].lower() if listed else ""
+    journal_doi = ids.doi(listed.split()[0]) if listed else ""
     summary = field("summary")
     payload: dict[str, Any] = {
         "id": link,

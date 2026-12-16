@@ -8,11 +8,11 @@ by their ``id``. How to write one: docs/sources.md.
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from importlib.metadata import EntryPoint, entry_points
-from typing import ClassVar, NamedTuple
+from typing import Any, ClassVar, NamedTuple, cast
 
 from watchbook.evidence import normalise_url, url_problem
 from watchbook.store import Candidate, Store
@@ -96,6 +96,69 @@ def checked_limit(limit: int) -> int:
     if limit < 1:
         raise ValueError(f"limit must be at least 1, not {limit}")
     return limit
+
+
+def paged[T](
+    page: Callable[[int], Sequence[T]],
+    *,
+    limit: int,
+    per_page: int,
+    past: Callable[[T], bool] | None = None,
+) -> list[T]:
+    """Up to ``limit`` items, from ``page`` asked for page 1, 2 and so on.
+
+    A page shorter than ``per_page`` is the last. With ``past``, the source gives
+    newest first, and paging stops at the first item ``past`` says is too old.
+    """
+    items: list[T] = []
+    number = 1
+    while len(items) < limit:
+        got = page(number)
+        for item in got:
+            if past is not None and past(item):
+                return items[:limit]
+            items.append(item)
+        if len(got) < per_page:
+            break
+        number += 1
+    return items[:limit]
+
+
+def mapped(
+    source: str,
+    items: Iterable[object],
+    found: Callable[[Mapping[str, Any]], Found | None],
+) -> Iterator[Found]:
+    """Each of ``items`` as ``found`` maps it, under one policy for a malformed item.
+
+    ``found`` gives None for an item with nothing to triage, no title or no page
+    to cite, and it is left out. Any item ``found`` can't map (one that isn't an
+    object, or has a field missing or of the wrong kind, or a date that isn't a
+    day) fails the search with SearchFailed naming it: the source answered with
+    nonsense, and an item quietly dropped would hide that.
+    """
+    for item in items:
+        if not isinstance(item, Mapping):
+            kind = type(item).__name__
+            raise SearchFailed(f"{source} gave something that isn't an item (a {kind})")
+        try:
+            result = found(cast(Mapping[str, Any], item))
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            problem = f"it has no {error.args[0]!r}" if isinstance(error, KeyError) else error
+            raise SearchFailed(
+                f"{source} gave an item Watchbook can't read ({_named(item)}): {problem}"
+            ) from None
+        if result is not None:
+            yield result
+
+
+def _named(item: Mapping[Any, Any]) -> str:
+    """The item, by the first ID or title it has, for a message."""
+    for key in ("id", "ref", "full_name", "link", "title"):
+        value = item.get(key)
+        if isinstance(value, str | int) and str(value).strip():
+            return f"{key} {str(value)[:100]!r}"
+    return "with no ID"
 
 
 class AdapterLoadError(Exception):

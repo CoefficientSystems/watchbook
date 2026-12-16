@@ -106,7 +106,11 @@ def test_without_a_token_it_sends_no_authorization() -> None:
     ("status", "body", "message"),
     [
         (401, {}, "GitHub refused the token"),
-        (422, {"message": "Validation Failed"}, "GitHub refused the query: Validation Failed"),
+        (
+            422,
+            {"message": "Validation Failed"},
+            r"GitHub refused the query \(422\): Validation Failed",
+        ),
         (503, {}, "GitHub answered 503"),
         (200, {"total_count": 0}, "isn't a list of repositories"),
     ],

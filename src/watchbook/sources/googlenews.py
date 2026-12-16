@@ -18,16 +18,18 @@ the story on the publisher's site and cite that page.
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import UTC, date, datetime, timedelta
+from itertools import islice
 from typing import Any
 
 import httpx
 
+from watchbook.sources import ids
 from watchbook.sources.adapters import (
     Found,
-    SearchFailed,
     SourceAdapter,
     checked_limit,
     checked_since,
+    mapped,
 )
 from watchbook.sources.feeds import day, entries, moment_of, plain, read, text
 from watchbook.sources.http import get, open_client, pause
@@ -47,7 +49,6 @@ class GoogleNews(SourceAdapter):
     search; a rate limit shorter than ``max_wait`` seconds is waited out (sources/http.py)."""
 
     id = "googlenews"
-    url = "https://news.google.com/rss"
 
     def __init__(
         self,
@@ -94,17 +95,12 @@ class GoogleNews(SourceAdapter):
             key=lambda key: moment[key] or datetime.min.replace(tzinfo=UTC),
             reverse=True,
         )
-        kept = 0
-        for key in newest:
-            if kept == self.limit:
-                return
-            entry = stories[key]
-            if since is not None and (moment[key] or since) < since:
-                continue
-            if not entry.get("link") or not text(entry.get("title")):
-                continue
-            kept += 1
-            yield _found(query, entry)
+        recent = (
+            stories[key] for key in newest if since is None or (moment[key] or since) >= since
+        )
+        yield from islice(
+            mapped("Google News", recent, lambda entry: _found(query, entry)), self.limit
+        )
 
     def _queries(self, query: str, since: datetime | None) -> list[str]:
         """The query once, or for each date slice from ``since`` to today."""
@@ -128,17 +124,17 @@ class GoogleNews(SourceAdapter):
             "gl": country,
             "ceid": edition,
         }
-        response = get(client, API, source="Google News", params=params, max_wait=self.max_wait)
-        if response.status_code != 200:
-            raise SearchFailed(f"Google News answered {response.status_code}")
-        return entries(read(response.content, source="Google News"))
+        answer = get(client, API, source="Google News", params=params, max_wait=self.max_wait)
+        return entries(read(answer.content, source="Google News"))
 
 
 def _day(moment: date) -> str:
     return f"{moment:%Y-%m-%d}"
 
 
-def _found(query: str, entry: Mapping[str, Any]) -> Found:
+def _found(query: str, entry: Mapping[str, Any]) -> Found | None:
+    if not entry.get("link") or not text(entry.get("title")):
+        return None  # nothing to triage
     publisher: Mapping[str, Any] = entry.get("source") or {}
     name, homepage = text(publisher.get("title")), str(publisher.get("href") or "")
     title = text(entry.get("title"))
@@ -149,7 +145,7 @@ def _found(query: str, entry: Mapping[str, Any]) -> Found:
         query=query,
         title=title,
         url=str(entry["link"]),
-        external_ids={"googlenews": str(entry.get("id") or "")} if entry.get("id") else {},
+        external_ids={"googlenews": ids.googlenews(str(entry["id"]))} if entry.get("id") else {},
         date=day(entry),
         snippet=" ".join(part for part in (name, f"({homepage})" if homepage else "") if part)
         or None,

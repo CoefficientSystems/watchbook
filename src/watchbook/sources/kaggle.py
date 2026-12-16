@@ -20,8 +20,10 @@ from watchbook.sources.adapters import (
     SourceAdapter,
     checked_limit,
     checked_since,
+    mapped,
+    paged,
 )
-from watchbook.sources.http import get, open_client
+from watchbook.sources.http import Answer, get, open_client, secret
 
 API = "https://www.kaggle.com/api/v1/datasets/list"
 SITE = "https://www.kaggle.com/datasets"
@@ -45,8 +47,8 @@ class Kaggle(SourceAdapter):
         max_wait: float = 60,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._username = (username or "").strip() or None
-        self._key = (key or "").strip() or None
+        self._username = secret(username, what="Kaggle user name")
+        self._key = secret(key, what="Kaggle API key")
         if (self._username is None) != (self._key is None):
             raise ValueError("Kaggle credentials are a user name and an API key: give both")
         self.limit = checked_limit(limit)
@@ -59,46 +61,50 @@ class Kaggle(SourceAdapter):
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         checked_since(since)
         earliest = f"{since.astimezone(UTC):%Y-%m-%d}" if since is not None else ""
-        found: list[Found] = []
-        with open_client(self.transport) as client:
-            if self._username and self._key:
-                client.auth = httpx.BasicAuth(self._username, self._key)
-            page = 1
-            while len(found) < self.limit:
-                params = {"search": query, "sortBy": "published", "page": str(page)}
-                response = get(client, API, source="Kaggle", params=params, max_wait=self.max_wait)
-                datasets = self._datasets(response)
-                for dataset in datasets:
-                    item = _found(query, dataset)
-                    if (item.date or "") < earliest:
-                        return iter(found[: self.limit])  # the rest were published earlier still
-                    found.append(item)
-                if len(datasets) < PER_PAGE:
-                    break
-                page += 1
-        return iter(found[: self.limit])
+        auth = (
+            httpx.BasicAuth(self._username.reveal(), self._key.reveal())
+            if self._username and self._key
+            else None
+        )
+        with open_client(self.transport, auth=auth) as client:
 
-    def _datasets(self, response: httpx.Response) -> list[Mapping[str, Any]]:
-        if response.status_code in (401, 403):
-            raise SearchFailed(f"Kaggle refused the credentials ({response.status_code})")
-        if response.status_code == 400:
-            raise SearchFailed(f"Kaggle refused the query: {_message(response)}")
-        if response.status_code != 200:
-            raise SearchFailed(f"Kaggle answered {response.status_code}")
-        try:
-            datasets = response.json()
-        except ValueError:
-            raise SearchFailed("Kaggle's answer isn't a list of datasets") from None
-        if not isinstance(datasets, list):
-            raise SearchFailed("Kaggle's answer isn't a list of datasets")
-        return datasets  # pyright: ignore[reportUnknownVariableType]
+            def page(number: int) -> list[Any]:
+                answer = get(
+                    client,
+                    API,
+                    source="Kaggle",
+                    params={"search": query, "sortBy": "published", "page": str(number)},
+                    max_wait=self.max_wait,
+                    credential="the credentials" if auth else "the request without credentials",
+                    query_errors=(400,),
+                )
+                return _datasets(answer)
+
+            datasets = paged(
+                page,
+                limit=self.limit,
+                per_page=PER_PAGE,
+                past=lambda dataset: _updated(dataset) < earliest,  # newest first
+            )
+        yield from mapped("Kaggle", datasets, lambda dataset: _found(query, dataset))
 
 
-def _message(response: httpx.Response) -> str:
+def _datasets(answer: Answer) -> list[Any]:
     try:
-        return str(response.json().get("message", ""))
+        datasets = answer.json()
     except ValueError:
-        return ""
+        raise SearchFailed("Kaggle's answer isn't a list of datasets") from None
+    if not isinstance(datasets, list):
+        raise SearchFailed("Kaggle's answer isn't a list of datasets")
+    return datasets  # pyright: ignore[reportUnknownVariableType]
+
+
+def _updated(dataset: Any) -> str:
+    """When the dataset was last updated, as YYYY-MM-DD; for something that isn't a
+    dataset, a day after any other, so paging keeps it for ``mapped`` to refuse."""
+    if not isinstance(dataset, Mapping):
+        return "9999-12-31"
+    return str(dataset.get("lastUpdated") or "")[:10]  # pyright: ignore[reportUnknownMemberType]
 
 
 def _found(query: str, dataset: Mapping[str, Any]) -> Found:

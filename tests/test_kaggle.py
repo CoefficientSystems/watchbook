@@ -104,7 +104,11 @@ def test_credentials_are_both_or_neither(username: str | None, key: str | None) 
     ("status", "body", "message"),
     [
         (401, {}, "Kaggle refused the credentials"),
-        (400, {"message": "Unrecognized DatasetSortBy"}, "Kaggle refused the query: Unrecognized"),
+        (
+            400,
+            {"message": "Unrecognized DatasetSortBy"},
+            r"Kaggle refused the query \(400\): Unrecognized",
+        ),
         (503, {}, "Kaggle answered 503"),
         (200, {"datasets": []}, "isn't a list of datasets"),
     ],
