@@ -167,3 +167,38 @@ def test_an_unreachable_arxiv_fails_the_search() -> None:
 
     with pytest.raises(SearchFailed, match="arXiv couldn't be reached"):
         list(adapter.search(QUERY, datetime(2026, 1, 1, tzinfo=UTC)))
+
+
+def feed(*entries: bytes) -> bytes:
+    return b'<feed xmlns="http://www.w3.org/2005/Atom">' + b"".join(entries) + b"</feed>"
+
+
+def test_an_entry_with_no_title_is_left_out() -> None:
+    adapter, _ = answering(
+        feed(
+            b"<entry><id>http://arxiv.org/abs/1706.03762v7</id><title> </title></entry>",
+            b"<entry><id>http://arxiv.org/abs/2010.13154v2</id><title>Kept</title></entry>",
+        )
+    )
+
+    assert [f.title for f in adapter.search(QUERY, None)] == ["Kept"]
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [
+        (b"<entry><title>No ID</title></entry>", r"\(title 'No ID'\): its ID isn't an abstract"),
+        (
+            b"<entry><id>https://example.org/1</id><title>Elsewhere</title></entry>",
+            r"\(id 'https://example.org/1'\): its ID isn't an abstract page",
+        ),
+    ],
+    ids=["no-id", "not-arxiv"],
+)
+def test_an_entry_arxiv_gives_wrongly_fails_the_search_naming_it(
+    entry: bytes, message: str
+) -> None:
+    adapter, _ = answering(feed(entry))
+
+    with pytest.raises(SearchFailed, match=f"arXiv gave an item Watchbook can't read {message}"):
+        list(adapter.search(QUERY, None))

@@ -7,26 +7,34 @@ appears in a found item or an error message. The query is OpenAlex's full-text s
 search pages through the results by page number, up to ``limit``.
 """
 
-import re
 from collections.abc import Iterator, Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 import httpx
 
+from watchbook.sources import ids
 from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     checked_limit,
     checked_since,
+    mapped,
+    nested,
+    paged,
+    required,
 )
-from watchbook.sources.http import get, open_client
+from watchbook.sources.http import Answer, get, open_client, secret
 
 API = "https://api.openalex.org/works"
 PER_PAGE = 100  # OpenAlex's most per page
 SNIPPET = 500
-_ARXIV = re.compile(r"arxiv\.org/abs/(?P<id>.+?)(?:v\d+)?$")
+# Only the fields a found item is made from, so the payload holds a few KB a work, not 25.
+FIELDS = (
+    "id,doi,title,publication_date,ids,primary_location,best_oa_location,abstract_inverted_index"
+)
 
 
 class OpenAlex(SourceAdapter):
@@ -43,7 +51,7 @@ class OpenAlex(SourceAdapter):
         max_wait: float = 60,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._api_key = (api_key or "").strip() or None
+        self._api_key = secret(api_key, what="OpenAlex API key")
         self.limit = checked_limit(limit)
         self.max_wait = max_wait
         self.transport = transport
@@ -53,65 +61,52 @@ class OpenAlex(SourceAdapter):
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         checked_since(since)
-        params = {"search": query, "per_page": str(min(self.limit, PER_PAGE))}
+        per_page = min(self.limit, PER_PAGE)
+        params = {"search": query, "per_page": str(per_page), "select": FIELDS}
         if since is not None:
             params["filter"] = f"from_publication_date:{since.astimezone(UTC):%Y-%m-%d}"
         # The key goes in a header, never the URL, so no message or log shows it.
-        headers = {"authorization": f"Bearer {self._api_key}"} if self._api_key else {}
-        works: list[Mapping[str, Any]] = []
+        key = self._api_key
+        headers = {"authorization": f"Bearer {key.reveal()}"} if key else {}
+        hint = "" if key else "; a free API key from openalex.org raises the limit tenfold"
         with open_client(self.transport, headers) as client:
-            page = 1
-            while len(works) < self.limit:
-                found = self._page(client, {**params, "page": str(page)})
-                works += found
-                if len(found) < int(params["per_page"]):
-                    break
-                page += 1
-        for work in works[: self.limit]:
-            if not isinstance(work, Mapping):
-                raise SearchFailed("OpenAlex's answer holds something that isn't a work")
-            if not work.get("title"):  # a work without one can't be shown for triage
-                continue
-            try:
-                found = _found(query, work)
-            except (KeyError, TypeError, ValueError) as error:
-                # A work missing its ID, or with a date that isn't a day: nonsense from OpenAlex.
-                which = work.get("id") or "with no ID"
-                raise SearchFailed(
-                    f"OpenAlex gave a work Watchbook can't read ({which}): {error}"
-                ) from None
-            yield found
 
-    def _page(self, client: httpx.Client, params: Mapping[str, str]) -> list[Mapping[str, Any]]:
-        hint = (
-            "" if self._api_key else "; a free API key from openalex.org raises the limit tenfold"
-        )
-        response = get(
-            client, API, source="OpenAlex", params=params, max_wait=self.max_wait, hint=hint
-        )
-        if response.status_code in (401, 403):
-            refused = "the API key" if self._api_key else "the request without an API key"
-            raise SearchFailed(f"OpenAlex refused {refused} ({response.status_code})")
-        if response.status_code != 200:
-            raise SearchFailed(f"OpenAlex answered {response.status_code}")
-        try:
-            results = response.json()["results"]
-        except (ValueError, KeyError, TypeError):
-            raise SearchFailed("OpenAlex's answer isn't a list of works") from None
-        if not isinstance(results, list):
-            raise SearchFailed("OpenAlex's answer isn't a list of works")
-        return results  # pyright: ignore[reportUnknownVariableType]
+            def page(number: int) -> list[Any]:
+                answer = get(
+                    client,
+                    API,
+                    source="OpenAlex",
+                    params={**params, "page": str(number)},
+                    max_wait=self.max_wait,
+                    hint=hint,
+                    credential="the API key" if key else "the request without an API key",
+                )
+                return _works(answer)
+
+            works = paged(page, limit=self.limit, per_page=per_page)
+        yield from mapped("OpenAlex", works, lambda work: _found(query, work))
 
 
-def _found(query: str, work: Mapping[str, Any]) -> Found:
-    ids: Mapping[str, Any] = work.get("ids") or {}
-    external: dict[str, str] = {"openalex": str(work["id"]).rsplit("/", 1)[-1]}
+def _works(answer: Answer) -> list[Any]:
+    try:
+        results = answer.json()["results"]
+    except (ValueError, KeyError, TypeError):
+        raise SearchFailed("OpenAlex's answer isn't a list of works") from None
+    if not isinstance(results, list):
+        raise SearchFailed("OpenAlex's answer isn't a list of works")
+    return results  # pyright: ignore[reportUnknownVariableType]
+
+
+def _found(query: str, work: Mapping[str, Any]) -> Found | None:
+    if not work.get("title"):
+        return None  # nothing to triage
+    ids_given = nested(work, "ids")
+    external: dict[str, str] = {"openalex": str(required(work, "id")).rsplit("/", 1)[-1]}
     if doi := work.get("doi"):
-        external["doi"] = str(doi).removeprefix("https://doi.org/").lower()
-    arxiv = _ARXIV.search(str(ids.get("arxiv") or ""))
-    if arxiv:
-        external["arxiv"] = arxiv["id"]
-    landing = (work.get("primary_location") or {}).get("landing_page_url")
+        external["doi"] = ids.doi(str(doi))
+    if arxiv := ids_given.get("arxiv"):
+        external["arxiv"] = ids.arxiv(str(arxiv))
+    landing = nested(work, "primary_location").get("landing_page_url")
     # The page a reviewer can read: arXiv's abstract page, the publisher's, the DOI.
     url = (
         f"https://arxiv.org/abs/{external['arxiv']}"
@@ -120,8 +115,8 @@ def _found(query: str, work: Mapping[str, Any]) -> Found:
     )
     abstract = _abstract(work.get("abstract_inverted_index"))
     # OpenAlex's own licence names (cc-by, cc-by-nc), on the version it links or the open one.
-    licence = (work.get("primary_location") or {}).get("license") or (
-        work.get("best_oa_location") or {}
+    licence = nested(work, "primary_location").get("license") or nested(
+        work, "best_oa_location"
     ).get("license")
     return Found(
         query=query,
@@ -135,9 +130,15 @@ def _found(query: str, work: Mapping[str, Any]) -> Found:
     )
 
 
-def _abstract(inverted: Mapping[str, list[int]] | None) -> str:
+def _abstract(inverted: Any) -> str:
     """The abstract, from the word-to-positions index OpenAlex gives instead of text."""
     if not inverted:
         return ""
-    at = {position: word for word, positions in inverted.items() for position in positions}
+    if not isinstance(inverted, Mapping) or not all(
+        isinstance(positions, list) and all(isinstance(n, int) for n in positions)  # pyright: ignore[reportUnknownVariableType]
+        for positions in inverted.values()  # pyright: ignore[reportUnknownVariableType]
+    ):
+        raise Unreadable("its abstract isn't an index of words to positions")
+    index = cast(Mapping[str, list[int]], inverted)
+    at = {position: str(word) for word, positions in index.items() for position in positions}
     return " ".join(at[n] for n in sorted(at))

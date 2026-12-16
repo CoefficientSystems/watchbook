@@ -21,8 +21,12 @@ from watchbook.sources.adapters import (
     SourceAdapter,
     checked_limit,
     checked_since,
+    mapped,
+    nested,
+    paged,
+    required,
 )
-from watchbook.sources.http import get, open_client
+from watchbook.sources.http import Answer, get, open_client, secret
 
 API = "https://api.github.com/search/repositories"
 PER_PAGE = 100  # GitHub's most per page
@@ -43,7 +47,7 @@ class GitHub(SourceAdapter):
         max_wait: float = 60,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._token = (token or "").strip() or None
+        self._token = secret(token, what="GitHub token")
         self.limit = checked_limit(limit)
         self.max_wait = max_wait
         self.transport = transport
@@ -60,57 +64,46 @@ class GitHub(SourceAdapter):
             "x-github-api-version": "2022-11-28",
         }
         if self._token:
-            headers["authorization"] = f"Bearer {self._token}"
-        hint = "" if self._token else "; a GitHub token raises the limit"
-        repositories: list[Mapping[str, Any]] = []
+            headers["authorization"] = f"Bearer {self._token.reveal()}"
         with open_client(self.transport, headers) as client:
-            page = 1
-            while len(repositories) < self.limit:
-                params = {"q": terms, "per_page": str(per_page), "page": str(page)}
-                response = get(
-                    client, API, source="GitHub", params=params, max_wait=self.max_wait, hint=hint
+
+            def page(number: int) -> list[Any]:
+                answer = get(
+                    client,
+                    API,
+                    source="GitHub",
+                    params={"q": terms, "per_page": str(per_page), "page": str(number)},
+                    max_wait=self.max_wait,
+                    hint="" if self._token else "; a GitHub token raises the limit",
+                    credential="the token" if self._token else "the request without a token",
+                    query_errors=(422,),  # a query GitHub can't parse, or paging past 1,000
                 )
-                items = self._items(response)
-                repositories += items
-                if len(items) < per_page:
-                    break
-                page += 1
-        for repository in repositories[: self.limit]:
-            yield _found(query, repository)
+                return _repositories(answer)
 
-    def _items(self, response: httpx.Response) -> list[Mapping[str, Any]]:
-        if response.status_code == 401:
-            raise SearchFailed("GitHub refused the token (401)")
-        if response.status_code == 422:  # a query GitHub can't parse, or paging past 1,000
-            raise SearchFailed(f"GitHub refused the query: {_message(response)}")
-        if response.status_code != 200:
-            raise SearchFailed(f"GitHub answered {response.status_code}")
-        try:
-            items = response.json()["items"]
-        except (ValueError, KeyError, TypeError):
-            raise SearchFailed("GitHub's answer isn't a list of repositories") from None
-        if not isinstance(items, list):
-            raise SearchFailed("GitHub's answer isn't a list of repositories")
-        return items  # pyright: ignore[reportUnknownVariableType]
+            repositories = paged(page, limit=self.limit, per_page=per_page)
+        yield from mapped("GitHub", repositories, lambda repository: _found(query, repository))
 
 
-def _message(response: httpx.Response) -> str:
+def _repositories(answer: Answer) -> list[Any]:
     try:
-        return str(response.json().get("message", ""))
-    except ValueError:
-        return ""
+        items = answer.json()["items"]
+    except (ValueError, KeyError, TypeError):
+        raise SearchFailed("GitHub's answer isn't a list of repositories") from None
+    if not isinstance(items, list):
+        raise SearchFailed("GitHub's answer isn't a list of repositories")
+    return items  # pyright: ignore[reportUnknownVariableType]
 
 
 def _found(query: str, repository: Mapping[str, Any]) -> Found:
-    licence: Mapping[str, Any] = repository.get("license") or {}
+    licence = nested(repository, "license")
     spdx = licence.get("spdx_id")
     # GitHub says NOASSERTION for a licence file it can't identify; its name says "Other".
     named = spdx if spdx and spdx != "NOASSERTION" else licence.get("name")
     description = " ".join(str(repository.get("description") or "").split())
     return Found(
         query=query,
-        title=str(repository["full_name"]),
-        url=str(repository["html_url"]),
+        title=str(required(repository, "full_name")),
+        url=str(required(repository, "html_url")),
         external_ids={"github": str(repository["full_name"])},
         date=str(repository.get("created_at") or "")[:10] or None,
         snippet=description[:SNIPPET] or None,

@@ -2,8 +2,9 @@
 
 Runs each search through the adapter itself, so the fixtures are the answers to
 the adapters' own requests, and saves each answer in a folder per source, named
-for its search (with -2, -3 for further pages). Every source is searched without
-credentials, so no key or token ever reaches a fixture. A search whose fixtures
+for its search (with -2, -3 for further pages), with ``watchbook.sources.recording``.
+Every source is searched without credentials, so no key or token ever reaches a
+fixture. README.md says whose each fixture's content is, and on what terms. A search whose fixtures
 exist is skipped, so one a source refused (arXiv limits its rate) can be
 recorded on a later run. Run it only to add or refresh fixtures:
 
@@ -13,23 +14,19 @@ Tests never fetch; they read what this script saved.
 """
 
 import time
-from collections.abc import Callable
 from pathlib import Path
 
-import httpx
-
-from watchbook.sources import SearchFailed, SourceAdapter
+from watchbook.sources import SearchFailed
 from watchbook.sources.arxiv import Arxiv
 from watchbook.sources.github import GitHub
 from watchbook.sources.googlenews import GoogleNews
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
+from watchbook.sources.recording import Adapter, record
 from watchbook.sources.rss import Rss
 
 HERE = Path(__file__).parent
-
-type Adapter = Callable[[httpx.BaseTransport], SourceAdapter]
 
 # One paper in both: "Attention Is All You Need" (arXiv 1706.03762), among the
 # 36 arXiv papers with the phrase in their title. Protein folding papers from
@@ -90,22 +87,6 @@ EXTENSION = {
 }
 
 
-class Saving(httpx.BaseTransport):
-    """The network, keeping each answer's body."""
-
-    def __init__(self) -> None:
-        self.network = httpx.HTTPTransport()
-        self.bodies: list[bytes] = []
-
-    def handle_request(self, request: httpx.Request) -> httpx.Response:
-        response = self.network.handle_request(request)
-        self.bodies.append(response.read())
-        return response
-
-    def close(self) -> None:
-        self.network.close()
-
-
 def main() -> None:
     for name, (adapter, query) in SEARCHES.items():
         source = name.split("/")[0]
@@ -114,17 +95,13 @@ def main() -> None:
             continue  # delete a search's files to record it again
         if source == "arxiv":
             time.sleep(5)  # arXiv asks for at least 3 seconds between requests
-        saving = Saving()
         try:
-            list(adapter(saving).search(query, None))
+            saved = record(adapter, query, first)
         except SearchFailed as failed:
             print(f"skipped {name}: {failed}; run again later")
             continue
-        first.parent.mkdir(exist_ok=True)
-        for page, body in enumerate(saving.bodies, start=1):
-            path = first if page == 1 else HERE / f"{name}-{page}{EXTENSION[source]}"
-            path.write_bytes(body)
-            print(f"wrote {path.relative_to(HERE)} ({len(body)} bytes)")
+        for path in saved:
+            print(f"wrote {path.relative_to(HERE)} ({path.stat().st_size} bytes)")
 
 
 if __name__ == "__main__":

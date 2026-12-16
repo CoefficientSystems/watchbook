@@ -14,6 +14,7 @@ once; every other parameter is kept, as a site may need it.
 
 from collections.abc import Iterator, Mapping
 from datetime import datetime
+from itertools import islice
 from typing import Any
 from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
@@ -26,6 +27,7 @@ from watchbook.sources.adapters import (
     SourceAdapter,
     checked_limit,
     checked_since,
+    mapped,
 )
 from watchbook.sources.feeds import channel, day, entries, moment_of, plain, read, text
 from watchbook.sources.http import get, open_client
@@ -42,7 +44,6 @@ class Rss(SourceAdapter):
     limit shorter than ``max_wait`` seconds is waited out (sources/http.py)."""
 
     id = "rss"
-    url = "the feed each query names"
 
     def __init__(
         self,
@@ -61,26 +62,24 @@ class Rss(SourceAdapter):
             raise SearchFailed(f"the query must be a feed's address: {problem}")
         source = f"The feed at {query}"
         with open_client(self.transport) as client:
-            response = get(client, query, source=source, max_wait=self.max_wait)
-        if response.status_code != 200:
-            raise SearchFailed(f"{source} answered {response.status_code}")
-        feed = read(response.content, source=source, address=query)
+            answer = get(client, query, source=source, max_wait=self.max_wait)
+        feed = read(answer.content, source=source, address=query)
         licence = channel(feed).get("license")
-        kept = 0
-        for entry in entries(feed):
-            if kept == self.limit:
-                return
-            moment = moment_of(entry)
-            if since is not None and moment is not None and moment < since:
-                continue
-            # A link feedparser couldn't make absolute, or that isn't a web page, can't be cited.
-            if url_problem(entry.get("link")) or not text(entry.get("title")):
-                continue
-            kept += 1
-            yield _found(query, entry, licence)
+        recent = (entry for entry in entries(feed) if not _before(entry, since))
+        found = mapped(source, recent, lambda entry: _found(query, entry, licence))
+        yield from islice(found, self.limit)
 
 
-def _found(query: str, entry: Mapping[str, Any], licence: str | None) -> Found:
+def _before(entry: Mapping[str, Any], since: datetime | None) -> bool:
+    """Whether the entry was published before ``since``; one with no date isn't."""
+    moment = moment_of(entry)
+    return since is not None and moment is not None and moment < since
+
+
+def _found(query: str, entry: Mapping[str, Any], licence: str | None) -> Found | None:
+    # A link feedparser couldn't make absolute, or that isn't a web page, can't be cited.
+    if url_problem(entry.get("link")) or not text(entry.get("title")):
+        return None  # nothing to triage
     return Found(
         query=query,
         title=text(entry.get("title")),

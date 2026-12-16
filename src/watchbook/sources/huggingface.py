@@ -19,10 +19,14 @@ from watchbook.sources.adapters import (
     Found,
     SearchFailed,
     SourceAdapter,
+    Unreadable,
     checked_limit,
     checked_since,
+    mapped,
+    paged,
+    required,
 )
-from watchbook.sources.http import get, open_client
+from watchbook.sources.http import Answer, get, open_client, secret
 
 HUB = "https://huggingface.co"
 PER_PAGE = 100
@@ -45,7 +49,7 @@ class _HubSearch(SourceAdapter):
         max_wait: float = 60,
         transport: httpx.BaseTransport | None = None,
     ) -> None:
-        self._token = (token or "").strip() or None
+        self._token = secret(token, what="Hugging Face token")
         self.limit = checked_limit(limit)
         self.max_wait = max_wait
         self.transport = transport
@@ -55,41 +59,55 @@ class _HubSearch(SourceAdapter):
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
         checked_since(since)
-        headers = {"authorization": f"Bearer {self._token}"} if self._token else {}
-        params: Mapping[str, str] | None = {
-            "search": query,
-            "sort": "createdAt",
-            "direction": "-1",
-            "limit": str(min(self.limit, PER_PAGE)),
-            "full": "true",
-        }
-        url = f"{HUB}/api/{self.kind}"
-        found: list[Found] = []
+        headers = {"authorization": f"Bearer {self._token.reveal()}"} if self._token else {}
+        per_page = min(self.limit, PER_PAGE)
+        # The first page's address and query; each page's answer links the next.
+        ask: list[tuple[str, Mapping[str, str] | None]] = [
+            (
+                f"{HUB}/api/{self.kind}",
+                {
+                    "search": query,
+                    "sort": "createdAt",
+                    "direction": "-1",
+                    "limit": str(per_page),
+                    "full": "true",
+                },
+            )
+        ]
         earliest = f"{since.astimezone(UTC):%Y-%m-%d}" if since is not None else ""
         with open_client(self.transport, headers) as client:
-            while len(found) < self.limit:
-                response = get(
-                    client, url, source="Hugging Face", params=params, max_wait=self.max_wait
-                )
-                for repository in self._repositories(response):
-                    item = self._found(query, repository)
-                    if (item.date or "") < earliest:
-                        return iter(found[: self.limit])  # newest first: the rest are older
-                    found.append(item)
-                link = _NEXT.search(response.headers.get("link", ""))
-                # Only the Hub's own pages: the token goes with every request.
-                if link is None or not link[1].startswith(f"{HUB}/"):
-                    break
-                url, params = link[1], None  # the next page's address holds its cursor
-        return iter(found[: self.limit])
 
-    def _repositories(self, response: httpx.Response) -> list[Mapping[str, Any]]:
-        if response.status_code == 401:
-            raise SearchFailed("Hugging Face refused the token (401)")
-        if response.status_code != 200:
-            raise SearchFailed(f"Hugging Face answered {response.status_code}")
+            def page(number: int) -> list[Any]:
+                if not ask:
+                    return []  # the last page had no next link
+                url, params = ask.pop()
+                answer = get(
+                    client,
+                    url,
+                    source="Hugging Face",
+                    params=params,
+                    max_wait=self.max_wait,
+                    credential="the token" if self._token else "the request without a token",
+                )
+                link = _NEXT.search(answer.headers.get("link", ""))
+                # Only the Hub's own pages: the token goes with every request.
+                if link is not None and link[1].startswith(f"{HUB}/"):
+                    ask.append((link[1], None))  # the next page's address holds its cursor
+                return self._repositories(answer)
+
+            repositories = paged(
+                page,
+                limit=self.limit,
+                per_page=1,  # a page can be short; only a missing next link ends the search
+                past=lambda repository: _created(repository) < earliest,  # newest first
+            )
+        yield from mapped(
+            "Hugging Face", repositories, lambda repository: self._found(query, repository)
+        )
+
+    def _repositories(self, answer: Answer) -> list[Any]:
         try:
-            repositories = response.json()
+            repositories = answer.json()
         except ValueError:
             raise SearchFailed(f"Hugging Face's answer isn't a list of {self.kind}") from None
         if not isinstance(repositories, list):
@@ -97,7 +115,7 @@ class _HubSearch(SourceAdapter):
         return repositories  # pyright: ignore[reportUnknownVariableType]
 
     def _found(self, query: str, repository: Mapping[str, Any]) -> Found:
-        name = str(repository["id"])
+        name = str(required(repository, "id"))
         path = name if self.kind == "models" else f"{self.kind}/{name}"
         description = " ".join(str(repository.get("description") or "").split())
         return Found(
@@ -112,9 +130,19 @@ class _HubSearch(SourceAdapter):
         )
 
 
+def _created(repository: Any) -> str:
+    """When the repository was created, as YYYY-MM-DD; for something that isn't a
+    repository, a day after any other, so paging keeps it for ``mapped`` to refuse."""
+    if not isinstance(repository, Mapping):
+        return "9999-12-31"
+    return str(repository.get("createdAt") or "")[:10]  # pyright: ignore[reportUnknownMemberType]
+
+
 def _licence(repository: Mapping[str, Any]) -> str | None:
     """The licence the repository's tags give, as the Hub names it (``license:mit``)."""
     tags = repository.get("tags") or []
+    if not isinstance(tags, list):
+        raise Unreadable("its 'tags' isn't a list")
     named = [str(t).removeprefix("license:") for t in tags if str(t).startswith("license:")]
     return named[0] if named else None
 
