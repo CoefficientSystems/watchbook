@@ -159,7 +159,7 @@ Every adapter takes `limit`, the most results one search gives (100 by default; 
 
 ### GitHub (`github`)
 
-`GitHub(token=None, limit=100, max_wait=60)` searches GitHub's repositories. The query is GitHub's repository search syntax, as in `topic:llm stars:>50`, and `since` adds `created:>=` that day, so a search finds repositories created since then. A search pages through the results, 100 at a time, up to `limit` or 1,000, the most GitHub gives for one search. Each repository is found at its GitHub page, with its owner and name as its title, its creation date and description, its licence (an SPDX ID, or `Other` for a licence file GitHub can't identify), and the ID `github`. A refused token, a query GitHub can't parse, or a spent limit fails the search with `SearchFailed`.
+`GitHub(token=None, limit=100, max_wait=60)` searches GitHub's repositories. The query is GitHub's repository search syntax, as in `topic:llm stars:>50`, and `since` adds `created:>=` that day, so a search finds repositories created since then. A search pages through the results, 100 at a time, up to `limit`; GitHub gives at most 1,000 for one search, so a `limit` above that is refused with `ValueError`. Each repository is found at its GitHub page, with its owner and name as its title, its creation date and description, its licence (an SPDX ID, or `Other` for a licence file GitHub can't identify), and the ID `github`. A refused token, a query GitHub can't parse, or a spent limit fails the search with `SearchFailed`.
 
 ### Hugging Face (`huggingface-datasets`, `huggingface-models`)
 

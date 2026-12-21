@@ -84,18 +84,10 @@ def test_a_search_pages_through_up_to_its_limit() -> None:
     assert [f.title for f in found] == [f"owner/r{n}" for n in range(120)]
 
 
-def test_a_search_stops_at_the_1000_github_gives() -> None:
-    repository = recorded()["items"][1]
-    pages = [
-        {"items": [{**repository, "full_name": f"owner/r{p}-{n}"} for n in range(100)]}
-        for p in range(10)
-    ]
-    adapter, asked = answering(*pages, limit=2000)
-
-    found = list(adapter.search(QUERY, None))
-
-    assert [r.url.params["page"] for r in asked] == [str(p) for p in range(1, 11)]
-    assert len(found) == 1000
+def test_a_limit_past_the_1000_github_gives_is_refused() -> None:
+    assert GitHub(limit=1000).limit == 1000
+    with pytest.raises(ValueError, match="at most 1,000"):
+        GitHub(limit=1001)
 
 
 def test_the_token_goes_in_a_header_and_nowhere_else() -> None:
