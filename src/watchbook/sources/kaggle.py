@@ -2,10 +2,11 @@
 
 The query is Kaggle's dataset search. Results come newest published first, 20 a
 page, up to ``limit``. Kaggle gives only when a dataset was last updated, so
-``since`` keeps datasets updated since then, and paging stops at the first one
-updated before it. Credentials are optional: a Kaggle user name and API key,
-both or neither, sent as HTTP basic authentication, never in the URL, and never
-in a found item or an error message.
+paging stops at the first one updated before ``since``: a search finds every
+dataset published since then, and some older ones updated since. Credentials
+are optional: a Kaggle user name and API key, both or neither, sent as HTTP
+basic authentication, never in the URL, and never in a found item or an error
+message.
 """
 
 from collections.abc import Iterator, Mapping

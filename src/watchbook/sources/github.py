@@ -79,11 +79,14 @@ class GitHub(SourceAdapter):
         if response.status_code != 200:
             raise SearchFailed(f"GitHub answered {response.status_code}")
         try:
-            items = response.json()["items"]
+            answer = response.json()
+            items = answer["items"]
         except (ValueError, KeyError, TypeError):
             raise SearchFailed("GitHub's answer isn't a list of repositories") from None
         if not isinstance(items, list):
             raise SearchFailed("GitHub's answer isn't a list of repositories")
+        if answer.get("incomplete_results") is True:
+            raise SearchFailed("GitHub's search timed out and gave only some results; search again")
         return items  # pyright: ignore[reportUnknownVariableType]
 
 
