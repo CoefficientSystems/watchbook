@@ -6,8 +6,8 @@ read in full up to ``MAX_BYTES``. Anything else ends the search with
 
 - a source that can't be reached, or an answer larger than ``MAX_BYTES``;
 - 401 or 403: the source refused the credential, or the request without one;
-- a source limiting requests (a 429, or a 403 with no requests left, as GitHub
-  gives): ``get`` waits the time the source names, if that is within
+- a source limiting requests (a 429, or a 403 with no requests left or a
+  ``Retry-After``, as GitHub gives): ``get`` waits the time the source names, if that is within
   ``max_wait`` seconds, and asks again, up to ``ATTEMPTS`` tries; otherwise the
   search fails saying when to try again, with the source's ``reason`` if it
   gives one. A run that stops this way resumes on its next search: ``since``
@@ -196,8 +196,11 @@ def _refusal(
 def _limited(response: httpx.Response) -> bool:
     if response.status_code == 429:
         return True
-    # GitHub answers 403, with no requests left, when its limit is spent.
-    return response.status_code == 403 and response.headers.get("x-ratelimit-remaining") == "0"
+    # GitHub answers 403, with no requests left, when its limit is spent; and with
+    # Retry-After, often with requests left, when its secondary limit is reached.
+    return response.status_code == 403 and (
+        response.headers.get("x-ratelimit-remaining") == "0" or "retry-after" in response.headers
+    )
 
 
 def _reason(said: bytes) -> str:

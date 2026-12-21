@@ -75,6 +75,15 @@ def test_a_search_stopped_by_since_still_keeps_to_its_limit() -> None:
     assert [f.date for f in found] == ["2026-12-10", "2026-12-09"]
 
 
+def test_a_dataset_with_no_date_fails_the_search_rather_than_ending_it() -> None:
+    undated = recorded(1)[:2]
+    del undated[1]["lastUpdated"]
+    adapter, _ = answering(undated, limit=100)
+
+    with pytest.raises(SearchFailed, match="no 'lastUpdated'"):
+        list(adapter.search("titanic", datetime(2026, 12, 7, tzinfo=UTC)))
+
+
 def test_credentials_go_in_a_basic_authorization_header_and_nowhere_else() -> None:
     adapter, asked = answering(recorded(1), credentials=("someone", KEY), limit=5)
 

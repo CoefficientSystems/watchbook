@@ -65,6 +65,16 @@ def test_github_spending_its_limit_answers_403_and_is_waited_out(waits: list[flo
     assert waits == [30.0]
 
 
+def test_github_secondary_limit_answers_403_with_retry_after_and_is_waited_out(
+    waits: list[float],
+) -> None:
+    secondary = {"x-ratelimit-remaining": "25", "retry-after": "20"}
+    client, _ = answers(httpx.Response(403, headers=secondary), httpx.Response(200))
+
+    source_http.get(client, "https://api.github.com/", source="GitHub", credential="the token")
+    assert waits == [20.0]
+
+
 @pytest.mark.parametrize(
     ("response", "settings", "message"),
     [

@@ -123,7 +123,7 @@ class _HubSearch(SourceAdapter):
             title=name,
             url=f"{HUB}/{path}",
             external_ids={"huggingface": path},
-            date=str(repository.get("createdAt") or "")[:10] or None,
+            date=str(required(repository, "createdAt"))[:10],
             snippet=description[:SNIPPET] or None,
             licence=_licence(repository),
             payload=dict(repository),
@@ -132,10 +132,12 @@ class _HubSearch(SourceAdapter):
 
 def _created(repository: Any) -> str:
     """When the repository was created, as YYYY-MM-DD; for something that isn't a
-    repository, a day after any other, so paging keeps it for ``mapped`` to refuse."""
+    repository, or one with no date, a day after any other, so paging keeps it for
+    ``mapped`` to refuse rather than taking it as older than ``since``."""
     if not isinstance(repository, Mapping):
         return "9999-12-31"
-    return str(repository.get("createdAt") or "")[:10]  # pyright: ignore[reportUnknownMemberType]
+    created = repository.get("createdAt")  # pyright: ignore[reportUnknownMemberType]
+    return str(created)[:10] if created else "9999-12-31"  # pyright: ignore[reportUnknownArgumentType]
 
 
 def _licence(repository: Mapping[str, Any]) -> str | None:

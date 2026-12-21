@@ -30,6 +30,7 @@ from watchbook.sources.http import Answer, get, open_client, secret
 
 API = "https://api.github.com/search/repositories"
 PER_PAGE = 100  # GitHub's most per page
+MOST = 1_000  # GitHub's most for one search; asking past it is refused with a 422
 SNIPPET = 500
 
 
@@ -76,11 +77,11 @@ class GitHub(SourceAdapter):
                     max_wait=self.max_wait,
                     hint="" if self._token else "; a GitHub token raises the limit",
                     credential="the token" if self._token else "the request without a token",
-                    query_errors=(422,),  # a query GitHub can't parse, or paging past 1,000
+                    query_errors=(422,),  # a query GitHub can't parse
                 )
                 return _repositories(answer)
 
-            repositories = paged(page, limit=self.limit, per_page=per_page)
+            repositories = paged(page, limit=min(self.limit, MOST), per_page=per_page)
         yield from mapped("GitHub", repositories, lambda repository: _found(query, repository))
 
 

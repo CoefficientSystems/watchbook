@@ -102,10 +102,12 @@ def _datasets(answer: Answer) -> list[Any]:
 
 def _updated(dataset: Any) -> str:
     """When the dataset was last updated, as YYYY-MM-DD; for something that isn't a
-    dataset, a day after any other, so paging keeps it for ``mapped`` to refuse."""
+    dataset, or one with no date, a day after any other, so paging keeps it for
+    ``mapped`` to refuse rather than taking it as older than ``since``."""
     if not isinstance(dataset, Mapping):
         return "9999-12-31"
-    return str(dataset.get("lastUpdated") or "")[:10]  # pyright: ignore[reportUnknownMemberType]
+    updated = dataset.get("lastUpdated")  # pyright: ignore[reportUnknownMemberType]
+    return str(updated)[:10] if updated else "9999-12-31"  # pyright: ignore[reportUnknownArgumentType]
 
 
 def _found(query: str, dataset: Mapping[str, Any]) -> Found:
@@ -118,7 +120,7 @@ def _found(query: str, dataset: Mapping[str, Any]) -> Found:
         title=" ".join(str(dataset.get("title") or ref).split()),
         url=str(dataset.get("url") or f"{SITE}/{ref}"),
         external_ids={"kaggle": ref},
-        date=str(dataset.get("lastUpdated") or "")[:10] or None,
+        date=str(required(dataset, "lastUpdated"))[:10],
         snippet=subtitle[:SNIPPET] or None,
         licence=None if licence in ("", "Unknown") else licence,
         payload=dict(dataset),
