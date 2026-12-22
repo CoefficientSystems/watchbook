@@ -28,6 +28,18 @@ def recorded(name: str) -> bytes:
     return (FIXTURES / name).read_bytes()
 
 
+def written(*items: str, head: str = "", channel: str = "") -> bytes:
+    """An RSS feed of ``items``, written for a test."""
+    return (
+        f'{head}<rss version="2.0" xmlns:cc="http://web.resource.org/cc/">'
+        f"<channel><title>A feed</title>{channel}{''.join(items)}</channel></rss>"
+    ).encode()
+
+
+def item(title: str = "A story", link: str = "https://example.org/a", extra: str = "") -> str:
+    return f"<item><title>{title}</title><link>{link}</link>{extra}</item>"
+
+
 def test_an_rss_feeds_entries_are_found_at_their_links() -> None:
     adapter, asked = answering(recorded("arxiv-cs-dl.xml"))
 
@@ -56,6 +68,57 @@ def test_an_entrys_link_is_found_without_its_tracking_parameters() -> None:
 
     assert found.url == "https://example.org/story?id=7"
     assert found.payload["link"] == link  # the payload keeps what the feed said
+
+
+def test_html_is_read_as_text_and_text_that_looks_like_a_tag_is_kept() -> None:
+    summary = "&lt;p&gt;Values &amp;lt;0 or &amp;gt;1 in &lt;b&gt;these&lt;/b&gt; helices&lt;/p&gt;"
+    feed = written(item("n &lt; k and m &gt; j", extra=f"<description>{summary}</description>"))
+    adapter, _ = answering(feed)
+
+    [found] = adapter.search(ARXIV, None)
+
+    assert found.title == "n < k and m > j"  # a plain-text title, kept as written
+    assert found.snippet == "Values <0 or >1 in these helices"  # HTML: tags dropped, <0 kept
+
+
+def test_an_entry_with_no_title_is_left_out_and_the_others_found() -> None:
+    feed = written(item("First"), item("", link="https://example.org/b"), item("Third"))
+    adapter, _ = answering(feed)
+
+    assert [f.title for f in adapter.search(ARXIV, None)] == ["First", "Third"]
+
+
+def test_an_entry_with_no_date_is_kept_whatever_since_says() -> None:
+    adapter, _ = answering(written(item("Undated")))
+
+    [found] = adapter.search(ARXIV, datetime(2026, 1, 1, tzinfo=UTC))
+
+    assert (found.title, found.date) == ("Undated", None)
+
+
+def test_the_feeds_creative_commons_licence_is_each_entrys() -> None:
+    licence = "https://creativecommons.org/licenses/by/4.0/"
+    feed = written(item(), channel=f'<cc:license rdf:resource="{licence}"/>')
+    adapter, _ = answering(feed)
+
+    [found] = adapter.search(ARXIV, None)
+
+    assert found.licence == licence
+
+
+def test_an_external_entity_is_never_read(tmp_path: Path) -> None:
+    secret = tmp_path / "secret.txt"
+    secret.write_text("not for the inbox")
+    head = f'<!DOCTYPE rss [<!ENTITY x SYSTEM "file://{secret}">]>'
+    feed = written(item("A story &x;", extra="<description>About &x;</description>"), head=head)
+    adapter, _ = answering(feed)
+
+    # feedparser reads a well-formed feed naming one without complaint, and drops it.
+    found = list(adapter.search(ARXIV, None))
+
+    assert found
+    for f in found:
+        assert "not for the inbox" not in f"{f.title} {f.snippet} {f.payload}"
 
 
 def test_an_atom_feed_is_read_too() -> None:

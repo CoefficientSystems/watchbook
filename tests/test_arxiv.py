@@ -79,6 +79,15 @@ def test_a_journal_doi_arxiv_lists_is_the_doi_and_old_style_ids_keep_their_archi
     assert physics.payload["doi"] == "10.1103/PhysRevLett.97.068106"
 
 
+def test_text_that_looks_like_a_tag_is_kept() -> None:
+    adapter, _ = answering(recorded("journal.xml"))
+
+    found = {f.external_ids["arxiv"]: f for f in adapter.search('ti:"protein folding"', None)}
+
+    # arXiv's abstracts are plain text: "<0 or >1" is a comparison, not a tag.
+    assert "Phi-values <0 or >1 in these helices" in found["q-bio/0605048"].payload["summary"]
+
+
 def test_of_several_dois_arxiv_lists_the_first_is_the_doi() -> None:
     # arXiv's metadata separates several DOIs with spaces.
     two = recorded("journal.xml").replace(
