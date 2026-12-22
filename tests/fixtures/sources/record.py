@@ -60,10 +60,10 @@ SEARCHES: dict[str, tuple[Adapter, str]] = {
         lambda transport: HuggingFaceModels(limit=3, transport=transport),
         "whisper",
     ),
-    # One request each: an RSS feed and an Atom feed.
-    "rss/bbc-technology": (
+    # One request each: an RSS feed (arXiv's metadata is CC0) and an Atom feed.
+    "rss/arxiv-cs-dl": (
         lambda transport: Rss(limit=100, transport=transport),
-        "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "https://rss.arxiv.org/rss/cs.DL",
     ),
     "rss/flask-releases": (
         lambda transport: Rss(limit=100, transport=transport),
