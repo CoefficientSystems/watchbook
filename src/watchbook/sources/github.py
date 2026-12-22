@@ -89,11 +89,14 @@ class GitHub(SourceAdapter):
 
 def _repositories(answer: Answer) -> list[Any]:
     try:
-        items = answer.json()["items"]
+        found = answer.json()
+        items = found["items"]
     except (ValueError, KeyError, TypeError):
         raise SearchFailed("GitHub's answer isn't a list of repositories") from None
     if not isinstance(items, list):
         raise SearchFailed("GitHub's answer isn't a list of repositories")
+    if found.get("incomplete_results") is True:
+        raise SearchFailed("GitHub's search timed out and gave only some results; search again")
     return items  # pyright: ignore[reportUnknownVariableType]
 
 

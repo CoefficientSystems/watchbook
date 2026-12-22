@@ -119,8 +119,9 @@ def test_without_a_token_it_sends_no_authorization() -> None:
         ),
         (503, {}, "GitHub answered 503"),
         (200, {"total_count": 0}, "isn't a list of repositories"),
+        (200, {"incomplete_results": True, "items": []}, "timed out and gave only some"),
     ],
-    ids=["bad-token", "bad-query", "down", "not-a-list"],
+    ids=["bad-token", "bad-query", "down", "not-a-list", "timed-out"],
 )
 def test_a_source_that_cant_be_searched_fails_the_search(
     status: int, body: dict[str, Any], message: str

@@ -159,7 +159,7 @@ Every adapter takes `limit`, the most results one search gives (100 by default; 
 
 ### GitHub (`github`)
 
-`GitHub(token=None, limit=100, max_wait=60)` searches GitHub's repositories. The query is GitHub's repository search syntax, as in `topic:llm stars:>50`, and `since` adds `created:>=` that day, so a search finds repositories created since then. A search pages through the results, 100 at a time, up to `limit`; GitHub gives at most 1,000 for one search, so a `limit` above that is refused with `ValueError`. Each repository is found at its GitHub page, with its owner and name as its title, its creation date and description, its licence (an SPDX ID, or `Other` for a licence file GitHub can't identify), and the ID `github`. A refused token, a query GitHub can't parse, or a spent limit fails the search with `SearchFailed`.
+`GitHub(token=None, limit=100, max_wait=60)` searches GitHub's repositories. The query is GitHub's repository search syntax, as in `topic:llm stars:>50`, and `since` adds `created:>=` that day, so a search finds repositories created since then. A search pages through the results, 100 at a time, up to `limit`; GitHub gives at most 1,000 for one search, so a `limit` above that is refused with `ValueError`. Each repository is found at its GitHub page, with its owner and name as its title, its creation date and description, its licence (an SPDX ID, or `Other` for a licence file GitHub can't identify), and the ID `github`. A refused token, a query GitHub can't parse, a spent limit, or a search GitHub says timed out with only some results fails the search with `SearchFailed`.
 
 ### Hugging Face (`huggingface-datasets`, `huggingface-models`)
 
@@ -167,7 +167,7 @@ Every adapter takes `limit`, the most results one search gives (100 by default; 
 
 ### Kaggle (`kaggle`)
 
-`Kaggle(username=None, key=None, limit=100, max_wait=60)` searches Kaggle's datasets, with a user name and API key if given, both or neither. The query is Kaggle's dataset search. Results come newest published first, 20 a page, up to `limit`. Kaggle gives only when a dataset was last updated, so that is its date, `since` keeps datasets updated since then, and a search stops at the first one updated before it; one with no date fails the search, so it can't end the search unseen. Each dataset is found at its Kaggle page, with its title, its subtitle as the snippet, its licence as Kaggle names it (such as `CC0: Public Domain`; none when Kaggle says `Unknown`), and the ID `kaggle`. Kaggle's pages are built with JavaScript, so the quote check may not read them: a proposal from a Kaggle candidate may need to cite another page.
+`Kaggle(username=None, key=None, limit=100, max_wait=60)` searches Kaggle's datasets, with a user name and API key if given, both or neither. The query is Kaggle's dataset search. Results come newest published first, 20 a page, up to `limit`. Kaggle gives only when a dataset was last updated, so that is its date, and a search stops at the first dataset updated before `since`: it finds every dataset published since then, and some older ones updated since. One with no date fails the search, so it can't end the search unseen. Each dataset is found at its Kaggle page, with its title, its subtitle as the snippet, its licence as Kaggle names it (such as `CC0: Public Domain`; none when Kaggle says `Unknown`), and the ID `kaggle`. Kaggle's pages are built with JavaScript, so the quote check may not read them: a proposal from a Kaggle candidate may need to cite another page.
 
 ### RSS and Atom feeds (`rss`)
 
