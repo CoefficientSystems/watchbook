@@ -90,14 +90,9 @@ def test_github_secondary_limit_answers_403_with_retry_after_and_is_waited_out(
             r"^Source refused the query \(422\): Validation Failed$",
         ),
         (httpx.Response(422, json={}), {}, r"^Source answered 422$"),
-        (
-            httpx.Response(301, headers={"location": "https://elsewhere.example/"}),
-            {},
-            "answered 301",
-        ),
         (httpx.Response(503), {}, r"^Source answered 503$"),
     ],
-    ids=["refused-token", "refused-request", "refused-query", "other", "redirect", "down"],
+    ids=["refused-token", "refused-request", "refused-query", "other", "down"],
 )
 def test_an_answer_other_than_200_fails_the_search_at_once(
     waits: list[float], response: httpx.Response, settings: dict[str, Any], message: str
@@ -106,7 +101,53 @@ def test_an_answer_other_than_200_fails_the_search_at_once(
 
     with pytest.raises(SearchFailed, match=message):
         source_http.get(client, "https://source.example/", source="Source", **settings)
-    assert (len(asked), waits) == (1, [])  # a redirect isn't followed either
+    assert (len(asked), waits) == (1, [])
+
+
+def test_a_redirect_is_followed_without_a_credential() -> None:
+    moved = httpx.Response(301, headers={"location": "https://moved.example/feed"})
+    client, asked = answers(moved, httpx.Response(200, text="the feed"))
+
+    answer = source_http.get(client, "http://source.example/feed", source="Source")
+
+    assert answer.content == b"the feed"
+    assert [str(r.url) for r in asked] == [
+        "http://source.example/feed",
+        "https://moved.example/feed",
+    ]
+
+
+def test_a_redirect_fails_the_search_with_a_credential() -> None:
+    asked: list[httpx.Request] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        asked.append(request)
+        return httpx.Response(301, headers={"location": "https://elsewhere.example/"})
+
+    headers = {"authorization": "Bearer SECRET"}
+    client = source_http.open_client(httpx.MockTransport(serve), headers)
+
+    with pytest.raises(SearchFailed, match=r"^Source answered 301$"):
+        source_http.get(client, "https://source.example/", source="Source")
+    assert len(asked) == 1  # the credential never went elsewhere
+
+
+def test_too_many_redirects_fail_the_search() -> None:
+    def serve(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(302, headers={"location": f"{request.url}x"})
+
+    client = source_http.open_client(httpx.MockTransport(serve))
+
+    with pytest.raises(SearchFailed, match=r"reached: it redirected more than 5 times$"):
+        source_http.get(client, "https://source.example/", source="Source")
+
+
+def test_a_redirect_to_an_internal_address_is_refused() -> None:
+    client, asked = answers(httpx.Response(302, headers={"location": "http://127.0.0.1/admin"}))
+
+    with pytest.raises(SearchFailed, match=r"its address 127\.0\.0\.1 is .*doesn't fetch$"):
+        source_http.get(client, "https://source.example/", source="Source")
+    assert len(asked) == 1  # the internal address was never asked
 
 
 @pytest.mark.parametrize(

@@ -94,6 +94,15 @@ def test_a_query_that_isnt_a_feeds_address_fails_the_search(query: str, message:
     assert asked == []
 
 
+@pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "[::1]", "169.254.169.254"])
+def test_a_feed_at_an_internal_address_isnt_fetched(host: str) -> None:
+    adapter, asked = answering(recorded("flask-releases.xml"))
+
+    with pytest.raises(SearchFailed, match=r"which Watchbook doesn't fetch$"):
+        list(adapter.search(f"http://{host}/feed", None))
+    assert asked == []  # refused before any connection
+
+
 @pytest.mark.parametrize(
     ("status", "body", "message"),
     [(404, b"", "answered 404"), (200, b"<html>not a feed", "isn't a feed it can read")],

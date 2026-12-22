@@ -18,6 +18,10 @@ read in full up to ``MAX_BYTES``. Anything else ends the search with
 
 No message carries a header's value, so a credential can't reach one; and a
 credential is a ``Secret``, checked as it is made and never shown.
+
+Every request goes through ADR 12's guard (ADR 18), so no address a query
+names, or a host resolves to, reaches the machine's or the network's internal
+services.
 """
 
 import json
@@ -31,6 +35,8 @@ from typing import Any
 import httpx
 
 from watchbook.evidence import USER_AGENT
+from watchbook.evidence.fetch import MAX_REDIRECTS
+from watchbook.evidence.guard import AddressRefused, GuardedTransport, NetworkPolicy, system_resolve
 from watchbook.sources.adapters import SearchFailed
 
 TIMEOUT = 60
@@ -91,16 +97,33 @@ def open_client(
     *,
     auth: httpx.Auth | None = None,
 ) -> httpx.Client:
-    """A client for one search, naming Watchbook as the user agent.
+    """A client for one search, naming Watchbook as the user agent (ADR 18).
 
-    Redirects aren't followed: an adapter asks its source's API at an address
-    set in its code, so a redirect means the API has moved, which is for the
-    adapter to fix, and following one would send a credential where no one chose.
+    Every request is checked by the guard. With no ``transport``, the client
+    connects to the address the guard checked; a test's transport is wrapped
+    without pinning, so the checks run without DNS. Proxy settings in the
+    environment are ignored, since through a proxy the guard can't see where a
+    request goes.
+
+    A client with no credential (no ``auth`` and no Authorization header)
+    follows up to ``MAX_REDIRECTS`` redirects, each hop checked, so a feed that
+    moved is still read. One with a credential doesn't, since following a
+    redirect could send the credential where no one chose.
     """
+    policy = NetworkPolicy()  # no allowlist for adapters yet
+    if transport is None:
+        # No keep-alive: a pinned connection must never serve another host name.
+        real = httpx.HTTPTransport(limits=httpx.Limits(max_keepalive_connections=0))
+        guarded = GuardedTransport(real, policy, system_resolve, pin=True)
+    else:
+        guarded = GuardedTransport(transport, policy, None, pin=False)
+    credential = auth is not None or any(k.lower() == "authorization" for k in headers or {})
     return httpx.Client(
-        transport=transport,
+        transport=guarded,
         timeout=TIMEOUT,
-        follow_redirects=False,
+        follow_redirects=not credential,
+        max_redirects=MAX_REDIRECTS,
+        trust_env=False,
         auth=auth,
         headers={"user-agent": USER_AGENT, **(headers or {})},
     )
@@ -175,6 +198,10 @@ def _read(response: httpx.Response, source: str, most: int, *, cut: bool = False
 
 def _why(error: httpx.HTTPError) -> str:
     """What went wrong, in words of Watchbook's own: an error's text can quote a header."""
+    if isinstance(error, AddressRefused):
+        return f"its address {error.where} is {error.why}, which Watchbook doesn't fetch"
+    if isinstance(error, httpx.TooManyRedirects):
+        return f"it redirected more than {MAX_REDIRECTS} times"
     if isinstance(error, httpx.TimeoutException):
         return "it didn't answer in time"
     if isinstance(error, httpx.ConnectError):

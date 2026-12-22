@@ -25,3 +25,4 @@ The formats these decisions rest on are specified in [docs/formats.md](../format
 | [0015](0015-undoing-a-create-or-a-retire.md) | Undoing a create or a retire: an `unretire` in the store, store format 2, and bulk accept revisited (proposed; supersedes part of ADRs 8 and 10) |
 | [0016](0016-serving-the-review-ui.md) | Serving the review UI locally: loopback by default, Host and cross-site checks, and what `--allow-remote` exposes (proposed) |
 | [0017](0017-agents-triage-the-inbox.md) | Agents triage the inbox: proposing from or dismissing a candidate isn't a change to the register (proposed; supersedes part of ADR 5) |
+| [0018](0018-what-adapters-may-fetch.md) | What source adapters may fetch: ADR 12's address checks for every adapter request, so agents may name any public feed; redirects only without a credential, no allowlist or proxies yet (proposed; extends ADR 12) |
