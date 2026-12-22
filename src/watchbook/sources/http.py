@@ -25,12 +25,6 @@ _sleep = time.sleep
 _now = time.time
 
 
-def pause(seconds: float) -> None:
-    """Wait between one request and the next, for a source that limits a burst of them."""
-    if seconds > 0:
-        _sleep(seconds)
-
-
 def open_client(
     transport: httpx.BaseTransport | None, headers: Mapping[str, str] | None = None
 ) -> httpx.Client:

@@ -21,7 +21,6 @@ import httpx
 from watchbook.sources import SearchFailed, SourceAdapter
 from watchbook.sources.arxiv import Arxiv
 from watchbook.sources.github import GitHub
-from watchbook.sources.googlenews import GoogleNews
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
@@ -61,11 +60,7 @@ SEARCHES: dict[str, tuple[Adapter, str]] = {
         lambda transport: HuggingFaceModels(limit=3, transport=transport),
         "whisper",
     ),
-    # One request each: Google News's search, an RSS feed and an Atom feed.
-    "googlenews/deepfake": (
-        lambda transport: GoogleNews(limit=100, transport=transport),
-        "deepfake",
-    ),
+    # One request each: an RSS feed and an Atom feed.
     "rss/bbc-technology": (
         lambda transport: Rss(limit=100, transport=transport),
         "https://feeds.bbci.co.uk/news/technology/rss.xml",
@@ -85,7 +80,6 @@ EXTENSION = {
     "github": ".json",
     "huggingface": ".json",
     "kaggle": ".json",
-    "googlenews": ".xml",
     "rss": ".xml",
 }
 

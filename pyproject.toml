@@ -48,7 +48,6 @@ watchbook = "watchbook.cli:app"
 [project.entry-points."watchbook.sources"]
 arxiv = "watchbook.sources.arxiv:Arxiv"
 github = "watchbook.sources.github:GitHub"
-googlenews = "watchbook.sources.googlenews:GoogleNews"
 huggingface-datasets = "watchbook.sources.huggingface:HuggingFaceDatasets"
 huggingface-models = "watchbook.sources.huggingface:HuggingFaceModels"
 kaggle = "watchbook.sources.kaggle:Kaggle"
