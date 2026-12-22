@@ -36,8 +36,3 @@ def arxiv(value: str) -> str:
     match = _ARXIV.match(value.strip())
     assert match is not None  # the pattern matches any text
     return match["id"]
-
-
-def googlenews(value: str) -> str:
-    """A Google News story's ID: the last part of its Google link, without a query."""
-    return value.strip().split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1]

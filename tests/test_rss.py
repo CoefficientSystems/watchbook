@@ -11,7 +11,7 @@ from watchbook.sources.feeds import read
 from watchbook.sources.rss import Rss, without_tracking
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sources" / "rss"
-BBC = "https://feeds.bbci.co.uk/news/technology/rss.xml"
+ARXIV = "https://rss.arxiv.org/rss/cs.DL"
 
 
 def answering(body: bytes, status: int = 200, limit: int = 100) -> tuple[Rss, list[httpx.Request]]:
@@ -28,21 +28,34 @@ def recorded(name: str) -> bytes:
     return (FIXTURES / name).read_bytes()
 
 
-def test_an_rss_feeds_entries_are_found_at_their_links_without_tracking() -> None:
-    adapter, asked = answering(recorded("bbc-technology.xml"))
+def test_an_rss_feeds_entries_are_found_at_their_links() -> None:
+    adapter, asked = answering(recorded("arxiv-cs-dl.xml"))
 
-    found = list(adapter.search(BBC, None))
+    found = list(adapter.search(ARXIV, None))
 
-    assert len(found) == 21
+    assert len(found) == 8
     first = found[0]
-    assert first.url == "https://www.bbc.co.uk/news/articles/c8lydr5k9wryo"
-    assert first.title.startswith("Hargreaves Lansdown customers")
-    assert (first.date, first.query) == ("2026-12-10", BBC)
-    assert first.snippet is not None and first.snippet.startswith("Customers tell the BBC")
-    assert all("at_medium" not in f.url for f in found)
+    assert first.url == "https://arxiv.org/abs/2612.31496"
+    assert first.title.startswith("From Digital Library Records to Trust-Grounded")
+    assert (first.date, first.query) == ("2026-12-22", ARXIV)
+    assert first.snippet is not None and first.snippet.startswith("arXiv:2612.31496v1")
     assert "published_parsed" not in first.payload  # the payload is plain JSON
     [request] = asked
-    assert str(request.url) == BBC  # the query is the feed's address
+    assert str(request.url) == ARXIV  # the query is the feed's address
+
+
+def test_an_entrys_link_is_found_without_its_tracking_parameters() -> None:
+    link = "https://example.org/story?id=7&utm_source=rss&utm_medium=feed"
+    feed = (
+        '<rss version="2.0"><channel><title>A feed</title><item><title>A story</title>'
+        f"<link>{link.replace('&', '&amp;')}</link></item></channel></rss>"
+    )
+    adapter, _ = answering(feed.encode())
+
+    [found] = adapter.search(ARXIV, None)
+
+    assert found.url == "https://example.org/story?id=7"
+    assert found.payload["link"] == link  # the payload keeps what the feed said
 
 
 def test_an_atom_feed_is_read_too() -> None:
@@ -67,18 +80,18 @@ def test_since_leaves_out_older_entries() -> None:
 
 
 def test_limit_caps_the_entries_found() -> None:
-    adapter, _ = answering(recorded("bbc-technology.xml"), limit=3)
+    adapter, _ = answering(recorded("arxiv-cs-dl.xml"), limit=3)
 
-    assert len(list(adapter.search(BBC, None))) == 3
+    assert len(list(adapter.search(ARXIV, None))) == 3
 
 
 def test_a_slightly_broken_feed_is_read_anyway() -> None:
-    broken = recorded("bbc-technology.xml").replace(b"<title>", b"<title>R&D: ", 1)
+    broken = recorded("arxiv-cs-dl.xml").replace(b"<title>", b"<title>R&D: ", 1)
     assert read(broken, source="test").bozo  # an unescaped & isn't valid XML
 
     adapter, _ = answering(broken)
 
-    assert len(list(adapter.search(BBC, None))) == 21
+    assert len(list(adapter.search(ARXIV, None))) == 8
 
 
 @pytest.mark.parametrize(
@@ -112,7 +125,7 @@ def test_a_feed_that_cant_be_read_fails_the_search(status: int, body: bytes, mes
     adapter, _ = answering(body, status)
 
     with pytest.raises(SearchFailed, match=message):
-        list(adapter.search(BBC, None))
+        list(adapter.search(ARXIV, None))
 
 
 def test_tracking_parameters_are_dropped_and_others_kept_as_written() -> None:

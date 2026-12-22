@@ -19,7 +19,6 @@ from pathlib import Path
 from watchbook.sources import SearchFailed
 from watchbook.sources.arxiv import Arxiv
 from watchbook.sources.github import GitHub
-from watchbook.sources.googlenews import GoogleNews
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
@@ -58,14 +57,10 @@ SEARCHES: dict[str, tuple[Adapter, str]] = {
         lambda transport: HuggingFaceModels(limit=3, transport=transport),
         "whisper",
     ),
-    # One request each: Google News's search, an RSS feed and an Atom feed.
-    "googlenews/deepfake": (
-        lambda transport: GoogleNews(limit=100, transport=transport),
-        "deepfake",
-    ),
-    "rss/bbc-technology": (
+    # One request each: an RSS feed (arXiv's metadata is CC0) and an Atom feed.
+    "rss/arxiv-cs-dl": (
         lambda transport: Rss(limit=100, transport=transport),
-        "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "https://rss.arxiv.org/rss/cs.DL",
     ),
     "rss/flask-releases": (
         lambda transport: Rss(limit=100, transport=transport),
@@ -82,7 +77,6 @@ EXTENSION = {
     "github": ".json",
     "huggingface": ".json",
     "kaggle": ".json",
-    "googlenews": ".xml",
     "rss": ".xml",
 }
 

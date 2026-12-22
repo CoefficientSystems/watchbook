@@ -19,6 +19,5 @@ The answers are copies of what each source published, kept so tests can run offl
 | `github/` | GitHub's search API | Repository details under [GitHub's Terms of Service](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service); each description is its repository owner's. |
 | `huggingface/` | The Hugging Face Hub's API | Repository details under [Hugging Face's terms](https://huggingface.co/terms-of-service); each description and tag is its repository owner's. |
 | `kaggle/` | Kaggle's API | Dataset details under [Kaggle's terms](https://www.kaggle.com/terms); each title and subtitle is its dataset owner's. |
-| `googlenews/` | Google News's RSS search | Published by Google under [Google's Terms of Service](https://policies.google.com/terms); each headline is its publisher's. |
-| `rss/bbc-technology.xml` | The BBC's technology news feed | The BBC's, under [the BBC's terms of use](https://www.bbc.co.uk/usingthebbc/terms). |
+| `rss/arxiv-cs-dl.xml` | arXiv's RSS feed of new papers in cs.DL (digital libraries) | arXiv's descriptive metadata, abstracts included, under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as for `arxiv/` above. |
 | `rss/flask-releases.xml` | GitHub's feed of Flask's releases | Published by GitHub; the release notes are the Flask project's, under its [BSD-3-Clause licence](https://github.com/pallets/flask/blob/main/LICENSE.txt). |

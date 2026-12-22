@@ -15,7 +15,6 @@ import pytest
 from watchbook.sources import SourceAdapter, fill_inbox, ids, load_adapters
 from watchbook.sources.arxiv import Arxiv
 from watchbook.sources.github import GitHub
-from watchbook.sources.googlenews import GoogleNews
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
@@ -60,19 +59,14 @@ SHIPPED: dict[str, tuple[Make, str, str]] = {
         "titanic",
         "kaggle/titanic.json",
     ),
-    "googlenews": (
-        lambda transport: GoogleNews(limit=100, transport=transport),
-        "deepfake",
-        "googlenews/deepfake.xml",
-    ),
     "rss": (
         lambda transport: Rss(limit=100, transport=transport),
-        "https://feeds.bbci.co.uk/news/technology/rss.xml",
-        "rss/bbc-technology.xml",
+        "https://rss.arxiv.org/rss/cs.DL",
+        "rss/arxiv-cs-dl.xml",
     ),
 }
 # The keys whose values have a normal form in watchbook.sources.ids.
-NORMAL = {"doi": ids.doi, "arxiv": ids.arxiv, "googlenews": ids.googlenews}
+NORMAL = {"doi": ids.doi, "arxiv": ids.arxiv}
 
 
 @pytest.fixture

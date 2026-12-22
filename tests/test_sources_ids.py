@@ -37,15 +37,3 @@ def test_an_arxiv_id_has_no_version_and_keeps_an_old_style_archive(
     written: str, normal: str
 ) -> None:
     assert ids.arxiv(written) == normal
-
-
-@pytest.mark.parametrize(
-    "written",
-    [
-        "CBMiekFVX3lx",
-        "https://news.google.com/rss/articles/CBMiekFVX3lx?oc=5",
-        "https://news.google.com/rss/articles/CBMiekFVX3lx/",
-    ],
-)
-def test_a_google_news_id_is_the_last_part_of_its_link(written: str) -> None:
-    assert ids.googlenews(written) == "CBMiekFVX3lx"

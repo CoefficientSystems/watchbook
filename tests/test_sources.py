@@ -26,7 +26,6 @@ from watchbook.sources import (
 from watchbook.sources import adapters as adapters_module
 from watchbook.sources.arxiv import Arxiv
 from watchbook.sources.github import GitHub
-from watchbook.sources.googlenews import GoogleNews
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
@@ -265,7 +264,6 @@ def test_watchbook_registers_its_own_adapters() -> None:
     shipped = {
         "arxiv": Arxiv,
         "github": GitHub,
-        "googlenews": GoogleNews,
         "huggingface-datasets": HuggingFaceDatasets,
         "huggingface-models": HuggingFaceModels,
         "kaggle": Kaggle,
@@ -278,7 +276,7 @@ def test_watchbook_registers_its_own_adapters() -> None:
 @pytest.mark.parametrize("limit", [0, -5])
 @pytest.mark.parametrize(
     "adapter",
-    [Arxiv, GitHub, GoogleNews, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
+    [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
 )
 def test_every_adapter_refuses_a_limit_below_one(adapter: type[SourceAdapter], limit: int) -> None:
     with pytest.raises(ValueError, match=f"limit must be at least 1, not {limit}"):
@@ -287,7 +285,7 @@ def test_every_adapter_refuses_a_limit_below_one(adapter: type[SourceAdapter], l
 
 @pytest.mark.parametrize(
     "adapter",
-    [Arxiv, GitHub, GoogleNews, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
+    [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
 )
 def test_every_adapter_refuses_a_since_with_no_time_zone(adapter: type[SourceAdapter]) -> None:
     def refuse(request: httpx.Request) -> httpx.Response:
