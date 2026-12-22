@@ -74,7 +74,7 @@ class Rss(SourceAdapter):
             if since is not None and moment is not None and moment < since:
                 continue
             # A link feedparser couldn't make absolute, or that isn't a web page, can't be cited.
-            if url_problem(entry.get("link")) or not text(entry.get("title")):
+            if url_problem(entry.get("link")) or not text(entry, "title"):
                 continue
             kept += 1
             yield _found(query, entry, licence)
@@ -83,10 +83,10 @@ class Rss(SourceAdapter):
 def _found(query: str, entry: Mapping[str, Any], licence: str | None) -> Found:
     return Found(
         query=query,
-        title=text(entry.get("title")),
+        title=text(entry, "title"),
         url=without_tracking(str(entry["link"])),
         date=day(entry),
-        snippet=text(entry.get("summary"))[:SNIPPET] or None,
+        snippet=text(entry, "summary")[:SNIPPET] or None,
         licence=entry.get("license") or licence or None,
         payload=plain(entry),
     )

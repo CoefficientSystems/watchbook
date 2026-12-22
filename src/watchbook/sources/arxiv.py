@@ -72,7 +72,7 @@ def _stamp(since: datetime) -> str:
 
 def _found(query: str, entry: Mapping[str, Any]) -> Found:
     def field(name: str) -> str:
-        return text(entry.get(name))
+        return text(entry, name)
 
     link = field("id")
     match = _ID.search(link)
@@ -91,7 +91,7 @@ def _found(query: str, entry: Mapping[str, Any]) -> Found:
         "summary": summary,
         "published": field("published"),
         "updated": field("updated"),
-        "authors": [text(author.get("name")) for author in entry.get("authors", [])],
+        "authors": [text(author, "name") for author in entry.get("authors", [])],
         "categories": [tag.get("term") for tag in entry.get("tags", [])],
         "doi": listed or None,
         "journal_ref": field("arxiv_journal_ref") or None,
