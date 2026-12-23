@@ -78,14 +78,14 @@ def _before(entry: Mapping[str, Any], since: datetime | None) -> bool:
 
 def _found(query: str, entry: Mapping[str, Any], licence: str | None) -> Found | None:
     # A link feedparser couldn't make absolute, or that isn't a web page, can't be cited.
-    if url_problem(entry.get("link")) or not text(entry.get("title")):
+    if url_problem(entry.get("link")) or not text(entry, "title"):
         return None  # nothing to triage
     return Found(
         query=query,
-        title=text(entry.get("title")),
+        title=text(entry, "title"),
         url=without_tracking(str(entry["link"])),
         date=day(entry),
-        snippet=text(entry.get("summary"))[:SNIPPET] or None,
+        snippet=text(entry, "summary")[:SNIPPET] or None,
         licence=entry.get("license") or licence or None,
         payload=plain(entry),
     )

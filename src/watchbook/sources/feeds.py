@@ -8,8 +8,6 @@ with ``strict``. feedparser expands no XML entity tricks either way.
 """
 
 import calendar
-import html
-import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from time import struct_time
@@ -17,9 +15,8 @@ from typing import Any
 
 import feedparser
 
+from watchbook.evidence.extract import HTML_TYPES, html_text
 from watchbook.sources.adapters import SearchFailed
-
-_TAG = re.compile(r"<[^>]+>")
 
 
 def read(
@@ -59,9 +56,22 @@ def moment_of(entry: Mapping[str, Any]) -> datetime | None:
     return datetime.fromtimestamp(calendar.timegm(parsed), UTC)
 
 
-def text(markup: str | None) -> str:
-    """``markup`` as plain text on one line: tags dropped, entities read, spaces collapsed."""
-    return " ".join(html.unescape(_TAG.sub(" ", markup or "")).split())
+def text(item: Mapping[str, Any], key: str) -> str:
+    """``item``'s ``key`` as plain text on one line, its spaces collapsed.
+
+    feedparser has already read the field's entities, and says its type in
+    ``<key>_detail``. A field it marks as HTML is read as a browser shows it,
+    tags and scripts dropped (evidence.extract.html_text); any other is already
+    plain text, so ``n<k and m>j`` in a title, or an abstract's ``<0 or >1``, is
+    kept as written.
+    """
+    value = item.get(key)
+    if not isinstance(value, str):
+        return ""
+    detail = item.get(f"{key}_detail")
+    if isinstance(detail, Mapping) and detail.get("type") in HTML_TYPES:  # pyright: ignore[reportUnknownMemberType]
+        value = html_text(value)
+    return " ".join(value.split())
 
 
 def plain(value: Any) -> Any:
