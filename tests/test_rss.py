@@ -74,12 +74,12 @@ def test_an_entrys_link_is_found_without_its_tracking_parameters() -> None:
 
 def test_html_is_read_as_text_and_text_that_looks_like_a_tag_is_kept() -> None:
     summary = "&lt;p&gt;Values &amp;lt;0 or &amp;gt;1 in &lt;b&gt;these&lt;/b&gt; helices&lt;/p&gt;"
-    feed = written(item("n &lt; k and m &gt; j", extra=f"<description>{summary}</description>"))
+    feed = written(item("$n&lt;k$ and $m&gt;j$", extra=f"<description>{summary}</description>"))
     adapter, _ = answering(feed)
 
     [found] = adapter.search(ARXIV, None)
 
-    assert found.title == "n < k and m > j"  # a plain-text title, kept as written
+    assert found.title == "$n<k$ and $m>j$"  # a plain-text title, kept as written
     assert found.snippet == "Values <0 or >1 in these helices"  # HTML: tags dropped, <0 kept
 
 
