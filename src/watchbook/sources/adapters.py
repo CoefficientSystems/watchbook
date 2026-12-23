@@ -85,6 +85,12 @@ class SourceAdapter(ABC):
         ...
 
 
+def checked_since(since: datetime | None) -> None:
+    """Refuse, with ValueError, a ``since`` with no time zone: when it is would be a guess."""
+    if since is not None and since.utcoffset() is None:
+        raise ValueError(f"since must be an aware time, not {since!r}")
+
+
 def checked_limit(limit: int) -> int:
     """``limit``, the most results one search gives, refused with ValueError below 1."""
     if limit < 1:
@@ -111,8 +117,7 @@ def fill_inbox(
     or ValueError for an item the adapter mapped wrongly) adds nothing, and the
     store isn't locked while the source is being searched.
     """
-    if since is not None and since.utcoffset() is None:
-        raise ValueError(f"since must be an aware time, not {since!r}")
+    checked_since(since)
     found = list(adapter.search(query, since))
     added: list[Candidate] = []
     with store.transaction():

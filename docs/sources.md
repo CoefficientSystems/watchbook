@@ -128,6 +128,7 @@ Each records who triaged the candidate and when. A candidate stays `proposed` wh
 | `github` | GitHub's repositories | A token, optional: any GitHub personal access token, with no scopes needed | 10 searches a minute; a token raises it to 30 |
 | `huggingface-datasets`, `huggingface-models` | The Hugging Face Hub's datasets, or its models | A token, optional: a Hugging Face access token, read access | 500 requests per 5 minutes, shared by every request from one address |
 | `kaggle` | Kaggle's datasets | A user name and API key, optional: from a Kaggle account's settings | Answered without them; Kaggle doesn't say its limits |
+| `rss` | Any RSS or Atom feed | None | Each feed's own |
 
 Credentials are the user's own, passed to the adapter from wherever they keep secrets, never written into code. Each adapter sends them in a header, never in the URL, and never shows them in a found item, an error message or its `repr`.
 
@@ -152,6 +153,12 @@ Every adapter takes `limit`, the most results one search gives (100 by default; 
 ### Kaggle (`kaggle`)
 
 `Kaggle(username=None, key=None, limit=100, max_wait=60)` searches Kaggle's datasets, with a user name and API key if given, both or neither. The query is Kaggle's dataset search. Results come newest published first, 20 a page, up to `limit`. Kaggle gives only when a dataset was last updated, so that is its date, and a search stops at the first dataset updated before `since`: it finds every dataset published since then, and some older ones updated since. Each dataset is found at its Kaggle page, with its title, its subtitle as the snippet, its licence as Kaggle names it (such as `CC0: Public Domain`; none when Kaggle says `Unknown`), and the ID `kaggle`. Kaggle's pages are built with JavaScript, so the quote check may not read them: a proposal from a Kaggle candidate may need to cite another page.
+
+### RSS and Atom feeds (`rss`)
+
+`Rss(limit=100, max_wait=60)` reads any RSS or Atom feed: the query is the feed's address, as in `https://rss.arxiv.org/rss/cs.DL`, so one adapter serves every feed. A search reads the feed once and gives its entries in the feed's order, up to `limit`, leaving out those published before `since`; an entry with no date is kept, and one with no link or title is left out. Each entry is found at its link, without tracking parameters (`utm_*` and a few others, such as `fbclid` and the BBC's `at_medium`), so the same article from two feeds has one URL; with its title, date and summary, and the feed's Creative Commons licence if it names one. A slightly broken feed, such as one with an unescaped `&`, is read anyway; one that isn't a feed at all fails the search.
+
+Every feed adapter, arXiv's included, reads feeds with feedparser, which never expands an XML entity bomb or reads an external entity.
 
 ## Registering one
 

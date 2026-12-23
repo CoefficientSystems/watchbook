@@ -15,7 +15,13 @@ from typing import Any, ClassVar
 
 import httpx
 
-from watchbook.sources.adapters import Found, SearchFailed, SourceAdapter, checked_limit
+from watchbook.sources.adapters import (
+    Found,
+    SearchFailed,
+    SourceAdapter,
+    checked_limit,
+    checked_since,
+)
 from watchbook.sources.http import get, open_client
 
 HUB = "https://huggingface.co"
@@ -48,6 +54,7 @@ class _HubSearch(SourceAdapter):
         return f"{type(self).__name__}(limit={self.limit})"  # never the token
 
     def search(self, query: str, since: datetime | None) -> Iterator[Found]:
+        checked_since(since)
         headers = {"authorization": f"Bearer {self._token}"} if self._token else {}
         params: Mapping[str, str] | None = {
             "search": query,

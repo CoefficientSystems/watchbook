@@ -24,6 +24,7 @@ from watchbook.sources.github import GitHub
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
+from watchbook.sources.rss import Rss
 
 HERE = Path(__file__).parent
 
@@ -59,6 +60,15 @@ SEARCHES: dict[str, tuple[Adapter, str]] = {
         lambda transport: HuggingFaceModels(limit=3, transport=transport),
         "whisper",
     ),
+    # One request each: an RSS feed (arXiv's metadata is CC0) and an Atom feed.
+    "rss/arxiv-cs-dl": (
+        lambda transport: Rss(limit=100, transport=transport),
+        "https://rss.arxiv.org/rss/cs.DL",
+    ),
+    "rss/flask-releases": (
+        lambda transport: Rss(limit=100, transport=transport),
+        "https://github.com/pallets/flask/releases.atom",
+    ),
     "kaggle/titanic": (
         lambda transport: Kaggle(limit=25, transport=transport),
         "titanic",
@@ -70,6 +80,7 @@ EXTENSION = {
     "github": ".json",
     "huggingface": ".json",
     "kaggle": ".json",
+    "rss": ".xml",
 }
 
 

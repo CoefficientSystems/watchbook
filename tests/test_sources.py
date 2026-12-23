@@ -26,6 +26,7 @@ from watchbook.sources.github import GitHub
 from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
 from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
+from watchbook.sources.rss import Rss
 from watchbook.store.sql import SqlStore
 
 SINCE = datetime(2026, 11, 1, tzinfo=UTC)
@@ -264,17 +265,33 @@ def test_watchbook_registers_its_own_adapters() -> None:
         "huggingface-models": HuggingFaceModels,
         "kaggle": Kaggle,
         "openalex": OpenAlex,
+        "rss": Rss,
     }
     assert shipped.items() <= load_adapters().adapters.items()
 
 
 @pytest.mark.parametrize("limit", [0, -5])
 @pytest.mark.parametrize(
-    "adapter", [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex]
+    "adapter",
+    [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
 )
 def test_every_adapter_refuses_a_limit_below_one(adapter: type[SourceAdapter], limit: int) -> None:
     with pytest.raises(ValueError, match=f"limit must be at least 1, not {limit}"):
         adapter(limit=limit)  # pyright: ignore[reportCallIssue]
+
+
+@pytest.mark.parametrize(
+    "adapter",
+    [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex, Rss],
+)
+def test_every_adapter_refuses_a_since_with_no_time_zone(adapter: type[SourceAdapter]) -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("asked the source")
+
+    searcher = adapter(transport=httpx.MockTransport(refuse))  # pyright: ignore[reportCallIssue]
+
+    with pytest.raises(ValueError, match="since must be an aware time"):
+        list(searcher.search("https://feed.example/", datetime(2026, 12, 1)))
 
 
 def test_the_same_paper_from_arxiv_and_openalex_gives_matching_ids() -> None:
