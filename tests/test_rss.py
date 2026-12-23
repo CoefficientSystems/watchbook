@@ -1,12 +1,14 @@
 """The RSS adapter, replaying recorded RSS and Atom feeds (tests/fixtures/sources/record.py)."""
 
+import socket
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 import httpx
 import pytest
 
-from watchbook.sources import SearchFailed
+from watchbook.sources import SearchFailed, http
 from watchbook.sources.feeds import read
 from watchbook.sources.rss import Rss, without_tracking
 
@@ -188,6 +190,23 @@ def test_a_feed_at_an_internal_address_isnt_fetched(host: str) -> None:
     with pytest.raises(SearchFailed, match=r"which Watchbook doesn't fetch$"):
         list(adapter.search(f"http://{host}/feed", None))
     assert asked == []  # refused before any connection
+
+
+def test_a_feed_whose_name_resolves_to_an_internal_address_isnt_fetched(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # No transport injected: the client an adapter really uses, with DNS made to answer
+    # 127.0.0.1, and the network closed so a missing guard can't reach anything either.
+    def closed(*args: object, **kwargs: object) -> NoReturn:
+        raise AssertionError("the request reached the network")
+
+    monkeypatch.setattr(http, "system_resolve", lambda host, port: ["127.0.0.1"])
+    monkeypatch.setattr(socket, "getaddrinfo", closed)
+    monkeypatch.setattr(socket, "create_connection", closed)
+
+    refused = r"its address 127\.0\.0\.1 \(feeds\.example\.org\) is a loopback address"
+    with pytest.raises(SearchFailed, match=refused):
+        list(Rss().search("https://feeds.example.org/feed", None))
 
 
 @pytest.mark.parametrize(
