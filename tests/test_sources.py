@@ -22,6 +22,9 @@ from watchbook.sources import (
 )
 from watchbook.sources import adapters as adapters_module
 from watchbook.sources.arxiv import Arxiv
+from watchbook.sources.github import GitHub
+from watchbook.sources.huggingface import HuggingFaceDatasets, HuggingFaceModels
+from watchbook.sources.kaggle import Kaggle
 from watchbook.sources.openalex import OpenAlex
 from watchbook.store.sql import SqlStore
 
@@ -254,7 +257,24 @@ RECORDED = Path(__file__).parent / "fixtures" / "sources"
 
 
 def test_watchbook_registers_its_own_adapters() -> None:
-    assert {"arxiv": Arxiv, "openalex": OpenAlex}.items() <= load_adapters().adapters.items()
+    shipped = {
+        "arxiv": Arxiv,
+        "github": GitHub,
+        "huggingface-datasets": HuggingFaceDatasets,
+        "huggingface-models": HuggingFaceModels,
+        "kaggle": Kaggle,
+        "openalex": OpenAlex,
+    }
+    assert shipped.items() <= load_adapters().adapters.items()
+
+
+@pytest.mark.parametrize("limit", [0, -5])
+@pytest.mark.parametrize(
+    "adapter", [Arxiv, GitHub, HuggingFaceDatasets, HuggingFaceModels, Kaggle, OpenAlex]
+)
+def test_every_adapter_refuses_a_limit_below_one(adapter: type[SourceAdapter], limit: int) -> None:
+    with pytest.raises(ValueError, match=f"limit must be at least 1, not {limit}"):
+        adapter(limit=limit)  # pyright: ignore[reportCallIssue]
 
 
 def test_the_same_paper_from_arxiv_and_openalex_gives_matching_ids() -> None:
