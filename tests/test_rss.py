@@ -131,6 +131,17 @@ def test_an_atom_feed_is_read_too() -> None:
     assert found[0].date == "2026-02-19"
 
 
+def test_an_atom_entrys_html_content_is_read_as_text() -> None:
+    adapter, _ = answering(recorded("flask-releases.xml"))
+
+    found = list(adapter.search("https://github.com/pallets/flask/releases.atom", None))
+
+    # Each entry has only <content type="html">, which feedparser gives as the summary.
+    assert found and all(f.snippet and "<" not in f.snippet for f in found)
+    assert found[0].snippet is not None
+    assert found[0].snippet.startswith("This is the Flask 3.1.3 security fix release")
+
+
 def test_since_leaves_out_older_entries() -> None:
     adapter, _ = answering(recorded("flask-releases.xml"))
     feed = "https://github.com/pallets/flask/releases.atom"
