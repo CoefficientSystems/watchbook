@@ -112,6 +112,15 @@ def test_a_search_stopped_by_since_still_keeps_to_its_limit() -> None:
     assert len(found) == 6
 
 
+def test_a_repository_with_no_date_fails_the_search_rather_than_ending_it() -> None:
+    undated = recorded("datasets")[:2]
+    del undated[1]["createdAt"]
+    adapter, _ = answering(undated, limit=50)
+
+    with pytest.raises(SearchFailed, match=r"RiCoVii/squad-es.*no 'createdAt'"):
+        list(adapter.search("squad", datetime(2026, 12, 5, tzinfo=UTC)))
+
+
 def test_a_next_link_to_another_host_isnt_followed(monkeypatch: pytest.MonkeyPatch) -> None:
     asked: list[httpx.Request] = []
 

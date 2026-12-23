@@ -84,6 +84,12 @@ def test_a_search_pages_through_up_to_its_limit() -> None:
     assert [f.title for f in found] == [f"owner/r{n}" for n in range(120)]
 
 
+def test_a_limit_past_the_1000_github_gives_is_refused() -> None:
+    assert GitHub(limit=1000).limit == 1000
+    with pytest.raises(ValueError, match="at most 1,000"):
+        GitHub(limit=1001)
+
+
 def test_the_token_goes_in_a_header_and_nowhere_else() -> None:
     adapter, asked = answering(recorded(), token=TOKEN)
 
@@ -106,7 +112,11 @@ def test_without_a_token_it_sends_no_authorization() -> None:
     ("status", "body", "message"),
     [
         (401, {}, "GitHub refused the token"),
-        (422, {"message": "Validation Failed"}, "GitHub refused the query: Validation Failed"),
+        (
+            422,
+            {"message": "Validation Failed"},
+            r"GitHub refused the query \(422\): Validation Failed",
+        ),
         (503, {}, "GitHub answered 503"),
         (200, {"total_count": 0}, "isn't a list of repositories"),
         (200, {"incomplete_results": True, "items": []}, "timed out and gave only some"),

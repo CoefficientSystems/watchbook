@@ -8,8 +8,8 @@ from typing import Any
 import httpx
 import pytest
 
-from watchbook.sources import SearchFailed
-from watchbook.sources.openalex import OpenAlex
+from watchbook.sources import SearchFailed, openalex
+from watchbook.sources.openalex import FIELDS, OpenAlex
 
 FIXTURES = Path(__file__).parent / "fixtures" / "sources" / "openalex"
 QUERY = "attention is all you need"
@@ -66,7 +66,38 @@ def test_each_work_is_found_with_its_ids() -> None:
     # OpenAlex's own licence names, where it gives one.
     assert [f.licence for f in found] == [None, None, None, None, "cc-by-nc"]
     [request] = asked
-    assert dict(request.url.params) == {"search": QUERY, "per_page": "5", "page": "1"}
+    assert dict(request.url.params) == {
+        "search": QUERY,
+        "per_page": "5",
+        "select": FIELDS,
+        "page": "1",
+    }
+
+
+def test_it_reads_only_the_fields_it_selects(monkeypatch: pytest.MonkeyPatch) -> None:
+    # OpenAlex answers only the fields a search selects; the recorded works are whole.
+    read: set[str] = set()
+
+    class Watched(dict[str, Any]):
+        def __getitem__(self, key: str) -> Any:
+            read.add(key)
+            return super().__getitem__(key)
+
+        def __contains__(self, key: object) -> bool:
+            read.add(str(key))
+            return super().__contains__(key)
+
+        def get(self, key: str, default: Any = None) -> Any:  # pyright: ignore[reportIncompatibleMethodOverride]
+            read.add(key)
+            return super().get(key, default)
+
+    works = openalex._works  # pyright: ignore[reportPrivateUsage]
+    monkeypatch.setattr(openalex, "_works", lambda answer: [Watched(w) for w in works(answer)])
+    adapter, _ = answering(recorded())
+
+    list(adapter.search(QUERY, None))
+
+    assert read and read <= set(FIELDS.split(","))
 
 
 def test_the_key_goes_in_a_header_and_nowhere_else() -> None:
@@ -122,8 +153,8 @@ def test_a_search_pages_through_up_to_its_limit() -> None:
 
     # 100 a page, OpenAlex's most; the second page is enough for 150.
     assert [dict(r.url.params) for r in asked] == [
-        {"search": QUERY, "per_page": "100", "page": "1"},
-        {"search": QUERY, "per_page": "100", "page": "2"},
+        {"search": QUERY, "per_page": "100", "select": FIELDS, "page": "1"},
+        {"search": QUERY, "per_page": "100", "select": FIELDS, "page": "2"},
     ]
     assert [f.external_ids["openalex"] for f in found] == [f"W{n}" for n in range(150)]
 
@@ -175,9 +206,9 @@ def test_a_source_that_cant_be_searched_fails_the_search(status: int, message: s
     [
         (
             {"publication_date": "2026-02-30"},
-            r"can't read \(https://openalex\.org/W2626778328\).*date",
+            r"can't read \(id 'https://openalex\.org/W2626778328'\).*date",
         ),
-        ({"id": None}, r"can't read \(with no ID\)"),
+        ({"id": None}, r"can't read \(title 'Attention Is All You Need'\): it has no 'id'"),
     ],
     ids=["impossible-date", "no-id"],
 )
@@ -197,7 +228,7 @@ def test_a_work_openalex_gives_wrongly_fails_the_search(
 def test_an_answer_holding_something_that_isnt_a_work_fails_the_search() -> None:
     adapter, _ = answering({"results": ["not a work"]})
 
-    with pytest.raises(SearchFailed, match="something that isn't a work"):
+    with pytest.raises(SearchFailed, match=r"something that isn't an item \(a str\)"):
         list(adapter.search(QUERY, None))
 
 

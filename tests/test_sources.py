@@ -19,6 +19,9 @@ from watchbook.sources import (
     fill_inbox,
     find_adapter,
     load_adapters,
+    mapped,
+    nested,
+    required,
 )
 from watchbook.sources import adapters as adapters_module
 from watchbook.sources.arxiv import Arxiv
@@ -338,3 +341,59 @@ def test_every_example_in_the_sources_guide_runs() -> None:
     assert (candidate.source, candidate.title) == ("releases", "Django 6.0 released")
     assert namespace["again"] == []
     namespace["store"].close()
+
+
+def found_from(item: Any) -> Found:
+    return Found(query="q", title=str(required(item, "title")), url="https://example.org/")
+
+
+@pytest.mark.parametrize(
+    ("item", "message"),
+    [
+        ("text", r"something that isn't an item \(a str\)"),
+        ({"id": 7}, r"can't read \(id '7'\): it has no 'title'"),
+        ({"title": "T", "meta": [1]}, r"can't read \(title 'T'\): its 'meta' isn't an object"),
+    ],
+    ids=["not-an-object", "field-missing", "field-of-the-wrong-kind"],
+)
+def test_an_item_the_source_gave_wrongly_fails_the_search_naming_it(
+    item: Any, message: str
+) -> None:
+    def found(item: Any) -> Found:
+        nested(item, "meta")
+        return found_from(item)
+
+    with pytest.raises(SearchFailed, match=message):
+        list(mapped("A source", [item], found))
+
+
+def test_a_bug_in_the_adapter_isnt_blamed_on_the_source() -> None:
+    def found(item: Any) -> Found:
+        return item.title  # a mistake: the item is a mapping
+
+    with pytest.raises(AttributeError):
+        list(mapped("A source", [{"title": "T"}], found))
+
+
+def test_an_item_with_nothing_to_triage_is_left_out() -> None:
+    def found(item: Any) -> Found | None:
+        return found_from(item) if item.get("title") else None
+
+    assert [f.title for f in mapped("A source", [{"id": 1}, {"title": "T"}], found)] == ["T"]
+
+
+def test_each_item_left_out_is_logged_naming_the_source_and_the_item(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def found(item: Any) -> Found | None:
+        return found_from(item) if item.get("title") else None
+
+    items = [{"id": 1}, {"title": "T"}, {"link": "https://example.org/b"}]
+    with caplog.at_level("WARNING", logger="watchbook.sources"):
+        kept = list(mapped("A source", items, found))
+
+    assert [f.title for f in kept] == ["T"]
+    assert [r.getMessage() for r in caplog.records] == [
+        "A source gave an item with nothing to triage (id '1'); left out",
+        "A source gave an item with nothing to triage (link 'https://example.org/b'); left out",
+    ]

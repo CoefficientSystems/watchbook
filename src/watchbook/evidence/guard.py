@@ -35,7 +35,15 @@ _MIN_CONNECT_SECONDS = 2.0
 
 
 class AddressRefused(httpx.TransportError):
-    """The page's address is one the quote check doesn't fetch."""
+    """The page's address is one the quote check doesn't fetch: ``where``, as ``why`` says."""
+
+    def __init__(self, where: str, why: str) -> None:
+        super().__init__(
+            f"the page's address {where} is {why}, which Watchbook doesn't fetch; add the host "
+            "or its network to evidence.allow_hosts to allow it"
+        )
+        self.where = where
+        self.why = why
 
 
 def _carried(address: Address) -> Address:
@@ -179,7 +187,7 @@ class GuardedTransport(httpx.BaseTransport):
         if self._policy.allows_host(name):
             return []
         if name == "localhost" or name.endswith(".localhost"):
-            raise AddressRefused(self._message(name, "the local machine"))
+            raise AddressRefused(name, "the local machine")
         try:
             literal = ipaddress.ip_address(name)
         except ValueError:
@@ -205,11 +213,4 @@ class GuardedTransport(httpx.BaseTransport):
         why = forbidden(address)
         if why is not None:
             shown = str(address) if host == str(address) else f"{address} ({host})"
-            raise AddressRefused(self._message(shown, why))
-
-    @staticmethod
-    def _message(where: str, why: str) -> str:
-        return (
-            f"the page's address {where} is {why}, which Watchbook doesn't fetch; add the host "
-            "or its network to evidence.allow_hosts to allow it"
-        )
+            raise AddressRefused(shown, why)
