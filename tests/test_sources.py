@@ -380,3 +380,20 @@ def test_an_item_with_nothing_to_triage_is_left_out() -> None:
         return found_from(item) if item.get("title") else None
 
     assert [f.title for f in mapped("A source", [{"id": 1}, {"title": "T"}], found)] == ["T"]
+
+
+def test_each_item_left_out_is_logged_naming_the_source_and_the_item(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def found(item: Any) -> Found | None:
+        return found_from(item) if item.get("title") else None
+
+    items = [{"id": 1}, {"title": "T"}, {"link": "https://example.org/b"}]
+    with caplog.at_level("WARNING", logger="watchbook.sources"):
+        kept = list(mapped("A source", items, found))
+
+    assert [f.title for f in kept] == ["T"]
+    assert [r.getMessage() for r in caplog.records] == [
+        "A source gave an item with nothing to triage (id '1'); left out",
+        "A source gave an item with nothing to triage (link 'https://example.org/b'); left out",
+    ]

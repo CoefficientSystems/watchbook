@@ -7,6 +7,7 @@ proposal. Adapters register under the ``watchbook.sources`` entry point, named
 by their ``id``. How to write one: docs/sources.md.
 """
 
+import logging
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -19,6 +20,7 @@ from watchbook.store import Candidate, Store
 from watchbook.store.interface import JSON
 
 GROUP = "watchbook.sources"
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -132,12 +134,13 @@ def mapped(
     """Each of ``items`` as ``found`` maps it, under one policy for a malformed item.
 
     ``found`` gives None for an item with nothing to triage, no title or no page
-    to cite, and it is left out. An item that isn't an object, one ``found``
-    raises Unreadable for (a field missing or of the wrong kind), or one whose
-    Found raises ValueError (a date that isn't a day) fails the search with
-    SearchFailed naming it: the source answered with nonsense, and an item
-    quietly dropped would hide that. Any other exception is a bug in the
-    adapter, and is raised as it is.
+    to cite, and it is left out with a warning naming it, so a source that stops
+    sending titles or links doesn't pass for a quiet day. An item that isn't an
+    object, one ``found`` raises Unreadable for (a field missing or of the wrong
+    kind), or one whose Found raises ValueError (a date that isn't a day) fails
+    the search with SearchFailed naming it: the source answered with nonsense,
+    and an item quietly dropped would hide that. Any other exception is a bug in
+    the adapter, and is raised as it is.
     """
     for item in items:
         if not isinstance(item, Mapping):
@@ -149,7 +152,11 @@ def mapped(
             raise SearchFailed(
                 f"{source} gave an item Watchbook can't read ({_named(item)}): {error}"
             ) from None
-        if result is not None:
+        if result is None:
+            log.warning(
+                "%s gave an item with nothing to triage (%s); left out", source, _named(item)
+            )
+        else:
             yield result
 
 
