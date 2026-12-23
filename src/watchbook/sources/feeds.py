@@ -60,15 +60,19 @@ def text(item: Mapping[str, Any], key: str) -> str:
     """``item``'s ``key`` as plain text on one line, its spaces collapsed.
 
     feedparser has already read the field's entities, and says its type in
-    ``<key>_detail``. A field it marks as HTML is read as a browser shows it,
-    tags and scripts dropped (evidence.extract.html_text); any other is already
-    plain text, so ``n<k and m>j`` in a title, or an abstract's ``<0 or >1``, is
-    kept as written.
+    ``<key>_detail``; for an Atom entry with only ``<content>``, it fills the
+    summary from that content and gives the type in ``content`` instead. A field
+    it marks as HTML is read as a browser shows it, tags and scripts dropped
+    (evidence.extract.html_text); any other is already plain text, so ``n<k and
+    m>j`` in a title, or an abstract's ``<0 or >1``, is kept as written.
     """
     value = item.get(key)
     if not isinstance(value, str):
         return ""
     detail = item.get(f"{key}_detail")
+    content = item.get("content")
+    if detail is None and key == "summary" and isinstance(content, list) and content:
+        detail = content[0]  # pyright: ignore[reportUnknownVariableType]
     if isinstance(detail, Mapping) and detail.get("type") in HTML_TYPES:  # pyright: ignore[reportUnknownMemberType]
         value = html_text(value)
     return " ".join(value.split())
